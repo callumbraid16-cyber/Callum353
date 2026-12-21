@@ -2027,10 +2027,11 @@ const HOLE={x:1.55,z:-.55,r:.5};
 const shopGroup=new THREE.Group();shopGroup.visible=false;scene.add(shopGroup);
 const shopFog=new THREE.FogExp2(0x120a05,.035),shopBg=new THREE.Color(0x070402);
 // ---- the hole in the stump floor (forest)
-const holeG=new THREE.Group();scene.add(holeG);forestObjs.push(holeG);
+let holeBoards=null;const holeG=new THREE.Group();scene.add(holeG);forestObjs.push(holeG);
 {const pit=new THREE.Mesh(new THREE.CylinderGeometry(HOLE.r,HOLE.r*.8,3,20,1,true),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.BackSide}));pit.position.set(HOLE.x,-1.49,HOLE.z);holeG.add(pit);
  const lid=new THREE.Mesh(new THREE.CircleGeometry(HOLE.r,20),new THREE.MeshBasicMaterial({color:0x000000}));lid.rotation.x=-Math.PI/2;lid.position.set(HOLE.x,-2.9,HOLE.z);holeG.add(lid);
  const mouth=new THREE.Mesh(new THREE.CircleGeometry(HOLE.r,24),new THREE.MeshBasicMaterial({color:0x000000,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));mouth.rotation.x=-Math.PI/2;mouth.position.set(HOLE.x,.012,HOLE.z);holeG.add(mouth);
+ holeBoards=new THREE.Group();for(let i=-1;i<=1;i++){const bd=new THREE.Mesh(new THREE.BoxGeometry(1.15,.04,.26),MM.timber);bd.position.set(0,.05+(i&1)*.012,i*.3);bd.rotation.y=i*.12;holeBoards.add(bd)}holeBoards.position.set(HOLE.x,0,HOLE.z);holeBoards.visible=false;holeG.add(holeBoards);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(HOLE.r+.04,.07,6,22),MM.timber);rim.rotation.x=Math.PI/2;rim.position.set(HOLE.x,.03,HOLE.z);holeG.add(rim);
  for(const s of[-1,1]){const rl=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.6,5),MM.rope);rl.position.set(HOLE.x+s*.17,-.5,HOLE.z-HOLE.r+.07);holeG.add(rl)}
  for(let i=0;i<4;i++){const rg=new THREE.Mesh(new THREE.BoxGeometry(.38,.03,.04),MM.timber);rg.position.set(HOLE.x,.18-i*.3,HOLE.z-HOLE.r+.07);holeG.add(rg)}
@@ -2228,13 +2229,14 @@ function leaveShop(){if(transit)return;transit=true;fadeEl.style.transition='opa
   setTimeout(()=>{setWorld(1);placeHead(HOLE.x-1.0,HOLE.z+.45);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=-1.2;pitch=0}
     shopCD=1.5;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;transit=false;updateCount()},500)}
 // called from the forest part of the loop: stepping into the hole takes you down
-function holeTick(dt){shopCD-=dt;if(shopCD>0||transit)return;
+function holeTick(dt){if(holeBoards)holeBoards.visible=mode==='survival';shopCD-=dt;if(shopCD>0||transit)return;
   if(Math.hypot(head.x-HOLE.x,head.z-HOLE.z)<HOLE.r*.8&&feetY<1){if(shopAllowed())enterShop();else{shopCD=4;hint('The hole is boarded up in Survival.',2500)}}}
 const _hw=new THREE.Vector3();
 function shopTick(dt){shopCD-=dt;
   for(const it of shopItems){it.cd=Math.max(0,it.cd-dt);it.m.rotation.y=it.face+Math.sin(t*.8+it.pos.x)*.25;if(it.c.cat==='halo'||it.c.id==='halo')it.m.position.y=it.base+Math.sin(t*2)*.02}
   // VR: touch an item with a hand
-  if(renderer.xr.isPresenting)hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);for(const it of shopItems)if(_hw.distanceTo(it.pos)<.24){useItem(it);buzz(h,.6,40)}});
+  if(renderer.xr.isPresenting)hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);let near=null;for(const it of shopItems)if(_hw.distanceTo(it.pos)<(it===h.shopOn?.34:.24)){near=it;break}
+    if(near&&near!==h.shopOn){useItem(near);buzz(h,.6,40)}h.shopOn=near});
   // on screen: look at an item (within 2.6 m) and press E / tap Use
   let best=null,bd=.955;for(const it of shopItems){_hw.subVectors(it.pos,head);const d=_hw.length();if(d>2.6)continue;const k=_hw.divideScalar(d).dot(fwd);if(k>bd){bd=k;best=it}}
   if(best!==shopTarget){shopTarget=best;if(best&&!renderer.xr.isPresenting){const c=best.c,own=cosOwned.has(c.id),eq=cosEq[c.cat]===c.id;
