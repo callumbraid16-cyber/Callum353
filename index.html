@@ -2931,7 +2931,8 @@ document.querySelectorAll('#modes .pick').forEach(b=>b.onclick=()=>{mode=b.datas
 document.querySelectorAll('#maps .pick').forEach(b=>b.onclick=()=>{survMap=+b.dataset.k;modeUI()});
 modeUI();
 // how much faster the monsters are: Nightmare 1.3x; Survival starts normal and ramps to 1.9x over 2.5 minutes
-function diffK(){if(mode==='mining')return 1;return mode==='nightmare'?1.3:mode==='survival'?1+Math.min(1,survT/150)*.9:1}
+const MON_FAST=1.3; // every monster, in every mode, is 30% faster than it used to be
+function diffK(){if(mode==='mining')return MON_FAST;return MON_FAST*(mode==='nightmare'?1.3:mode==='survival'?1+Math.min(1,survT/150)*.9:1)}
 // set the world up for the chosen mode, just before you start playing
 function setupMode(){
   survT=0;survOver=false;insideT=0;senseT=25;battery=1;hudT=0;
@@ -3765,7 +3766,7 @@ function facTick(dt){facT+=dt;labT+=dt;mineT+=dt;
   if(facDelay>0&&scareT<=0){facDelay-=dt;if(facDelay<=0){active=true;sfx.jingle(.3);hint('Somewhere in the dark, something heard the door.',3500)}}
   const dS=Math.hypot(head.x-stalker.position.x,head.z-stalker.position.z),dM=Math.hypot(head.x-mutant.position.x,head.z-mutant.position.z),
     dN=Math.hypot(head.x-miner.position.x,head.z-miner.position.z),dH=Math.hypot(head.x-mourner.position.x,head.z-mourner.position.z);
-  if(active&&scareT<=0&&!won){fBeast(dt,dS);if(scareT<=0)fMut(dt,dM);if(scareT<=0)fMiner(dt,dN);if(scareT<=0)fMourner(dt,dH)}
+  if(active&&scareT<=0&&!won){const fk=dt*diffK();fBeast(fk,dS);if(scareT<=0)fMut(fk,dM);if(scareT<=0)fMiner(fk,dN);if(scareT<=0)fMourner(fk,dH)}
   else if(scareT<=0){animateBeast(dt,false);animateMutant(dt,0);animateMiner(dt,0);animateMourner(dt,0)}
   facAmbT-=dt;if(facAmbT<=0){facAmbT=18+Math.random()*25;const r=Math.random(),p=(Math.random()-.5)*1.8;if(r<.3)lsfx.scream(p);else if(r<.6)nsfx.clink(p,.3);else if(r<.8)lsfx.whisper(p);else sfx.jingle(.08)}}
 facBuild();
@@ -4145,7 +4146,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21j'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21k'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
