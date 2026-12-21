@@ -1930,7 +1930,7 @@ function mournerTick(dt,dist){const m=mrn,P=mourner.position;let speed=0;
   if(m.state==='stalk'&&dist<1.35){mScareBy='mourner';jumpscare()}
   return m.state==='stalk'&&dist<10}
 
-function mineSpawn(){placeHead(MSTART.x,MSTART.z-.15);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=0;pitch=0}
+function mineSpawn(){placeHead(MSTART.x,MSTART.z-.15);mineGood.set(0,0,0);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=0;pitch=0}
   hoistY=0;placeHoist();minerReset();active=false;flashBase=2.3;mDeadT=0}
 function resetMineState(){cogs=0;COGS.forEach(c=>{c.got=false;c.g.visible=true});cogBox.installed=0;cogFit.forEach(c=>c.visible=false);cogBox.slots.forEach(s=>s.visible=true);
   hoistY=0;placeHoist();mPending=null;mEndT=0;mEvT=25;mHeardHint=mMournHint=mMinerHint=false}
@@ -1952,6 +1952,7 @@ function mineDeath(){ // the toxic water
     hint(mode==='mining'?bagLostMsg('The water burned.'):'The water burned. You wake up in the wrecked lift.'+(cogs?' You still have your cogs.':''),5000)},900)}
 
 function mineTick(dt){
+  {const c=mch(mcx(head.x),mcz(head.z));if(c==='#'){mineBadT+=dt;if(mineBadT>.4){mineBadT=0;if(mineGood.lengthSq()>0)placeHead(mineGood.x,mineGood.z);else placeHead(MSTART.x,MSTART.z);resetHands()}}else{mineBadT=0;mineGood.set(head.x,0,head.z)}}
   if(mode==='mining')miningTick(dt);else{oreGroup.visible=false;cartSolid.top=-99;happyMine(false,dt)}
   mineT+=dt;mHintCD-=dt;const xr=renderer.xr.isPresenting,P=head;
   if(mIntroT>0){mIntroT-=dt;if(!xr)camera.rotation.x+=(Math.random()-.5)*.04;if(mIntroT<=0)hint('Find four cogs and fix the old hoist. Something down here wears a lamp. Stay out of its light.',8000)}
@@ -3120,6 +3121,7 @@ function mountFlash(parent){
   if(parent!==flashPivot)parent.add(torch);else torch.removeFromParent();
 }
 renderer.xr.addEventListener('sessionstart',()=>{
+  camera.getWorldPosition(xrSpawn);xrSpawnN=4;
   HOFF=.8;hoffSet=false;hoffT=0;standH=0;begin();camera.position.set(0,0,0);camera.rotation.set(0,0,0);rig.rotation.y=yaw;rig.position.y=feetY-HOFF;resetHands();
   const right=ctrls.find(c=>c.userData.hand==='right');if(right)mountFlash(right);
   setTimeout(()=>hint('Slap the ground and push to move. Throw yourself to leap. Grip holds on to ledges. Right stick turns.',7000),1200);
@@ -3181,6 +3183,7 @@ function moveHead(dx,dz){
   rig.position.x+=q.x-head.x;rig.position.z+=q.z-head.z;
   return Math.hypot(q.x-head.x,q.z-head.z);
 }
+const xrSpawn=new THREE.Vector3();let xrSpawnN=0,mineBadT=0;const mineGood=new THREE.Vector3();
 function placeHead(x,z){camera.getWorldPosition(head);rig.position.x+=x-head.x;rig.position.z+=z-head.z}
 function snapTurn(a){
   camera.getWorldPosition(tmp);if(renderer.xr.isPresenting&&glInit)glTurn(a,tmp.x,tmp.z);rig.rotation.y+=a;yaw=rig.rotation.y;rig.updateMatrixWorld(true);
@@ -3433,6 +3436,7 @@ function ending(kind){
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);t+=dt;
   const xr=renderer.xr.isPresenting;
+  if(xr&&xrSpawnN>0&&--xrSpawnN===0){placeHead(xrSpawn.x,xrSpawn.z);resetHands()}
   if(!xr){
     if(!playing)yaw+=dt*.04;
     rig.rotation.y=yaw;camera.rotation.set(pitch,0,0,'YXZ');
