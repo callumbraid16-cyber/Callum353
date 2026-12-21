@@ -2525,16 +2525,39 @@ function applyCos(){const H=cosById[cosEq.hands],B=cosById[cosEq.body],L=cosById
   while(avHat.children.length)avHat.remove(avHat.children[0]);if(cosEq.hat!=='hat_none'){const hm=hatMesh(cosEq.hat);if(cosEq.hat==='pumpkin')hm.position.y=-.1;avHat.add(hm)}
   while(avMask.children.length)avMask.remove(avMask.children[0]);if(cosEq.face!=='face_none')avMask.add(maskMesh(cosEq.face));avLayers();
   shopItems.forEach(it=>it.ring.visible=cosEq[it.c.cat]===it.c.id)}
-function useItem(it){const c=it.c;if(it.cd>0)return;it.cd=.9;
+function useItem(it,force){const c=it.c;if(it.cd>0&&!force)return;it.cd=.9;
   let pre='';
   if(!cosOwned.has(c.id)){const p=priceOf(c);
+    if(renderer.xr.isPresenting&&p>0&&!force){openBuyCard(it);return} // VR: a floating card with a big BUY button
     if(coins<p){hint(`${c.name} costs ${p} coins. You need ${p-coins} more.`,2800);popTxt=`Need ${p-coins} more`;popT=2.6;wristDraw();tone(220,150,.3,'square',.05);return}
     // in VR, touch once to see the price, touch again within 3 seconds to buy, so you can't buy by accident
-    if(p>0&&renderer.xr.isPresenting&&shopArm!==it){shopArm=it;shopArmT=3;popTxt=`${p} coins: touch again`;popT=3;wristDraw();tone(880,880,.07,'sine',.07);return}
     coins-=p;cosOwned.add(c.id);shopArm=null;shopFX.redrawTags?.();if(p>0){pre=`Bought for ${p} coins! `;popTxt=`-${p} coins`;popT=2;wristDraw()}}
   if((c.cat==='hat'||c.cat==='face')&&cosEq[c.cat]===c.id){cosEq[c.cat]=c.cat+'_none';hint(`Took off the ${c.name.toLowerCase()}.`,2000)}
   else{cosEq[c.cat]=c.id;if(c.cat==='pick'){hint(pre+`${c.name}: yours to dig with. It ${c.desc||'digs ore'}. Take it down the mine!`,3200);sfx.chime();saveCos();applyCos();updateCount();return}hint(pre+`${c.name}: ${c.cat==='hat'||c.cat==='face'?'wearing it':c.cat==='beam'?'your flashlight now shines this colour':'equipped'}. ${c.cat==='hat'||c.cat==='body'||c.cat==='face'?'Have a look in the mirror.':''}`,2600)}
   sfx.chime();saveCos();applyCos();updateCount()}
+
+/* ---- VR: the buy card. Touch an item and a card pops up over it: name, price, your coins, and a big BUY button ---- */
+const buyCard=new THREE.Group();buyCard.visible=false;scene.add(buyCard);let buyIt=null,buyT=0;const buyBtns=[];
+const buyInfo=new THREE.Mesh(new THREE.PlaneGeometry(.5,.2),new THREE.MeshBasicMaterial({toneMapped:false}));buyInfo.position.set(0,.09,0);buyCard.add(buyInfo);
+{const mk=(x,y,w,h,fn)=>{const m=new THREE.Mesh(G.box,new THREE.MeshBasicMaterial({toneMapped:false}));m.scale.set(w,h,.03);m.position.set(x,y,.02);buyCard.add(m);const b={m,x,y,w,h,fn,push:0};buyBtns.push(b);return b};
+  mk(-.07,-.07,.3,.1,()=>{if(!buyIt)return;const it=buyIt,p=priceOf(it.c);if(coins<p){tone(220,150,.3,'square',.05);return}closeBuyCard();useItem(it,true)});
+  mk(.19,-.07,.11,.1,()=>closeBuyCard())}
+const _bcTex={};function bcTex(lines,bg,col,w,h){const k=lines.join('|')+bg;if(!_bcTex[k])_bcTex[k]=textTex(lines,{bg,color:col,font:'bold 64px Inter, sans-serif',w,h});return _bcTex[k]}
+function drawBuyCard(){if(!buyIt)return;const c=buyIt.c,p=priceOf(c),ok=coins>=p;
+  buyInfo.material.map?.dispose();buyInfo.material.map=textTex([c.name,`${p} coins · you have ${coins}`],{bg:'#1a1208',color:'#ffd58a',font:'bold 58px Inter, sans-serif',w:760,h:300});buyInfo.material.needsUpdate=true;
+  buyBtns[0].m.material.map=ok?bcTex(['BUY'],'#3fcf6a','#06200e',500,170):bcTex([`NEED ${p-coins} MORE`],'#8a2a22','#ffe0d8',500,170);buyBtns[0].m.material.needsUpdate=true;
+  buyBtns[1].m.material.map=bcTex(['✕'],'#d8d8d8','#111',180,170);buyBtns[1].m.material.needsUpdate=true}
+function openBuyCard(it){buyIt=it;buyT=10;drawBuyCard();camera.getWorldPosition(_hw);
+  buyCard.position.set(it.pos.x,it.pos.y+.4,it.pos.z);const dx=_hw.x-it.pos.x,dz=_hw.z-it.pos.z,L=Math.hypot(dx,dz)||1;buyCard.position.x+=dx/L*.18;buyCard.position.z+=dz/L*.18;
+  buyCard.rotation.set(0,Math.atan2(dx,dz),0);buyCard.visible=true;hands.forEach(h=>h.buyOn=null);tone(880,1100,.07,'sine',.06)}
+function closeBuyCard(){buyCard.visible=false;buyIt=null}
+function buyCardTick(dt){if(!buyCard.visible)return;if(level!==4||!renderer.xr.isPresenting){closeBuyCard();return}
+  buyT-=dt;camera.getWorldPosition(_hw);if(buyT<=0||_hw.distanceTo(buyCard.position)>3)return closeBuyCard();
+  for(const b of buyBtns){b.push=Math.max(0,b.push-dt);b.m.position.z=b.push>0?.008:.02}
+  buyCard.updateMatrixWorld(true);
+  hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);buyCard.worldToLocal(_hw);let near=null;
+    if(Math.abs(_hw.z)<.1)for(const b of buyBtns)if(Math.abs(_hw.x-b.x)<b.w/2+.02&&Math.abs(_hw.y-b.y)<b.h/2+.02){near=b;break}
+    if(near&&near!==h.buyOn){near.push=.15;buzz(h,.7,50);near.fn()}h.buyOn=near})}
 /* ---- getting in and out ---- */
 let shopCD=0,shopTarget=null,shopUseKey=false,shopArm=null,shopArmT=0;
 function shopAllowed(){return true}
@@ -2554,17 +2577,17 @@ function shopTick(dt){shopCD-=dt;
   {const k=Math.max(0,Math.min(1,(head.z+14)/15));hemi.color.copy(_sc1.setHex(0x5a4030)).lerp(_sc2.setHex(0xffffff),k);hemi.groundColor.copy(_sc1.setHex(0x140c06)).lerp(_sc2.setHex(0xb8b2a8),k);hemi.intensity=.95+.05*k;renderer.toneMappingExposure=1.3-.25*k;
    scene.fog=k>.5?hubFog:shopFog;scene.background=k>.5?hubBg:shopBg}
   // light from the lab spills down the top of the tunnel
-shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
+shopDecorTick(dt);buyCardTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
   for(const it of shopItems){it.cd=Math.max(0,it.cd-dt);it.m.rotation.y=it.face+Math.sin(t*.8+it.pos.x)*.25;if(it.c.cat==='halo'||it.c.id==='halo')it.m.position.y=it.base+Math.sin(t*2)*.02}
   // VR: touch an item with a hand
   if(renderer.xr.isPresenting)hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);let near=null;for(const it of shopItems)if(_hw.distanceTo(it.pos)<(it===h.shopOn?.34:.24)){near=it;break}
-    if(near&&near!==h.shopOn){useItem(near);buzz(h,.6,40)}h.shopOn=near});
+    if(near&&near!==h.shopOn&&near!==buyIt){useItem(near);buzz(h,.6,40)}h.shopOn=near});
   // on screen: look at an item (within 2.6 m) and press E / tap Use
-  let best=null,bd=.955;for(const it of shopItems){_hw.subVectors(it.pos,head);const d=_hw.length();if(d>2.6)continue;const k=_hw.divideScalar(d).dot(fwd);if(k>bd){bd=k;best=it}}
+  let best=null,bd=.93;for(const it of shopItems){_hw.subVectors(it.pos,head);const d=_hw.length();if(d>3.4)continue;const k=_hw.divideScalar(d).dot(fwd);if(k>bd){bd=k;best=it}}
   if(best!==shopTarget){shopTarget=best;if(best&&!renderer.xr.isPresenting){const c=best.c,own=cosOwned.has(c.id),eq=cosEq[c.cat]===c.id;
       hint(`${c.name} · ${own?'Owned':c.price?c.price+' coins':'Free'} · ${eq?(c.cat==='hat'||c.cat==='face'?'Press E to take it off':(c.cat==='pick'?'Using it':'Wearing it')):(own?`Press E to ${c.cat==='pick'?'use':'wear'} it`:(coarse?'Tap Use to buy it':'Press E to buy it')+(c.price>coins?` (you have ${coins})`:''))}`,2500)}}
   selRing.visible=!!best;if(best){selRing.position.set(best.m.position.x,best.top+.012,best.m.position.z)}
-  if(renderer.xr.isPresenting){selRing.visible=!!shopArm;if(shopArm)selRing.position.set(shopArm.m.position.x,shopArm.top+.012,shopArm.m.position.z)}
+  if(renderer.xr.isPresenting){selRing.visible=!!buyIt;if(buyIt)selRing.position.set(buyIt.m.position.x,buyIt.top+.012,buyIt.m.position.z)}
   $('bu')?.classList.toggle('hide',!coarse||!best);
   // the closet button
   {let onCl=false;if(closetBtn){if(!renderer.xr.isPresenting&&!best){_hw.subVectors(closetPos,head);const d=_hw.length();if(d<2.6&&_hw.divideScalar(d).dot(fwd)>.95)onCl=true}
@@ -4122,7 +4145,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21i'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21j'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
