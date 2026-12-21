@@ -148,7 +148,7 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 <small id="endN"></small>
 </div></div>
 <div id="mpTag" class="hide"></div>
-<div id="mpPanel" class="hide"><div class="mpBox"><h2>Multiplayer</h2><p>Type a room code. Friends who type the same code join the same room. In VR, use the green computer in the lab.</p><label>Room code <input id="mpCode" maxlength="8" autocomplete="off" spellcheck="false"></label><label>Your name <input id="mpNameIn" maxlength="10" autocomplete="off" spellcheck="false"></label><label>Owner code (only if you have one) <input id="mpOwnIn" type="password" maxlength="12" autocomplete="off" spellcheck="false"></label><div><button id="mpJoin">Join</button><button id="mpRand" class="ghost">Random code</button><button id="mpLeave" class="ghost">Leave</button><button id="mpClose" class="ghost">Close</button></div><p id="mpStatus">Not in a room.</p></div></div>
+<div id="mpPanel" class="hide"><div class="mpBox"><h2>Multiplayer</h2><p>Type a room code. Friends who type the same code join the same room. In VR, use the green computer in the lab.</p><label>Room code <input id="mpCode" maxlength="8" autocomplete="off" spellcheck="false"></label><label>Your name <input id="mpNameIn" maxlength="10" autocomplete="off" spellcheck="false"></label><div><button id="mpJoin">Join</button><button id="mpRand" class="ghost">Random code</button><button id="mpLeave" class="ghost">Leave</button><button id="mpClose" class="ghost">Close</button></div><p id="mpStatus">Not in a room.</p></div></div>
 <div id="count" class="hide">Presents 0 / 5</div><div id="coins" class="hide">● 0</div><div id="coinpop"></div>
 <div id="hint"></div><div id="flash"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3943,7 +3943,10 @@ const MP_VER=2,GAME_VER='2026-12-21c'; // bump GAME_VER with every update: it sa
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
-let mpIsOwner=false;mpSha(mpOwnerCode).then(h=>{mpIsOwner=!!mpOwnerCode&&h===OWNER_HASH});
+let mpIsOwner=false;
+try{const u=new URL(location.href),o=u.searchParams.get('owner');if(o){u.searchParams.delete('owner');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash);
+  mpSha(o).then(h=>{if(h===OWNER_HASH){mpOwnerCode=o.toUpperCase();mpIsOwner=true;try{localStorage.setItem('hollowOwner',mpOwnerCode)}catch(e){}setTimeout(()=>hint('Owner badge is on for this device.',3500),1500)}})}}catch(e){}
+mpSha(mpOwnerCode).then(h=>{if(mpOwnerCode&&h===OWNER_HASH)mpIsOwner=true});
 const MP={peer:null,monT:0,mon:null,host:false,code:'',conns:new Map(),hostConn:null,players:new Map(),status:'Not in a room.',sendT:0,tries:0,want:'',lib:null,gen:0};
 let mpName='';try{mpName=localStorage.getItem('hollowName')||''}catch(e){}
 if(!mpName){mpName='APE'+(1000+Math.random()*9000|0);try{localStorage.setItem('hollowName',mpName)}catch(e){}}
@@ -4075,7 +4078,7 @@ function buildPC(){const g=new THREE.Group();g.position.set(HX-HW+.85,0,6.5);g.r
   // the keyboard: big keys you can poke
   bx(dark,1.5,.03,.62,0,.8,.14);
   const rows=[['1','2','3','4','5','6','7','8','9','0'],['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L','DEL'],['Z','X','C','V','B','N','M','ENTER']],
-    top=[['ROOM',-.6],['NAME',-.3],['RAND',0],['LEAVE',.3],['OWNER',.6]];
+    top=[['ROOM',-.6],['NAME',-.3],['RAND',0],['LEAVE',.3]];
   const mk=(lab,x,z,w,col)=>{const key=bx(M({color:col,roughness:.6}),w,.035,.1,x,.83,z);
     const tx=new THREE.Mesh(new THREE.PlaneGeometry(w*.92,.085),new THREE.MeshBasicMaterial({map:textTex([lab],{bg:'#'+new THREE.Color(col).getHexString(),color:'#111',font:`bold ${lab.length>2?44:80}px Inter, sans-serif`,w:lab.length>2?256:128,h:96}),toneMapped:false}));
     tx.rotation.x=-Math.PI/2;tx.position.set(x,.849,z);g.add(tx);pcKeys.push({k:lab,mesh:key,pos:new THREE.Vector3(),push:0})};
@@ -4093,7 +4096,7 @@ function pcTick(dt){for(const k of pcKeys){k.push=Math.max(0,k.push-dt);k.mesh.p
     if(near&&near!==h.pcOn){near.push=.15;pcPress(near.k);buzz(h,.5,30)}h.pcOn=near})}
 /* ---- on a computer or phone: a small panel ---- */
 function mpPanel(open){const el=$('mpPanel');if(!el)return;el.classList.toggle('hide',!open);if(open){try{document.exitPointerLock?.()}catch(e){}$('mpCode').value=MP.code||pcBuf||'';$('mpNameIn').value=mpName;$('mpStatus').textContent=MP.status;setTimeout(()=>$('mpCode').focus(),50)}else if(playing)reqLock()}
-$('mpJoin').onclick=async()=>{if($('mpOwnIn').value.trim()&&!mpIsOwner){await mpTryOwner($('mpOwnIn').value);if(mpIsOwner&&MP.code)return}const n=mpSafeName($('mpNameIn').value);if($('mpNameIn').value.trim()){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}}mpJoin($('mpCode').value)};
+$('mpJoin').onclick=async()=>{const n=mpSafeName($('mpNameIn').value);if($('mpNameIn').value.trim()){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}}mpJoin($('mpCode').value)};
 $('mpLeave').onclick=()=>mpLeave();$('mpClose').onclick=()=>mpPanel(false);$('mpOpen').onclick=()=>mpPanel(true);
 $('mpRand').onclick=()=>{$('mpCode').value=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('')};
 $('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click()});
