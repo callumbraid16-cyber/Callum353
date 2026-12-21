@@ -2088,7 +2088,7 @@ const SM={dirt:M({map:dirtTex,color:0x8a6a50}),wall:M({map:mRockTex,color:0x7a5c
   dark:M({color:0x2a1c12}),glowLamp:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),root:M({color:0x4a3322,roughness:1}),
   flame:new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false}),wax:M({color:0xf0e6cc,roughness:.7}),iron:M({color:0x1e1c1a,metalness:.7,roughness:.5}),
   gold:M({color:0xd9a43a,metalness:.85,roughness:.3}),velvet:M({color:0x6a1420,roughness:1}),white:M({color:0xffffff,roughness:.5})};
-const TW={floor:M({color:0xf2f0ea,roughness:.6}),wall:M({color:0xf4f2ec,roughness:.9}),frame:M({color:0xffffff,roughness:.5}),root:M({color:0xe2ded6,roughness:1})};
+const TW={floor:M({color:0xf2f0ea,roughness:.6}),wall:M({color:0xf4f2ec,roughness:.9}),frame:M({color:0xd5d8dc,roughness:.45,metalness:.1}),root:M({color:0xe2ded6,roughness:1})};
 const sAdd=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);shopGroup.add(m);return m};
 const UB=new THREE.BoxGeometry(1,1,1),UP=new THREE.PlaneGeometry(1,1),UC=new THREE.CylinderGeometry(1,1,1,10),US=new THREE.SphereGeometry(1,14,10),UCone=new THREE.ConeGeometry(1,1,10);
 // many small things of one kind are drawn as one InstancedMesh (one draw call each)
@@ -2120,8 +2120,12 @@ function mergeByMaterial(root,skip,space){root.updateMatrixWorld(true);const byM
     sAdd(UB,TW.frame,SX,c-.08,z,0,0,0,2.1,.16,.18);
     // a little lantern hanging from every other frame
     if(z<-2&&Math.round(z*10)%2===0){sAdd(UC,SM.iron,SX+.55,c-.35,z,0,0,0,.005,.3,.005);sAdd(UB,SM.iron,SX+.55,c-.55,z,0,0,0,.09,.13,.09);sAdd(US,SM.glowLamp,SX+.55,c-.55,z,0,0,0,.035,.05,.035)}}
-  const rl=[];for(let i=0;i<30;i++){const z=1-Math.random()*15,x=SX+(Math.random()-.5)*1.9,l=.2+Math.random()*.6;rl.push({x,y:shopCeil(x,z)-l/2,z,rx:(Math.random()-.5)*.4,rz:(Math.random()-.5)*.4,sx:.012,sy:l,sz:.012})}
-  inst(UC,TW.root,rl);
+  // a light strip down the middle of the ceiling and grey skirting, like the lab's
+  {const strip=new THREE.MeshBasicMaterial({color:0xfff8ec,toneMapped:false}),skirt=M({color:0x4a4c50,roughness:.6});
+   sAdd(UB,strip,SX,-1.5+2.69,-7.5,-ang,0,0,.22,.02,L-.6);sAdd(UB,strip,SX,2.69,.05,0,0,0,.22,.02,2);
+   for(const sd of[-1,1]){sAdd(UB,skirt,SX+sd*1.08,-1.5+.06,-7.5,-ang,0,0,.04,.12,L);sAdd(UB,skirt,SX+sd*1.08,.06,.05,0,0,0,.04,.12,2.1)}}
+  const rl=[];for(let i=0;i<30;i++){const z=-6.5-Math.random()*7.5,x=SX+(Math.random()-.5)*1.9,l=.2+Math.random()*.6;rl.push({x,y:shopCeil(x,z)-l/2,z,rx:(Math.random()-.5)*.4,rz:(Math.random()-.5)*.4,sx:.012,sy:l,sz:.012})}
+  inst(UC,SM.root,rl);
   sAdd(UP,M({map:textTex(['SHOP ->'],{bg:'#3b2a1a',color:'#ffd58a',font:'bold 110px "Special Elite", monospace',w:512,h:200})}),SX-1.08,1.4,-.6,0,Math.PI/2,0,.6,.24);
 }
 { // the hall
@@ -3995,7 +3999,7 @@ renderer.setAnimationLoop(()=>{
       if(level===2&&feetY+1.75>LAB_H-.1){feetY=LAB_H-1.85;if(vy>0)vy=0} // lab ceiling
       if(level===3){const X=mcx(head.x),Z=mcz(head.z);if(mch(X,Z)!=='G'&&feetY+1.75>mCeil(X,Z)-.1){feetY=mCeil(X,Z)-1.85;if(vy>0)vy=0}} // mine ceilings
       if(level===4&&feetY+1.75>shopCeil(head.x,head.z)-.1){feetY=shopCeil(head.x,head.z)-1.85;if(vy>0)vy=0} // shop ceilings
-      if(level===5&&feetY+1.75>HH-.1){feetY=HH-1.85;if(vy>0)vy=0} // lab hub ceiling
+      if(level===5){const top=head.z<HZ-HD&&Math.abs(head.x-SX)<OPW+.4?OPH:HH;if(feetY+1.75>top-.1){feetY=top-1.85;if(vy>0)vy=0}} // lab hub ceiling
       if(feetY>12&&level!==3){feetY=12;if(vy>0)vy=0}
       if(Math.abs(feetY-smoothY)>1.2||feetY<smoothY)smoothY=feetY;else smoothY+=(feetY-smoothY)*(1-Math.exp(-14*dt));
       rig.position.y=smoothY;
