@@ -3716,24 +3716,56 @@ function arBuild(key){if(arKey===key)return;arKey=key;AR=Object.assign({},AR_MAP
 // switching to and from the map (called from setWorld)
 function huntWorld(lv){arGroup.visible=lv===7;if(lv!==7){if(HUNT.on)huntLeave();return}scene.fog=arFog;scene.background=arBg;if(AR){hemi.color.setHex(AR.hemi[0]);hemi.groundColor.setHex(AR.hemi[1]);hemi.intensity=AR.hemi[2];renderer.toneMappingExposure=AR.exp}grainEl.classList.add('hide')}
 
-// ---- the monster everyone else sees when you're it: our own design, a hulking shadow with glowing eyes, horns and long claws
-function makeHunter(){const root=new THREE.Group(),skin=M({color:0x1a0c0c,roughness:.9}),bone=M({color:0xe8e0cc,roughness:.5}),eye=new THREE.MeshBasicMaterial({color:0xff2a1a,toneMapped:false});
+// ---- the monster everyone else sees when you're it: our own design. A starved, hunched thing with its bones showing:
+// an open ribcage, a spine of spiked vertebrae, half its skull bare, six burning eyes, a snapping jaw full of teeth, bone poking through its arms
+let _hbt=null;function huntBoneTex(){if(_hbt)return _hbt;_hbt=tex(128,128,(c,w,h)=>{c.fillStyle='#d8ccb0';c.fillRect(0,0,w,h);
+  for(let i=0;i<40;i++){c.fillStyle=`rgba(${60+Math.random()*40|0},${40+Math.random()*20|0},20,${.15+Math.random()*.25})`;c.beginPath();c.arc(Math.random()*w,Math.random()*h,2+Math.random()*10,0,7);c.fill()}
+  for(let i=0;i<10;i++){c.strokeStyle=`rgba(${110+Math.random()*60|0},10,8,.55)`;c.lineWidth=1+Math.random()*3;c.beginPath();const x=Math.random()*w;c.moveTo(x,Math.random()*h*.4);c.lineTo(x+Math.random()*8-4,h*.4+Math.random()*h*.6);c.stroke()}});return _hbt}
+function makeHunter(){const root=new THREE.Group();
+  const skin=M({color:0x181213,roughness:.38,metalness:.08}),flesh=M({color:0x5c1212,roughness:.55}),bone=M({map:huntBoneTex(),color:0xb8a888,roughness:.7}),dark=M({color:0x060404,roughness:1});
+  const eye=new THREE.MeshBasicMaterial({color:0xff2412,toneMapped:false}),maw=new THREE.MeshBasicMaterial({color:0xb01406,toneMapped:false});
+  const S=new THREE.SphereGeometry(1,14,10),Cn=new THREE.ConeGeometry(1,1,8),Cy=new THREE.CylinderGeometry(1,1,1,8);
+  const add=(geo,mat,x,y,z,sx,sy,sz,par,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);par.add(m);return m};
   const torso=new THREE.Group();root.add(torso);
-  const add=(geo,mat,x,y,z,sx,sy,sz,par=torso)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m};
-  const S=new THREE.SphereGeometry(1,14,10),Cn=new THREE.ConeGeometry(1,1,8);
-  add(S,skin,0,-.75,-.05,.55,.7,.42);add(S,skin,0,-.25,.02,.62,.38,.46); // body, shoulders
-  for(const s of[-1,1]){const sp=add(Cn,bone,s*.42,-.05,-.1,.07,.28,.07);sp.rotation.z=-s*.6;const sp2=add(Cn,bone,s*.25,.02,-.25,.05,.22,.05);sp2.rotation.x=-.6}
-  add(S,skin,0,.12,.08,.3,.32,.32); // head
-  for(const s of[-1,1]){add(S,eye,s*.12,.17,.36,.06,.04,.03);const h=add(Cn,bone,s*.2,.42,.02,.06,.3,.06);h.rotation.z=-s*.5}
-  add(S,M({color:0x3a0606,roughness:1}),0,0,.33,.18,.08,.06); // mouth
-  for(let i=0;i<6;i++){const t=add(Cn,bone,-.12+i*.048,.04,.37,.018,.07,.018);t.rotation.x=Math.PI}
-  const hands=[-1,1].map(s=>{const h=new THREE.Group();root.add(h);add(S,skin,0,0,0,.13,.11,.15,h);for(let i=0;i<3;i++){const c=add(Cn,bone,(i-1)*.06,-.02,.18,.025,.26,.025,h);c.rotation.x=Math.PI/2+.3}return h});
-  const arms=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,1,8),skin);root.add(a);return a});
-  return{root,torso,hands,arms}}
+  // the hunched body: skin over the back, raw flesh behind an open ribcage at the front
+  const body=new THREE.Group();body.position.set(0,-.36,-.1);body.rotation.x=.38;torso.add(body);
+  add(S,skin,0,-.4,-.13,.27,.62,.2,body);add(S,flesh,0,-.4,-.01,.23,.5,.16,body);
+  for(let i=0;i<6;i++){const r=.25-i*.014;const rib=add(new THREE.TorusGeometry(1,.06,5,16,Math.PI),bone,0,-.04-i*.105,.0,r,r*.78,r,body,Math.PI/2+.12,0,0)}
+  add(Cy,bone,0,-.3,.19,.022,.56,.016,body,-.08); // breastbone
+  for(let i=0;i<10;i++){const y=.06-i*.105;add(S,bone,0,y,-.33+i*.004,.055,.04,.055,body);add(Cn,bone,0,y+.01,-.4,.022,.15-i*.009,.022,body,-1.95)} // spine and spikes
+  for(const s of[-1,1]){add(S,bone,s*.28,-.02,0,.09,.08,.09,body); // shoulder knobs
+    for(let k=0;k<3;k++){const st=add(new THREE.PlaneGeometry(1,1),skin,s*(.2+k*.07),-.3-k*.06,-.22+k*.05,.07,.42+k*.08,1,body,0,s*.4,s*.1);st.material=new THREE.MeshStandardMaterial({color:0x221416,roughness:.6,side:THREE.DoubleSide})}} // torn skin hanging off
+  add(S,bone,0,-1.02,-.02,.2,.09,.13,body); // pelvis
+  for(const s of[-1,1]){const lg=new THREE.Group();lg.position.set(s*.13,-1.05,-.02);body.add(lg);lg.rotation.x=-.38;
+    add(Cy,skin,0,-.2,.05,.06,.42,.06,lg,-.3);add(S,bone,0,-.4,.12,.055,.05,.055,lg);add(Cy,bone,0,-.62,.02,.022,.48,.022,lg,.45);add(Cy,flesh,0,-.56,.05,.035,.12,.035,lg,.45);
+    add(S,skin,0,-.86,-.07,.06,.04,.12,lg);for(let k=-1;k<=1;k++)add(Cn,bone,k*.035,-.87,.07,.012,.09,.012,lg,Math.PI/2)} // legs and clawed toes
+  for(let i=0;i<3;i++)add(S,bone,0,-.1-i*.075,-.07-i*.035,.045,.035,.045,torso); // neck bones
+  // the head: a long skull, bare bone on one side, skin stretched over the other
+  const headG=new THREE.Group();headG.position.set(0,.0,.12);headG.rotation.x=.22;torso.add(headG);
+  add(S,bone,0,0,0,.19,.19,.3,headG);add(S,skin,-.075,.02,-.03,.14,.205,.3,headG);add(S,bone,0,.075,.17,.17,.05,.09,headG);
+  const eyes=[];for(const s of[-1,1])for(const[ex,ey,ez,r]of[[.06,.05,.255,.03],[.11,.035,.22,.026],[.145,0,.16,.022]]){add(S,dark,s*ex,ey,ez-.005,r*1.9,r*1.7,r*1.1,headG);eyes.push(add(S,eye,s*ex,ey,ez-.005+r*.75,r*.7,r*.7,r*.6,headG))}
+  for(const s of[-1,1])add(S,dark,s*.018,-.03,.285,.01,.045,.02,headG,0,0,s*.25); // nose slits
+  const tooth=(par,y,up)=>{for(let i=0;i<11;i++){const a=-1+i*.2,x=Math.sin(a)*.14,z=.1+Math.cos(a)*.16,l=.05+Math.random()*.05;add(Cn,bone,x,y+(up?l/2:-l/2),z,.013,l,.013,par,up?0:Math.PI)}};
+  tooth(headG,-.075,false);add(S,maw,0,-.11,.11,.11,.035,.15,headG);
+  const jaw=new THREE.Group();jaw.position.set(0,-.08,-.06);headG.add(jaw);
+  add(S,bone,0,-.045,.16,.15,.04,.21,jaw);add(S,skin,-.065,-.05,.11,.09,.045,.19,jaw);tooth(jaw,-.02,true);
+  for(const s of[-1,1]){add(Cn,bone,s*.15,.22,-.05,.045,.25,.045,headG,-.45,0,-s*.5);add(Cn,bone,s*.27,.35,-.2,.03,.22,.03,headG,-1.15,0,-s*.95)} // horns
+  // hands: skin over the palm, bare finger bones ending in long hooked claws
+  const hands=[-1,1].map(s=>{const h=new THREE.Group();root.add(h);add(S,skin,0,0,0,.09,.055,.11,h);
+    for(let i=0;i<4;i++){const x=(i-1.5)*.042;add(S,bone,x,.01,.09,.022,.022,.022,h);add(Cy,bone,x,-.005,.15,.012,.1,.012,h,Math.PI/2+.25);add(Cn,bone,x,-.04,.25,.018,.2,.018,h,Math.PI/2+.6)}
+    add(Cn,bone,s*.09,-.01,.08,.016,.16,.016,h,Math.PI/2+.3,0,s*.7);return h});
+  // arms: a long bone, with torn flesh only near the shoulder and the wrist, and a knobbly elbow
+  const arms=[0,1].map(()=>{const a=new THREE.Group();root.add(a);add(Cy,bone,0,0,0,.024,1,.024,a);add(Cy,skin,0,-.33,0,.045,.34,.045,a);add(Cy,flesh,0,-.15,0,.035,.06,.035,a);add(Cy,skin,0,.38,0,.034,.24,.034,a);return a});
+  const elbows=[0,1].map(()=>add(S,bone,0,0,0,.05,.045,.05,root));
+  return{root,torso,hands,arms,elbows,jaw,eyeMat:eye,seed:Math.random()*10}}
 const _hA=new THREE.Vector3(),_hB=new THREE.Vector3(),_hUp=new THREE.Vector3(0,1,0);
-function poseHunter(H,headP,yaw,hl,hr){H.torso.position.copy(headP);H.torso.position.y+=.18;H.torso.rotation.y=yaw;
+function poseHunter(H,headP,yaw,hl,hr){H.torso.position.copy(headP);H.torso.position.y+=.12;H.torso.rotation.y=yaw;
+  const t=performance.now()/1000+H.seed;
+  H.jaw.rotation.x=.32+.5*Math.pow(Math.max(0,Math.sin(t*1.6)),4)+.06*Math.sin(t*9); // hangs open, then snaps
+  H.eyeMat.color.setRGB(1,.03+.03*Math.sin(t*13),.01);
   [hl,hr].forEach((hp,i)=>{const h=H.hands[i];h.position.copy(hp);h.rotation.y=yaw;
-    _hA.set((i?1:-1)*.5,-.2,0).applyAxisAngle(_hUp,yaw).add(H.torso.position);_hB.copy(hp).sub(_hA);const L=_hB.length();const a=H.arms[i];a.position.copy(_hA).addScaledVector(_hB,.5);a.scale.set(1,Math.max(.05,L),1);a.quaternion.setFromUnitVectors(_hUp,_hB.normalize())})}
+    _hA.set((i?-1:1)*.3,-.38,-.04).applyAxisAngle(_hUp,yaw).add(H.torso.position);_hB.copy(hp).sub(_hA);const L=_hB.length();const a=H.arms[i];
+    a.position.copy(_hA).addScaledVector(_hB,.5);H.elbows[i].position.copy(a.position);a.scale.set(1,Math.max(.05,L),1);a.quaternion.setFromUnitVectors(_hUp,_hB.normalize())})}
 
 // ---- the round
 const HR={on:false,roles:{},endAt:0};
@@ -4505,7 +4537,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21r'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21t'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
