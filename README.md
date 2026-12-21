@@ -12,6 +12,7 @@ A VR horror game that runs in the browser. It's a single `index.html` file built
 - **Survival** and **Nightmare** modes.
 - **The Facility:** a huge ruined complex through the dark doorway in the lab: labs, an overgrown atrium, ruins and a mine wing. All four monsters live in it. The mine wing is where you dig ore (coal up to void crystal) and bank it at the ore cart for coins. Get caught and you lose what's in your bag.
 - **The Lab:** where you start. A big bright room with the shop door, the doorway into the facility, and a button for each mode (Story, Survival with a map choice, Nightmare). Press M, tap Lab, or hold Y in VR to come back.
+- **Multiplayer:** type a room code (the Multiplayer button on the start screen, or the green computer in the lab in VR). Friends who type the same code are in the same room and see each other as creatures with their names and cosmetics. Works on the GitHub Pages link; monsters are not shared between players yet.
 - **The Root Cellar:** the cosmetics shop, down the root tunnel in the lab wall, no doors. Hats, masks, hands, fur and flashlight colours, bought with coins, plus a mirror.
 - **Coins:** earned from presents, fuses, cogs, endings, Survival time, ore and a daily gift. Nightmare pays double.
 

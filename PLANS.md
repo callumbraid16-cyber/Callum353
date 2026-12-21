@@ -28,3 +28,9 @@
   4. Add Quick play.
   5. Sync the monsters, collectibles and endings.
   6. Optional: proximity voice chat, where Subject 9 can hear your mic.
+
+
+## Multiplayer status (added)
+- Done: room codes over PeerJS (free public server, no account), host keeps the room, another player takes over if the host leaves, up to 10 players, players see each other's creature, hands, name and cosmetics, version check, lab computer with pokeable keys, Multiplayer panel on screen.
+- Each update: bump GAME_VER in index.html (a hash also blocks mismatched games automatically).
+- Next: shared monsters (host runs them), shared presents/fuses/cogs/doors, Quick play, proximity voice chat.
