@@ -3406,6 +3406,42 @@ function buildStaff(){const G2=new THREE.Group();hubGroup.add(G2);const W=SR.x1-
     const btn=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.08,20),bm);btn.position.set(x,.84,z);G2.add(btn);
     const lab=pl(new THREE.MeshBasicMaterial({map:textTex([a==='badge'?staffBadgeLabel():label],{bg:'#22202a',color:'#'+new THREE.Color(col).getHexString(),font:'bold 70px Inter, sans-serif',w:512,h:120}),toneMapped:false}),.5,.12,x+.02,1.15,z,0,Math.PI/2);
     hubButtons.push({kind:'staff',act:a,mesh:btn,lab,col,base:.84,pos:new THREE.Vector3(x,.88,z),r:.17,label:{coins:'get 1000 coins',unlock:'unlock every cosmetic',badge:'turn your owner badge on or off'}[a],push:0})}
+  // ---- nicer: wood panelling, rug, cushions, lamp, plants, posters, trophies, ceiling spots ----
+  {const panel=M({color:0x3e2a1e,roughness:.7}),dark=M({color:0x24182a,roughness:.9});
+   // wood panelling on the lower walls, with a gold rail on top
+   bx(panel,W,1.1,.03,cx,.55,SR.z1-.02);bx(panel,.03,1.1,D,SR.x0+.02,.55,cz);bx(panel,.03,1.1,D,SR.x1-.02,.55,cz);
+   {const L=SR.dx-SR.dw-SR.x0,R=SR.x1-SR.dx-SR.dw;bx(panel,L,1.1,.03,SR.x0+L/2,.55,HD+.03);bx(panel,R,1.1,.03,SR.x1-R/2,.55,HD+.03)}
+   bx(gold,.04,.06,D,SR.x0+.04,1.1,cz);bx(gold,.04,.06,D,SR.x1-.04,1.1,cz);
+   for(const z of[HD+.04,SR.z1-.04])bx(dark,W,.12,.03,cx,.06,z);for(const x of[SR.x0+.04,SR.x1-.04])bx(dark,.03,.12,D,x,.06,cz);
+   // a patterned rug under the table
+   {const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#5a1a2e';g.fillRect(0,0,256,256);
+    g.strokeStyle='#ffc43a';g.lineWidth=10;g.strokeRect(14,14,228,228);g.lineWidth=3;g.strokeRect(32,32,192,192);
+    g.fillStyle='#ffc43a';for(let i=0;i<4;i++){g.save();g.translate(128,128);g.rotate(i*Math.PI/2);g.beginPath();g.moveTo(0,-70);g.lineTo(14,-40);g.lineTo(0,-10);g.lineTo(-14,-40);g.fill();g.restore()}
+    g.fillStyle='#2a0e1c';g.beginPath();g.arc(128,128,16,0,7);g.fill();
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;pl(M({map:t,roughness:1}),2.6,1.8,cx,.012,SR.z1-2,-Math.PI/2,0)}
+   // cushions on the sofa
+   for(const[o,col]of[[-.9,0xffc43a],[0,0x6a3aa0],[.9,0xffc43a]]){const c=bx(M({color:col,roughness:1}),.42,.36,.14,cx+o,.66,SR.z1-.38);c.rotation.x=-.25}
+   // a mug and a book on the table
+   bx(M({color:0xeeeeee,roughness:.5}),.08,.1,.08,cx-.4,.53,SR.z1-2);bx(M({color:0x2a6ad0}),.26,.05,.34,cx+.35,.505,SR.z1-2.05);
+   // floor lamp in the corner by the sofa, with a warm light
+   {const lx=SR.x0+.6,lz=SR.z1-.6;bx(dark,.3,.04,.3,lx,.02,lz);bx(gold,.04,1.5,.04,lx,.77,lz);
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,.3,16,1,true),new THREE.MeshBasicMaterial({color:0xffe2a8,side:THREE.DoubleSide,toneMapped:false}));sh.position.set(lx,1.6,lz);G2.add(sh);
+    const l=new THREE.PointLight(0xffc880,1.1,7,1.6);l.position.set(lx,1.55,lz);G2.add(l)}
+   // potted plants in two corners
+   const pot=M({color:0xb0603a,roughness:.8}),leaf=M({color:0x2f7d3a,roughness:.9});
+   for(const[x,z]of[[SR.x1-.45,SR.z1-.45],[SR.x0+.45,HD+.5]]){const pt=new THREE.Mesh(new THREE.CylinderGeometry(.2,.15,.4,12),pot);pt.position.set(x,.2,z);G2.add(pt);
+     for(let i=0;i<7;i++){const lf=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),leaf);const a=i/7*Math.PI*2;lf.scale.set(1,1.4,1);lf.position.set(x+Math.cos(a)*.12*(i%2+.4),.62+(i%3)*.16,z+Math.sin(a)*.12*(i%2+.4));G2.add(lf)}}
+   // posters: right wall between the fridge and the mirror, and the left wall past the console
+   const poster=(lines,bgc,col,x,z,ry)=>{bx(gold,.03,.96,.72,x,1.9,z);pl(new THREE.MeshBasicMaterial({map:textTex(lines,{bg:bgc,color:col,font:'bold 74px "Special Elite", monospace',w:500,h:700}),toneMapped:false}),.64,.88,x+(ry<0?-.02:.02),1.9,z,0,ry)};
+   poster(['HOLLOW','','it waits','in the snow'],'#14060a','#ff4a3a',SR.x1-.04,HD+3,-Math.PI/2);
+   poster(['EMPLOYEE','OF THE','MONTH','','★ YOU ★'],'#1c1428','#ffd23a',SR.x0+.04,HD+6.4,Math.PI/2);
+   // a trophy shelf on the back wall, right of the sofa
+   {const sx=cx+2.7,sz=SR.z1-.14;bx(panel,1.2,.05,.24,sx,1.55,sz);
+    for(const[o,h]of[[-.4,.26],[0,.36],[.4,.22]]){bx(gold,.1,.04,.1,sx+o,1.6,sz);const cup=new THREE.Mesh(new THREE.CylinderGeometry(.07,.03,h*.5,12),gold);cup.position.set(sx+o,1.62+h*.25+.02,sz);G2.add(cup);
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),gold);ball.position.set(sx+o,1.62+h*.5+.07,sz);G2.add(ball)}}
+   // round ceiling spotlights
+   const spot=new THREE.MeshBasicMaterial({color:0xfff0c8,toneMapped:false});
+   for(const x of[SR.x0+1.6,SR.x1-1.6])for(const z of[HD+2,HD+6]){const d=new THREE.Mesh(new THREE.CircleGeometry(.12,16),spot);d.position.set(x,SR.h-.01,z);d.rotation.x=Math.PI/2;G2.add(d)}}
   // the door, from the lab side: a gold frame and a sliding panel
   const fr=M({color:0x2a2630,roughness:.5,metalness:.4});bx(fr,.14,SR.dh+.1,.18,SR.dx-SR.dw-.07,(SR.dh+.1)/2,HD-.05);bx(fr,.14,SR.dh+.1,.18,SR.dx+SR.dw+.07,(SR.dh+.1)/2,HD-.05);bx(fr,SR.dw*2+.28,.14,.18,SR.dx,SR.dh+.05,HD-.05);
   staffDoor=bx(M({color:0x3a3442,roughness:.6,metalness:.3}),SR.dw*2,SR.dh,.06,SR.dx,SR.dh/2,HD-.02);
@@ -4005,7 +4041,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21f'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21g'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
