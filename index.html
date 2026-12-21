@@ -2036,12 +2036,12 @@ const forestFog=scene.fog,forestBg=scene.background;
 const labFog=new THREE.FogExp2(0x0d0203,.07),labBg=new THREE.Color(0x020001);
 const mineFog=new THREE.FogExp2(0x080504,.055),mineBg=new THREE.Color(0x020101);
 function setWorld(lv){
-  level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop;
+  level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub||shop;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop||hub;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
   LIGHTS.forEach(l=>l.g.visible=!under&&!l.got);exitHalo.visible=!under&&exitOpen;
-  scene.fog=fac?facFog:hub?hubFog:shop?shopFog:lab?labFog:mine?mineFog:forestFog;scene.background=fac?facBg:hub?hubBg:shop?shopBg:lab?labBg:mine?mineBg:forestBg;
-  hemi.color.set(fac?0x4a5670:hub?0xffffff:shop?0x5a4030:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(fac?0x0e0c0a:hub?0xb8b2a8:shop?0x140c06:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=fac?.42:hub?1.0:shop?.95:lab?.3:mine?.32:.9;
-  renderer.toneMappingExposure=fac?1.3:hub?1.05:shop?1.3:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
+  scene.fog=fac?facFog:hub||shop?hubFog:lab?labFog:mine?mineFog:forestFog;scene.background=fac?facBg:hub||shop?hubBg:lab?labBg:mine?mineBg:forestBg;
+  hemi.color.set(fac?0x4a5670:hub||shop?0xffffff:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(fac?0x0e0c0a:hub||shop?0xb8b2a8:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=fac?.42:hub||shop?1.0:lab?.3:mine?.32:.9;
+  renderer.toneMappingExposure=fac?1.3:hub||shop?1.05:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
   grainEl.classList.toggle('hide',!under||shop||hub);
   if(facGroup){facGroup.visible=fac;if(fac){facGroup.add(mutant);facGroup.add(miner);facGroup.add(mourner);mutant.visible=miner.visible=mourner.visible=stalker.visible=true}else if(mutant.parent===facGroup){labGroup.add(mutant);mineGroup.add(miner);mineGroup.add(mourner);mutant.visible=lab;miner.visible=mourner.visible=true}}
   if(ac){windGain?.gain.setTargetAtTime(under?0:.06,ac.currentTime,.5);labAudio(lab);mineAudio(mine||fac)}
@@ -2069,11 +2069,11 @@ let holeBoards=null;const holeG=new THREE.Group(); // (the old stump hole: no lo
 const RM={x0:SX-9,x1:SX+9,z0:-34,z1:-14,y:-3,top:1.6},TN={x0:SX-1.1,x1:SX+1.1,z0:-14,z1:1.1},RCZ=-24;
 function shopFloor(x,z){if(z<-14)return RM.y;if(z>-1)return 0;return (z+1)/13*3}
 function shopCeil(x,z){return z<-14?RM.top:shopFloor(x,z)+2.7}
-const shopWalls=[[SX-2.1,SX-1.1,-14,1.1],[SX+1.1,SX+2.1,-14,1.1],[SX-2.1,SX+2.1,1.1,2.1],[SX-10,SX-1.1,-14,-13],[SX+1.1,SX+10,-14,-13],
+const shopWalls=[[SX-2.1,SX-1.1,-14,1.1],[SX+1.1,SX+2.1,-14,1.1],[SX-10,SX-1.1,-14,-13],[SX+1.1,SX+10,-14,-13],
   [SX-10,SX+10,-35,-34],[SX-10,SX-9,-34,-14],[SX+9,SX+10,-34,-14]]; // x0,x1,z0,z1
 const shopBlocks=[[SX+4.2,SX+9,-17.6,-16.9,RM.y+1.06],[SX+4.2,SX+4.9,-16.9,-14,RM.y+1.06]]; // the counter: x0,x1,z0,z1,top
 const shopSolids=[];
-function shopCollide(p,q){const r=.3;
+function shopCollide(p,q){const r=.3;if(q.z>1.1-r)q.x=Math.max(SX-1.1+r,Math.min(SX+1.1-r,q.x));
   for(let it=0;it<2;it++)for(const w of shopWalls.concat(shopBlocks)){const nx=Math.max(w[0],Math.min(q.x,w[1])),nz=Math.max(w[2],Math.min(q.z,w[3])),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
     if(d<1e-6){q.x=p.x;q.z=p.z;continue}if(d<r){q.x=nx+dx/d*r;q.z=nz+dz/d*r}}
   for(const o of shopSolids){const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),m=o.r+.3;if(d<m&&d>0){q.x=o.x+dx/d*m;q.z=o.z+dz/d*m}}}
@@ -2083,9 +2083,9 @@ function shopSurf(px,py,pz){const f=shopFloor(px,pz);_c((py-f)*(pz>-14&&pz<-1?.9
   for(const o of shopSolids)_cyl(px,py,pz,o.x,o.z,o.r,RM.y-1,o.top)}
 // ---- building it
 const rep=(t,x,y)=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(x,y);return c};
-const SM={dirt:M({map:dirtTex,color:0x8a6a50}),wall:M({map:mRockTex,color:0x7a5c44}),plank:M({map:mPlankTex,roughness:.85,color:0xb08a62}),
-  floor:M({map:rep(mPlankTex,5,5),roughness:.85,color:0xa07a54}),rwall:M({map:rep(mRockTex,4,1.1),color:0x7a5c44}),
-  dark:M({color:0x2a1c12}),glowLamp:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),root:M({color:0x4a3322,roughness:1}),
+const SM={dirt:M({color:0xf4f3ef,roughness:.85}),wall:M({color:0xebe8e1,roughness:.9}),plank:M({color:0xffffff,roughness:.6}),
+  floor:M({color:0xe4e1da,roughness:.45,metalness:.05}),rwall:M({color:0xebe8e1,roughness:.9}),
+  dark:M({color:0xd8d6d0}),glowLamp:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),root:M({color:0xdedad2,roughness:1}),
   flame:new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false}),wax:M({color:0xf0e6cc,roughness:.7}),iron:M({color:0x1e1c1a,metalness:.7,roughness:.5}),
   gold:M({color:0xd9a43a,metalness:.85,roughness:.3}),velvet:M({color:0x6a1420,roughness:1}),white:M({color:0xffffff,roughness:.5})};
 const sAdd=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);shopGroup.add(m);return m};
@@ -2112,7 +2112,6 @@ function mergeByMaterial(root,skip,space){root.updateMatrixWorld(true);const byM
   sAdd(UP,SM.dirt,SX,-1.5+.005,-7.5,-Math.PI/2-ang,0,0,2.2,L);
   sAdd(UP,SM.dirt,SX,.0,.05,-Math.PI/2,0,0,2.2,2.1);
   for(const s of[-1,1])sAdd(UP,SM.wall,SX+s*1.1,-.4,-6.45,0,-s*Math.PI/2,0,15.1,6.4);
-  sAdd(UP,SM.wall,SX,1.4,1.1,0,Math.PI,0,2.2,3);
   sAdd(UP,SM.dirt,SX,-1.5+2.7,-7.5,Math.PI/2-ang,0,0,2.2,L);
   sAdd(UP,SM.dirt,SX,2.7,.05,Math.PI/2,0,0,2.2,2.1);
   for(let z=-.5;z>-14;z-=2.6){const f=shopFloor(SX,z),c=f+2.65;
@@ -2122,11 +2121,6 @@ function mergeByMaterial(root,skip,space){root.updateMatrixWorld(true);const byM
     if(z<-2&&Math.round(z*10)%2===0){sAdd(UC,SM.iron,SX+.55,c-.35,z,0,0,0,.005,.3,.005);sAdd(UB,SM.iron,SX+.55,c-.55,z,0,0,0,.09,.13,.09);sAdd(US,SM.glowLamp,SX+.55,c-.55,z,0,0,0,.035,.05,.035)}}
   const rl=[];for(let i=0;i<30;i++){const z=1-Math.random()*15,x=SX+(Math.random()-.5)*1.9,l=.2+Math.random()*.6;rl.push({x,y:shopCeil(x,z)-l/2,z,rx:(Math.random()-.5)*.4,rz:(Math.random()-.5)*.4,sx:.012,sy:l,sz:.012})}
   inst(UC,SM.root,rl);
-  // the ladder back up, into a hole of night sky
-  for(const s of[-1,1])sAdd(UC,MM.rope,SX+s*.22,1.35,.75,0,0,0,.02,2.7,.02);
-  for(let y=.3;y<2.7;y+=.32)sAdd(UB,MM.timber,SX,y,.75,0,0,0,.48,.035,.05);
-  sAdd(new THREE.CircleGeometry(.5,20),new THREE.MeshBasicMaterial({color:0x0c1430}),SX,2.69,.6,Math.PI/2,0,0);
-  sAdd(UP,M({map:textTex(['BACK UP','touch the ladder'],{bg:'#3b2a1a',color:'#ffd58a',font:'bold 88px "Special Elite", monospace',w:512,h:256})}),SX+1.08,1.55,-.2,0,-Math.PI/2,0,.6,.3);
   sAdd(UP,M({map:textTex(['SHOP ->'],{bg:'#3b2a1a',color:'#ffd58a',font:'bold 110px "Special Elite", monospace',w:512,h:200})}),SX-1.08,1.4,-.6,0,Math.PI/2,0,.6,.24);
 }
 { // the hall
@@ -2499,15 +2493,18 @@ function shopAllowed(){return true}
 function enterShop(){if(transit)return;transit=true;sfx.step(true);fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{setWorld(4);setTimeout(dailyGift,1200);placeHead(SX,-.4);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=Math.PI;pitch=0}
     shopCD=1.5;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;transit=false;updateCount();
-    hint('Through the door and down the root tunnel to the shop.',4500)},500)}
+    hint('Welcome to the Root Cellar.',3000)},500)}
 function leaveShop(){if(transit)return;transit=true;fadeEl.style.transition='opacity .45s';fadeEl.style.opacity=1;
-  setTimeout(()=>{transit=false;enterHub();placeHead(SHOPDOOR.x,SHOPDOOR.z+1.5);if(!renderer.xr.isPresenting){yaw=Math.PI;pitch=0}else{rig.rotation.y+=Math.PI}
+  setTimeout(()=>{transit=false;enterHub();placeHead(SX,HZ-HD+1.8);if(!renderer.xr.isPresenting){yaw=Math.PI;pitch=0}else{rig.rotation.y+=Math.PI}
     hubCD=2;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;hint('Back in the lab.',2500)},500)}
 // called from the forest part of the loop: stepping into the hole takes you down
 function holeTick(dt){return;
   if(Math.hypot(head.x-HOLE.x,head.z-HOLE.z)<HOLE.r*.8&&feetY<1){if(shopAllowed())enterShop();else{shopCD=4;hint('The hole is boarded up in Survival.',2500)}}}
 const _hw=new THREE.Vector3();
-function shopTick(dt){shopCD-=dt;shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
+const _sc1=new THREE.Color(),_sc2=new THREE.Color();
+function shopTick(dt){shopCD-=dt;
+  // light from the lab spills down the top of the tunnel
+shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
   for(const it of shopItems){it.cd=Math.max(0,it.cd-dt);it.m.rotation.y=it.face+Math.sin(t*.8+it.pos.x)*.25;if(it.c.cat==='halo'||it.c.id==='halo')it.m.position.y=it.base+Math.sin(t*2)*.02}
   // VR: touch an item with a hand
   if(renderer.xr.isPresenting)hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);let near=null;for(const it of shopItems)if(_hw.distanceTo(it.pos)<(it===h.shopOn?.34:.24)){near=it;break}
@@ -2521,7 +2518,7 @@ function shopTick(dt){shopCD-=dt;shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;i
   $('bu')?.classList.toggle('hide',!coarse||!best);
   if(shopUseKey&&best)useItem(best);shopUseKey=false;
   // the ladder back up
-  if(shopCD<=0&&head.z>.25&&Math.abs(head.x-SX)<.8)leaveShop();
+  if(head.z>1.35){setWorld(5);hubCD=1;updateCount();return}
   if(coinsShown!==coins){coinsShown=coins}}
 let coinsShown=-1;
 
@@ -2804,7 +2801,7 @@ updateCount();
 
 function begin(){playing=true;won=false;tb.classList.toggle('hide',!coarse||renderer.xr.isPresenting);ui.classList.add('hide');winEl.classList.add('hide');countEl.classList.remove('hide');audioStart()}
 $('play').onclick=()=>{wantVR=false;enterHub();begin();reqLock();
-  hint(coarse?'Welcome to the lab. The wooden door is the shop, the dark doorway leads into the facility (and the mine). Walk up to a big button and tap Use to play a mode.':'Welcome to the lab. The wooden door is the shop, the dark doorway leads into the facility (and the mine). Look at a big button and press E to play a mode.',7000)};
+  hint(coarse?'Welcome to the lab. The root tunnel in the far wall leads down to the shop, the dark doorway leads into the facility (and the mine). Walk up to a big button and tap Use to play a mode.':'Welcome to the lab. The root tunnel in the far wall leads down to the shop, the dark doorway leads into the facility (and the mine). Look at a big button and press E to play a mode.',7000)};
 /* the loading screen between picking a mode and playing: mode, map, a tip, and a bar while the world is set up */
 const TIPS=['Rarer ore glows, and it lies deeper in the mine.','Mining mode has no monsters. Take your time and dig.','Bank your ore often. Fall in the green water and you drop your bag.','The beast only moves when you look away. Keep it in sight.','Subject 9 is blind. It hunts by sound. Walk, don\'t run.',
   'The Miner sees your flashlight from far away. Sometimes the dark is safer.','Shine your light at the hooded one and it runs. Something else hears it scream.',
@@ -3208,10 +3205,10 @@ oreNodes.forEach(n=>setNode(n));
    THE LAB: the bright hub you start in. The shop door is here, and beside it
    a row of stations where you pick what to play.
    ===================================================================== */
-const HX=2000,HW=15,HD=11,HH=4.4,HUBSPAWN={x:HX,z:8},SHOPDOOR={x:HX-6.5,z:-HD+.05};
+const HW=15,HD=11,HH=4.4,HX=SX+6.5,HZ=HD+1.1,HUBSPAWN={x:HX,z:8+HZ},SHOPDOOR={x:HX-6.5,z:-HD+.05},OPW=1.1,OPH=2.7;
 var hubGroup=null;
 const hubBoxes=[]; // [x0,x1,z0,z1,top]
-let hubButtons=[],lastRun=null,hubTarget=null,hubUseKey=false,hubCD=0,yHold=0,hubBoardMat=null,hubBoardKey='',hubScreens={};
+let shopVisited=false,hubButtons=[],lastRun=null,hubTarget=null,hubUseKey=false,hubCD=0,yHold=0,hubBoardMat=null,hubBoardKey='',hubScreens={};
 const MODE_COL={story:0xff5a3c,survival:0xffb020,nightmare:0xa040ff,mining:0x30d070};
 function wrapText(s,n){const out=[];let line='';for(const w of String(s).split(' ')){if((line+' '+w).trim().length>n){out.push(line.trim());line=w}else line+=' '+w}if(line.trim())out.push(line.trim());return out}
 function hubScreenTex(m){const best=m==='survival'?`Best: ${fmtT(getBest(survMap))||'0:00'} in ${MAPN[survMap]}`:'';
@@ -3221,7 +3218,7 @@ function hubScreenTex(m){const best=m==='survival'?`Best: ${fmtT(getBest(survMap
     mining:['MINING','No monsters.','Dig ore for coins','in a happy mine.']}[m];
   return textTex(T.filter(Boolean),{bg:'#0e1a22',color:'#'+new THREE.Color(MODE_COL[m]).lerp(new THREE.Color(0xffffff),.35).getHexString(),font:'bold 50px "Special Elite", monospace',w:768,h:460})}
 function buildHub(){
-  hubGroup=new THREE.Group();hubGroup.visible=false;scene.add(hubGroup);
+  hubGroup=new THREE.Group();hubGroup.visible=false;hubGroup.position.z=HZ;scene.add(hubGroup);
   const floorTex=tex(512,512,(g,w,h)=>{g.fillStyle='#cbc8c2';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=180+Math.random()*50|0;g.fillStyle=`rgba(${v},${v-3},${v-8},.35)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
     g.strokeStyle='rgba(120,118,112,.35)';g.lineWidth=2;for(let i=0;i<=w;i+=256){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}});
   floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(HW/2,HD/2);
@@ -3230,7 +3227,12 @@ function buildHub(){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,HD*2),M({map:floorTex,roughness:.45,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.position.set(HX,0,0);hubGroup.add(floor);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,HD*2),M({color:0xf4f3ef,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.set(HX,HH,0);hubGroup.add(ceil);
   const wm=M({map:wallTex,roughness:.9});
-  for(const[x,z,ry,len]of[[HX,-HD,0,HW*2],[HX,HD,Math.PI,HW*2],[HX-HW,0,Math.PI/2,HD*2],[HX+HW,0,-Math.PI/2,HD*2]]){
+  {const L=(SX-OPW)-(HX-HW),R=(HX+HW)-(SX+OPW);
+    const a=new THREE.Mesh(new THREE.PlaneGeometry(L,HH),wm);a.position.set(HX-HW+L/2,HH/2,-HD);hubGroup.add(a);
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(R,HH),wm);b.position.set(HX+HW-R/2,HH/2,-HD);hubGroup.add(b);
+    const c=new THREE.Mesh(new THREE.PlaneGeometry(OPW*2,HH-OPH),wm);c.position.set(SX,OPH+(HH-OPH)/2,-HD);hubGroup.add(c);
+    for(const[x,len]of[[HX-HW+L/2,L],[HX+HW-R/2,R]]){const sk=new THREE.Mesh(G.box,M({color:0x4a4c50,roughness:.6}));sk.scale.set(len,.12,.04);sk.position.set(x,.06,-HD+.02);hubGroup.add(sk)}}
+  for(const[x,z,ry,len]of[[HX,HD,Math.PI,HW*2],[HX-HW,0,Math.PI/2,HD*2],[HX+HW,0,-Math.PI/2,HD*2]]){
     const w=new THREE.Mesh(new THREE.PlaneGeometry(len,HH),wm);w.position.set(x,HH/2,z);w.rotation.y=ry;hubGroup.add(w);
     const sk=new THREE.Mesh(G.box,M({color:0x4a4c50,roughness:.6}));sk.scale.set(len,.12,.04);sk.position.set(x+Math.sin(ry)*.02,.06,z+Math.cos(ry)*.02);sk.rotation.y=ry;hubGroup.add(sk)}
   // ceiling light panels, all one draw call
@@ -3249,7 +3251,7 @@ function buildHub(){
     for(let k=0;k<4;k++){const lf=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,0),M({color:k%2?0x3a8a40:0x2e7034,roughness:.8,flatShading:true}));lf.position.set(HX+x+(Math.random()-.5)*.3,.85+k*.22,z+(Math.random()-.5)*.3);lf.scale.y=1.3;hubGroup.add(lf)}}
   // the big sign on the west wall and a clock on the east wall
   {const s=new THREE.Mesh(new THREE.PlaneGeometry(7,1.6),new THREE.MeshBasicMaterial({map:textTex(['HOLLOW LAB'],{bg:'#ebe8e1',color:'#2a2d33',font:'bold 170px "Special Elite", monospace',w:1400,h:320})}));s.position.set(HX-HW+.03,2.7,0);s.rotation.y=Math.PI/2;hubGroup.add(s);
-   const s2=new THREE.Mesh(new THREE.PlaneGeometry(5,.5),new THREE.MeshBasicMaterial({map:textTex(['pick a mode by the shop  ·  the shop is the wooden door'],{bg:'#ebe8e1',color:'#6a6d72',font:'50px "Special Elite", monospace',w:1600,h:160})}));s2.position.set(HX-HW+.03,1.75,0);s2.rotation.y=Math.PI/2;hubGroup.add(s2)}
+   const s2=new THREE.Mesh(new THREE.PlaneGeometry(5,.5),new THREE.MeshBasicMaterial({map:textTex(['pick a mode by the shop  ·  the shop is down the root tunnel'],{bg:'#ebe8e1',color:'#6a6d72',font:'50px "Special Elite", monospace',w:1600,h:160})}));s2.position.set(HX-HW+.03,1.75,0);s2.rotation.y=Math.PI/2;hubGroup.add(s2)}
   // the board on the east wall: coins, best times, your last run
   hubBoardMat=new THREE.MeshBasicMaterial({map:textTex(['...'],{w:1024,h:768})});
   {const frame=box(dark,HX+HW-.06,2.1,1,.08,2.5,4.1);const b=new THREE.Mesh(new THREE.PlaneGeometry(3.9,2.3),hubBoardMat);b.position.set(HX+HW-.11,2.1,1);b.rotation.y=-Math.PI/2;hubGroup.add(b)}
@@ -3257,10 +3259,10 @@ function buildHub(){
   {const g=new THREE.Group();g.position.set(SHOPDOOR.x,0,SHOPDOOR.z);hubGroup.add(g);
     const wood=M({map:mPlankTex,color:0x8a6040,roughness:.9}),door=M({map:mPlankTex,color:0x5a3a24,roughness:.9});
     const bx=(m,w,h,d,x,y,z)=>{const b=new THREE.Mesh(G.box,m);b.scale.set(w,h,d);b.position.set(x,y,z);g.add(b)};
-    bx(door,1.5,2.5,.06,0,1.25,.03);bx(wood,.16,2.75,.16,-.83,1.37,.06);bx(wood,.16,2.75,.16,.83,1.37,.06);bx(wood,1.82,.18,.16,0,2.59,.06);
+    bx(wood,.2,2.8,.22,-1.2,1.4,.06);bx(wood,.2,2.8,.22,1.2,1.4,.06);bx(wood,2.6,.22,.22,0,2.79,.06);
     for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.03,.02,.5+Math.random()*.4,5),M({color:0x4a3322}));r.position.set(-.7+i*.35,3,.1);r.rotation.z=(Math.random()-.5)*.6;g.add(r)}
-    const knob=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),new THREE.MeshBasicMaterial({color:0xffd060,toneMapped:false}));knob.position.set(.52,1.15,.1);g.add(knob);
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.62),new THREE.MeshBasicMaterial({map:textTex(['ROOT CELLAR','the shop · walk in'],{bg:'#2a1a0e',color:'#ffd58a',font:'bold 54px "Special Elite", monospace',w:640,h:220}),toneMapped:false}));sign.position.set(0,3.35,.08);g.add(sign);
+    
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.62),new THREE.MeshBasicMaterial({map:textTex(['ROOT CELLAR','the shop'],{bg:'#2a1a0e',color:'#ffd58a',font:'bold 54px "Special Elite", monospace',w:640,h:220}),toneMapped:false}));sign.position.set(0,3.35,.08);g.add(sign);
     const mat=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),M({color:0x7a2a20,roughness:.9}));mat.rotation.x=-Math.PI/2;mat.position.set(0,.005,.65);g.add(mat)}
   // the mode stations: a pedestal with a big button each, a screen on the wall above
   const stations=[['story',-2.2],['survival',.9],['nightmare',4.0]];
@@ -3285,12 +3287,16 @@ function drawHubBoard(){const b=[1,2,3].map(k=>getBest(k)),key=coins+'|'+b.join(
   hubBoardMat.map?.dispose();hubBoardMat.map=textTex(L,{bg:'#10161c',color:'#d8ecff',font:'40px "Special Elite", monospace',w:1024,h:768,lh:58});hubBoardMat.needsUpdate=true;
   for(const m in hubScreens){hubScreens[m].material.map?.dispose();hubScreens[m].material.map=hubScreenTex(m);hubScreens[m].material.needsUpdate=true}}
 // collision in the lab
-function hubCollide(p,q){const r=.3;q.x=Math.max(HX-HW+r,Math.min(HX+HW-r,q.x));q.z=Math.max(-HD+r,Math.min(HD-r,q.z));
+function hubCollide(p,q){const r=.3;q.z-=HZ;q.x=Math.max(HX-HW+r,Math.min(HX+HW-r,q.x));q.z=Math.min(HD-r,q.z);
+  const inOpen=Math.abs(q.x-SX)<OPW-r&&feetY<.5;
+  if(q.z<-HD+r){if(inOpen||(p.z-HZ<-HD+r&&Math.abs(p.x-SX)<OPW)){q.x=Math.max(SX-OPW+r,Math.min(SX+OPW-r,q.x));q.z=Math.max(-HD-2.5,q.z)}else q.z=-HD+r}
+  hubBoxCol(p,q);q.z+=HZ}
+function hubBoxCol(p,q){const pz=p.z-HZ;const r=.3;
   for(const b of hubBoxes){if(feetY>=b[4]-.05)continue;const nx=Math.max(b[0],Math.min(q.x,b[1])),nz=Math.max(b[2],Math.min(q.z,b[3])),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
-    if(d<r){if(d<1e-6){q.x=p.x;q.z=p.z}else{q.x=nx+dx/d*r;q.z=nz+dz/d*r}}}}
-function hubSurf(px,py,pz){_c(py,0,1,0);_c(HH-py,0,-1,0);_c(px-(HX-HW),1,0,0);_c(HX+HW-px,-1,0,0);_c(pz+HD,0,0,1);_c(HD-pz,0,0,-1);
+    if(d<r){if(d<1e-6){q.x=p.x;q.z=pz}else{q.x=nx+dx/d*r;q.z=nz+dz/d*r}}}}
+function hubSurf(px,py,pz){pz-=HZ;const inO=Math.abs(px-SX)<OPW&&py<OPH;_c(py,0,1,0);_c((pz<-HD&&inO?OPH:HH)-py,0,-1,0);_c(px-(HX-HW),1,0,0);_c(HX+HW-px,-1,0,0);if(!inO)_c(pz+HD,0,0,1);else if(pz<-HD+.3){_c(px-(SX-OPW),1,0,0);_c(SX+OPW-px,-1,0,0)}_c(HD-pz,0,0,-1);
   for(const b of hubBoxes)_box(px,py,pz,(b[0]+b[1])/2,b[4]/2,(b[2]+b[3])/2,(b[1]-b[0])/2,b[4]/2,(b[3]-b[2])/2)}
-function hubGround(x,z,maxY){let h=0;for(const b of hubBoxes)if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]&&b[4]<=maxY&&b[4]>h)h=b[4];return h}
+function hubGround(x,z,maxY){z-=HZ;let h=0;for(const b of hubBoxes)if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]&&b[4]<=maxY&&b[4]>h)h=b[4];return h}
 // getting there
 function enterHub(){const xr=renderer.xr.isPresenting;
   if(mode==='mining'&&bag.v>0){const v=bag.v;bag={n:0,v:0};earn(v,'ore banked',true)}
@@ -3315,8 +3321,8 @@ function hubTick(dt){hubCD-=dt;drawHubBoard();happyTune(dt);
   for(const b of hubButtons)if(b.kind==='mode')b.mesh.material.emissiveIntensity=.45+Math.sin(t*3+b.base*9+b.pos.x)*.15;
   if(transit)return;
   // the shop door
-  if(Math.hypot(head.x-SHOPDOOR.x,head.z-(SHOPDOOR.z+.5))<.9&&hubCD<=0){hubCD=3;enterShop();return}
-  if(Math.abs(head.x-FACDOOR.x)<1&&head.z<FACDOOR.z+.75&&hubCD<=0){hubCD=3;enterFacility();return}
+  if(head.z<HZ-HD-.25&&Math.abs(head.x-SX)<OPW){setWorld(4);shopCD=1;updateCount();if(!shopVisited){shopVisited=true;setTimeout(()=>{dailyGift();updateCount()},1500);hint('Down the root tunnel to the Root Cellar.',3000)}return}
+  if(Math.abs(head.x-FACDOOR.x)<1&&head.z<FACDOOR.z+HZ+.75&&hubCD<=0){hubCD=3;enterFacility();return}
   // on screen: look at a button and press E / click / tap Use
   let best=null;if(!renderer.xr.isPresenting){let bd=.965;for(const b of hubButtons){_hb.subVectors(b.pos,head);const d=_hb.length();if(d>3.2)continue;const k=_hb.divideScalar(d).dot(fwd);if(k>bd){bd=k;best=b}}}
   if(best!==hubTarget){hubTarget=best;if(best)hint(`${coarse?'Tap Use':'Press E or click'} to ${best.label}${best.kind==='mode'&&best.m==='survival'?' ('+MAPN[survMap]+')':''}`,2200)}
@@ -3330,7 +3336,7 @@ function hubTick(dt){hubCD-=dt;drawHubBoard();happyTune(dt);
 const hubFog=new THREE.Fog(0xeeece6,28,75),hubBg=new THREE.Color(0xeeece6);
 function happyTune(dt){if(!ac||!playing||won)return;tuneT-=dt;if(tuneT<=0){tuneT+=.3;if(tuneT<0)tuneT=.3;const n=TUNE[tuneI%TUNE.length];if(n)tone(n,n,.22,'sine',.02);if(tuneI%4===0){const b=BASS[(tuneI>>2)%BASS.length];tone(b,b,.5,'sine',.03)}tuneI++}}
 function reqLock(){try{if(!renderer.xr.isPresenting&&!coarse){const p=renderer.domElement.requestPointerLock?.();p?.catch?.(()=>{})}}catch(e){}}
-buildHub();
+buildHub();hubButtons.forEach(b=>b.pos.z+=HZ);
 /* ---- the start screen: your creature, floating above the Play buttons ---- */
 const pvCv=$('avatarCv');let pvR=null,pvScene,pvCam,pvApe,pvKey='',pvT=0;
 try{pvR=new THREE.WebGLRenderer({canvas:pvCv,alpha:true,antialias:true});pvR.setPixelRatio(Math.min(2,devicePixelRatio||1));pvR.outputEncoding=renderer.outputEncoding;pvR.toneMapping=renderer.toneMapping;pvR.toneMappingExposure=1.3;
