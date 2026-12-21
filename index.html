@@ -42,7 +42,8 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #count{position:fixed;left:16px;top:14px;font:18px "Special Elite",monospace;color:#ffd58a;text-shadow:0 0 8px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#4a0000;opacity:0;pointer-events:none;transition:opacity .9s}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,12,.5))}
-#tbtns{position:fixed;right:14px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:5}
+#tbtns{position:fixed;right:14px;bottom:18px;display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:flex-end;max-height:calc(100vh - 70px);gap:10px;z-index:5}
+@media (max-height:500px){#tbtns{gap:8px}#tbtns button{min-height:48px}}
 #tbtns button{min-width:72px;min-height:56px;margin:0;border-radius:28px;background:rgba(10,20,14,.6);border:1px solid #7fb98a;color:#f2ecd6;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #grain{position:fixed;inset:0;width:100%;height:100%;opacity:.1;pointer-events:none;mix-blend-mode:overlay;image-rendering:pixelated;z-index:3}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4}
@@ -4109,8 +4110,8 @@ function sbPartTick(dt){for(const P of sbParts){if(!P.m.visible)continue;P.life-
 
 // ---- thrown things: spears stick in what they hit, bombs bounce and then go off
 const sbProj=[];
-function sbThrow(kind,pos,dir){const m=sbWeaponMesh(kind);sbGroup.add(m);m.position.copy(pos);const v=dir.clone().multiplyScalar(kind==='spear'?27:13);if(kind==='bomb')v.y+=3.2;
-  sbProj.push({kind,m,v,life:kind==='spear'?6:1.7,stuck:false,hit:new Set()});sbWhoosh()}
+function sbThrow(kind,pos,dir){const m=sbWeaponMesh(kind);sbGroup.add(m);m.position.copy(pos);const v=dir.clone().multiplyScalar(kind==='spear'?27:8.5);if(kind==='bomb')v.y+=2.4;
+  sbProj.push({kind,m,v,life:kind==='spear'?6:1.4,stuck:false,hit:new Set()});sbWhoosh()}
 function sbProjTick(dt){for(let i=sbProj.length-1;i>=0;i--){const q=sbProj[i],P=q.m.position;q.life-=dt;
   if(q.kind==='spear'){if(!q.stuck){q.v.y-=7*dt;const np=(q.np||(q.np=new THREE.Vector3())).copy(P).addScaledVector(q.v,dt);
       for(const p of sbPeople){if(p.state==='dead'||p.state==='gone'||q.hit.has(p))continue;const c=p.root.position;
@@ -4163,7 +4164,7 @@ function sbViewSet(){for(const g of[sbView,sbVRR,sbVRL,sbTPW])while(g.children.l
   if(w==='claws'){const l=sbWeaponMesh('claws'),r=sbWeaponMesh('claws');l.position.set(-.26,-.27,-.42);r.position.set(.26,-.27,-.42);sbView.add(l,r);sbVRR.add(sbWeaponMesh('claws'));sbVRL.add(sbWeaponMesh('claws'))}
   else{const v=sbWeaponMesh(w);v.position.set(.27,-.28,-.42);if(w==='spear')v.position.z=.15;if(w==='bomb')v.position.set(.24,-.22,-.45);if(w==='flame'){v.position.set(.24,-.27,-.5);v.scale.setScalar(.75)}sbView.add(v);sbVRR.add(sbWeaponMesh(w))}
   const t=sbWeaponMesh(w);t.scale.setScalar(1.3);sbTPW.add(t)}
-let sbSelf=null;const sbSelfCache={};
+let sbSelf=null,sbClose=false;const sbSelfCache={};
 function sbSelfModel(){if(sbSelf)sbGroup.remove(sbSelf.root);sbSelf=sbSelfCache[sbMon]||(sbSelfCache[sbMon]=sbModel(sbMon));sbGroup.add(sbSelf.root);sbSelf.root.visible=false}
 function sbSetMon(k){sbMon=k;try{localStorage.setItem('hollowSbMon',k)}catch(e){}sbSelfModel();updateCount();nsfx.roar?.(0,.5);const m=SB_MON();hint(`You are ${m.name}: ${m.desc}.`,3200)}
 function sbHow(k){const xr=renderer.xr.isPresenting;return{claws:xr?'Swing your hands at people to slash them.':coarse?'Tap Attack to slash.':'Click or press E to slash.',
@@ -4207,7 +4208,7 @@ function sbTick(dt){if(!AR||arKey!=='sandbox')return;const xr=renderer.xr.isPres
   sbPress=false;if(xr)sbVRMelee(dt);
   sbPeopleTick(dt);sbProjTick(dt);sbPartTick(dt);
   // what you're holding
-  sbView.visible=!xr&&!sbThird;if(sbView.visible){sbView.rotation.set(-sbSwing*1.1,0,sbSwing*.45);sbView.position.set(0,-sbSwing*.06,sbSwing*.08)}
+  sbView.visible=!xr&&(!sbThird||sbClose);if(sbView.visible){sbView.rotation.set(-sbSwing*1.1,0,sbSwing*.45);sbView.position.set(0,-sbSwing*.06,sbSwing*.08)}
   const L=grips.find(g=>g.userData.src?.handedness==='left'),R=grips.find(g=>g.userData.src?.handedness==='right');
   if(xr&&R&&sbVRR.parent!==R)R.add(sbVRR);if(xr&&L&&sbVRL.parent!==L)L.add(sbVRL);sbVRR.visible=xr;sbVRL.visible=xr&&w==='claws';
   if(coarse&&!xr){$('bu')?.classList.remove('hide');$('br')?.classList.remove('hide');$('bw')?.classList.remove('hide')}}
@@ -4220,7 +4221,7 @@ function sbPre(dt){sbVis(dt);sbOffOn=false;if(level!==8||!AR||arKey!=='sandbox')
     sbPoseModel(sbSelf,head,fy,_sbA,_sbB,dt);
     sbTPW.position.copy(_sbB);sbTPW.rotation.set(-sbSwing*1.2,fy+Math.PI,0);
     _sbOff.copy(_sbF).multiplyScalar(-3.1);_sbOff.y+=.85;let t=1;for(let s=.1;s<=1.001;s+=.1){_sbT.copy(head).addScaledVector(_sbOff,s);if(!aopen(acx(_sbT.x),acz(_sbT.z))||_sbT.y>AR.h-.3||_sbT.y<.2){t=Math.max(0,s-.15);break}}
-    _sbOff.multiplyScalar(t)}
+    _sbOff.multiplyScalar(t);sbClose=t<.5;if(sbClose){sbSelf.root.visible=false;sbTPW.visible=false;_sbOff.set(0,0,0)}}else sbClose=false;
   if(sbShake>0&&!xr){_sbOff.x+=(Math.random()-.5)*sbShake*.3;_sbOff.y+=(Math.random()-.5)*sbShake*.3}
   if(_sbOff.lengthSq()>0&&camera.parent){camera.parent.getWorldQuaternion(_sbQi).invert();_sbOff.applyQuaternion(_sbQi);camera.position.add(_sbOff);camera.updateMatrixWorld(true);sbOffOn=true}}
 function sbPost(){if(sbOffOn){camera.position.sub(_sbOff);camera.updateMatrixWorld(true);sbOffOn=false}}
@@ -4236,7 +4237,7 @@ addEventListener('keydown',e=>{if(level!==8||!playing||(e.target&&e.target.tagNa
   else if(e.code==='KeyV'){sbThird=!sbThird;hint(sbThird?'Third person: you can see your monster.':'First person.',1500)}});
 addEventListener('keyup',e=>{if(e.code==='KeyE')sbHold=false});
 addEventListener('mousedown',e=>{if(level!==8||!playing||e.button!==0||renderer.xr.isPresenting||coarse||ownOpen||clOpen)return;if(e.target&&e.target.closest&&e.target.closest('button,input,.panel'))return;sbPress=true;sbHold=true});
-addEventListener('mouseup',e=>{if(e.button===0)sbHold=false});
+addEventListener('mouseup',e=>{if(e.button===0)sbHold=false});addEventListener('blur',()=>{sbHold=sbHoldTouch=false});
 {const bw=document.createElement('button');bw.id='bw';bw.textContent='Weapon';bw.className='hide';$('tbtns').appendChild(bw);bw.addEventListener('pointerdown',e=>{e.preventDefault();if(level===8)sbNextWeap()});
  $('bu').addEventListener('pointerdown',()=>{if(level===8){sbPress=true;sbHoldTouch=true}});for(const ev of['pointerup','pointercancel','pointerleave'])$('bu').addEventListener(ev,()=>{sbHoldTouch=false})}
 
@@ -4917,7 +4918,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21u'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21v'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
