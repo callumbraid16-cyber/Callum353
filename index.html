@@ -1740,7 +1740,7 @@ mWallMesh(scaryM({map:tex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='
 {const p=mcc(2,2);bx(MM.plank,p.x+.2,.85,p.z,1.6,.08,.9);for(const s of[-1,1])for(const t of[-1,1])bx(MM.timber,p.x+.2+s*.7,.42,p.z+t*.37,.07,.84,.07);mineSolids.push({x:p.x+.2,z:p.z,r:.75,top:.9});
   dum.position.set(p.x-.25,1.0,p.z+.15);dum.scale.set(.12,.11,.14);dum.rotation.set(0,.6,0);put(MM.bone,G.leaf);
   for(let i=0;i<4;i++){dum.position.set(p.x+(R_()-.2)*.9,.895+i*.002,p.z+(R_()-.5)*.6);dum.rotation.set(-Math.PI/2,0,R_()*6);dum.scale.set(.22,.28,1);put(LM.paper,LPL)}}
-mWallMesh(M({map:textTex(["FOREMAN'S LOG","Tam went back down for the others.","He came up wrong. He still wears his lamp.","If his light finds you, get out of it.","Keep your own light off near him.","","The hooded one only comes in the dark.","Shine your light in its face.","It screams. He always hears.","","Four cogs will turn the old hoist."],{bg:'#d6cfbd',color:'#2a2018',font:'44px "Special Elite", monospace',align:'left',w:1024,h:768,lh:62,top:60})}),2,1,[0,-1],-.35,1.6,1.25,.94);
+mWallMesh(M({map:textTex(["FOREMAN'S LOG","Tam went back down for the others.","He came up wrong. He still wears his lamp.","If his light finds you, get out of it.","Keep your own light off near him.","","The hooded one only comes in the dark.","Shine your light in its face.","It freezes. Don't look away.","","Four cogs will turn the old hoist."],{bg:'#d6cfbd',color:'#2a2018',font:'44px "Special Elite", monospace',align:'left',w:1024,h:768,lh:62,top:60})}),2,1,[0,-1],-.35,1.6,1.25,.94);
 mWallMesh(M({map:tex(512,512,(g,w,h)=>{g.clearRect(0,0,w,h);
   g.fillStyle='rgba(12,10,9,.92)';g.beginPath();g.ellipse(256,250,190,215,0,0,6.283);g.fill();
   for(let i=0;i<160;i++){const a=R_()*6.283,r=170+R_()*40;g.fillRect(256+Math.cos(a)*r,250+Math.sin(a)*r,3,10+R_()*20)}
@@ -1947,13 +1947,11 @@ function mournerTick(dt,dist){const m=mrn,P=mourner.position;let speed=0;
   const inBeam=flashOn&&flashK>.6&&flashBase>1&&dd<15&&look>.9&&sight;
   if(m.state==='wait'){m.waitT-=dt;if(m.waitT<=0)m.state='stalk'}
   else if(m.state==='stalk'){
-    if(inBeam){m.burnT+=dt;if(m.burnT>.22){ // caught in your light: it screams and runs, and the miner hears
-      m.state='flee';m.burnT=0;nsfx.wail(panTo(P.x,P.z),Math.max(.5,1-dd/20));mineNoiseAt(P.x,P.z);flashEl.style.transition='none';flashEl.style.opacity=.12;setTimeout(()=>{flashEl.style.transition='opacity .6s';flashEl.style.opacity=0},90);
-      mbfs(m.dT,mcx(P.x),mcz(P.z));m.tgX=mcx(P.x);m.tgZ=mcz(P.z); // run away from you, never past you
-      const c=mCells(k=>mDist[k]>=9&&m.dT[k]>=0&&m.dT[k]<mDist[k]);m.flee.copy(mPick(c.filter(q=>!mlos(head.x,head.z,q.x,q.z)))||mPick(c)||P);m.tgX=-1;
-      if(!mMournHint){mMournHint=true;hint('It screamed and ran from your light... and something with a lamp heard it.',5000)}}}
-    else m.burnT=Math.max(0,m.burnT-dt);
-    if(m.state==='stalk'){const watched=sight&&look>.75;speed=flashOn?(watched?.45:1.5):2.6;
+    // caught in your light: it freezes where it stands and stares back until the light leaves it
+    if(inBeam)m.burnT=Math.min(1,m.burnT+dt);else m.burnT=Math.max(0,m.burnT-dt*4);
+    if(m.burnT>.15){speed=0;mTurn(mourner,Math.atan2(head.x-P.x,head.z-P.z),dt,8);
+      if(!mMournHint){mMournHint=true;hint('It froze in your light. It only moves when the light is off it...',5000)}}
+    else{const watched=sight&&look>.75;speed=flashOn?(watched?.45:1.5):2.6;
       if(sight&&dist<MCS*1.6){const dx=head.x-P.x,dz=head.z-P.z,l=dist||1;P.x+=dx/l*Math.min(l,speed*dt);P.z+=dz/l*Math.min(l,speed*dt);mTurn(mourner,Math.atan2(dx,dz),dt,12)}
       else mStep(mourner,mDist,speed,dt,head.x,head.z)}}
   else if(m.state==='flee'){speed=5.2;if(Math.hypot(m.flee.x-P.x,m.flee.z-P.z)<.6){m.state='wait';m.waitT=9+Math.random()*7}else mGoTo(m,m.flee.x,m.flee.z,speed,dt)}
@@ -2890,7 +2888,7 @@ $('play').onclick=()=>{wantVR=false;enterHub();begin();reqLock();
   hint(coarse?'Welcome to the lab. The root tunnel in the far wall leads down to the shop, the dark doorway leads into the facility (and the mine), and the green computer is for multiplayer. Walk up to a big button and tap Use to play a mode.':'Welcome to the lab. The root tunnel in the far wall leads down to the shop, the dark doorway leads into the facility (and the mine), and the green computer is for multiplayer. Look at a big button and press E to play a mode.',7000)};
 /* the loading screen between picking a mode and playing: mode, map, a tip, and a bar while the world is set up */
 const TIPS=['Rarer ore glows, and it lies deeper in the mine.','Mining mode has no monsters. Take your time and dig.','Bank your ore often. Fall in the green water and you drop your bag.','The beast only moves when you look away. Keep it in sight.','Subject 9 is blind. It hunts by sound. Walk, don\'t run.',
-  'The Miner sees your flashlight from far away. Sometimes the dark is safer.','Shine your light at the hooded one and it runs. Something else hears it scream.',
+  'The Miner sees your flashlight from far away. Sometimes the dark is safer.','Shine your light at the hooded one and it freezes. The moment you look away, it moves.',
   'In VR, slap the ground and throw yourself to move fast. Grip holds on to ledges.','Wear headphones: you can hear where they are coming from.',
   'In Nightmare, your flashlight battery charges while the light is off.','In Survival, the stump only hides you for a few seconds.',
   'Sleigh bells mean the beast is moving. Turn around.','The toxic water in the mine burns. Stay on the piers.'];
@@ -4098,11 +4096,9 @@ function fMourner(dt,dist){const m=mrn,o=FM.mourner,P=mourner.position;let speed
   const inBeam=flashOn&&flashK>.6&&flashBase>1&&dd<15&&look>.9&&sight;
   if(m.state==='wait'){m.waitT-=dt;if(m.waitT<=0)m.state='stalk'}
   else if(m.state==='stalk'){
-    if(inBeam){m.burnT+=dt;if(m.burnT>.22){m.state='flee';m.burnT=0;nsfx.wail(panTo(P.x,P.z),Math.max(.5,1-dd/20));flashEl.style.transition='none';flashEl.style.opacity=.12;setTimeout(()=>{flashEl.style.transition='opacity .6s';flashEl.style.opacity=0},90);
-      if(mnr.state!=='hunt'){mnr.state='search';mnr.lastSeen.set(P.x,0,P.z);mnr.searchT=0;mnr.digT=0}
-      let f=null;for(let i=0;i<30&&!f;i++){const c=fRandCell(-1,9);if(!flos(head.x,head.z,c.x,c.z))f=c}m.flee.copy(f||fRandCell(-1,9))}}
-    else m.burnT=Math.max(0,m.burnT-dt);
-    if(m.state==='stalk'){const watched=sight&&look>.75;speed=flashOn?(watched?.45:1.5):2.4;
+    if(inBeam)m.burnT=Math.min(1,m.burnT+dt);else m.burnT=Math.max(0,m.burnT-dt*4);
+    if(m.burnT>.15){speed=0;mTurn(mourner,Math.atan2(head.x-P.x,head.z-P.z),dt,8)}
+    else{const watched=sight&&look>.75;speed=flashOn?(watched?.45:1.5):2.4;
       if(sight&&dist<FCS*1.5)fDirect(mourner,speed,dt);else fStep(mourner,facDist,speed,dt,head.x,head.z)}}
   else if(m.state==='flee'){speed=5;if(Math.hypot(m.flee.x-P.x,m.flee.z-P.z)<.8||!fGo(o,m.flee.x,m.flee.z,speed,dt)){m.state='wait';m.waitT=12+Math.random()*10}}
   mourner.position.y=0;animateMourner(dt,speed);
@@ -4509,7 +4505,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21q'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21r'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
