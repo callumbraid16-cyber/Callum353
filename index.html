@@ -3017,13 +3017,26 @@ const shopDoor=mcc(2,21);shopDoor.z+=MCS/2-.05;
   sign.position.set(0,2.62,.08);g.add(sign);
   const glow=new THREE.PointLight(0xffc070,.9,5,2);glow.position.set(0,2.3,.6);g.add(glow)}
 /* ---- the pickaxe: you need it to dig. It leans against the wall near the lift ---- */
-function makePick(){const g=new THREE.Group(),wood=M({map:mPlankTex,color:0xa07848,roughness:.8}),iron=new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:.35,metalness:.7,flatShading:true});
-  const h=new THREE.Mesh(new THREE.CylinderGeometry(.018,.022,.78,8),wood);h.position.y=.39;g.add(h);
-  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.18,8),M({color:0x3a2416,roughness:.9}));grip.position.y=.1;g.add(grip);
-  const cap=new THREE.Mesh(G.box,iron);cap.scale.set(.06,.07,.06);cap.position.y=.78;g.add(cap);
-  // the curved head: two tapered blades sweeping down from the top
-  for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.ConeGeometry(.028,.3,6),iron);b.rotation.z=s*(Math.PI/2+.25);b.position.set(s*.16,.755,0);g.add(b)}
-  g.userData.tip=new THREE.Object3D();g.userData.tip.position.set(.3,.71,0);g.add(g.userData.tip);return g}
+function makePick(){const g=new THREE.Group();
+  const wood=M({map:mPlankTex,color:0xc08a52,roughness:.65}),leather=M({color:0x4a2a18,roughness:.85}),
+    iron=new THREE.MeshStandardMaterial({color:0x545b64,roughness:.3,metalness:.6,emissive:0x080a0c}),edge=new THREE.MeshStandardMaterial({color:0xc8d0da,roughness:.2,metalness:.5,emissive:0x202428}),
+    brass=new THREE.MeshStandardMaterial({color:0xc89a40,roughness:.3,metalness:.6});
+  // the handle: slightly thicker at the top, a leather-wrapped grip near the bottom and a knob on the end
+  const h=new THREE.Mesh(new THREE.CylinderGeometry(.021,.017,.8,10),wood);h.position.y=.4;g.add(h);
+  const gr=new THREE.Mesh(new THREE.CylinderGeometry(.024,.023,.22,10),leather);gr.position.y=.13;g.add(gr);
+  for(let i=0;i<6;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.024,.004,4,12),leather);r.rotation.x=Math.PI/2;r.rotation.y=.25;r.position.y=.04+i*.036;g.add(r)}
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.026,10,6),wood);knob.scale.y=.7;knob.position.y=.015;g.add(knob);
+  // the head: a curved crescent with sharpened, brighter points
+  const sh=new THREE.Shape();sh.moveTo(-.34,-.085);sh.quadraticCurveTo(-.17,.07,0,.07);sh.quadraticCurveTo(.17,.07,.34,-.085);
+  sh.quadraticCurveTo(.16,-.005,0,-.035);sh.quadraticCurveTo(-.16,-.005,-.34,-.085);
+  const hg=new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:1,curveSegments:10});hg.translate(0,0,-.02);
+  const head=new THREE.Mesh(hg,iron);head.position.y=.78;g.add(head);
+  for(const sd of[-1,1]){const tip=new THREE.Mesh(new THREE.ConeGeometry(.014,.07,5),edge);tip.rotation.z=sd*(Math.PI/2+.75);tip.position.set(sd*.335,.69,0);g.add(tip)}
+  // the iron collar that holds the head on, with brass rivets and a wedge in the top
+  const col=new THREE.Mesh(G.box,iron);col.scale.set(.075,.11,.06);col.position.y=.77;g.add(col);
+  for(const sd of[-1,1])for(const yy of[.745,.795]){const rv=new THREE.Mesh(new THREE.SphereGeometry(.007,6,4),brass);rv.position.set(sd*.026,yy,.031);g.add(rv);const rv2=rv.clone();rv2.position.z=-.031;g.add(rv2)}
+  const wedge=new THREE.Mesh(G.box,wood);wedge.scale.set(.03,.02,.035);wedge.position.y=.835;g.add(wedge);
+  g.userData.tip=new THREE.Object3D();g.userData.tip.position.set(.33,.7,0);g.add(g.userData.tip);return g}
 let hasPick=false,pickSwing=0;
 const pickSpot=mcc(2,20);pickSpot.x-=MCS/2-.3;pickSpot.z+=.75;
 const pickRack=new THREE.Group();{const pk=makePick();pk.rotation.y=Math.PI/2;pk.scale.setScalar(1.3);pickRack.add(pk)}pickRack.position.set(pickSpot.x,.02,pickSpot.z);pickRack.rotation.z=.22;oreGroup.add(pickRack);
@@ -3037,13 +3050,13 @@ let pickParent=null;
 function mountPick(){const xr=renderer.xr.isPresenting;let par=camera;
   if(xr){const h=hands.find(h=>h.g.userData.src?.handedness==='right');if(h)par=h.g}
   if(par!==pickParent){pickParent=par;par.add(pickHeld);
-    if(par===camera){pickHeld.position.set(.42,-.66,-.72);pickHeld.rotation.set(.3,-.9,.3);pickHeld.scale.setScalar(.7)}
+    if(par===camera){pickHeld.position.set(.4,-.62,-.75);pickHeld.rotation.set(-.1,-.35,.5);pickHeld.scale.setScalar(.75)}
     else{pickHeld.position.set(0,-.02,.06);pickHeld.rotation.set(-Math.PI/2+.25,0,0);pickHeld.scale.setScalar(1)}}}
 const _pt=new THREE.Vector3(),_ptPrev=new THREE.Vector3();let pickTipV=0,pickTipOk=false;
 function pickTick(dt){const show=hasPick&&level===3&&mode==='mining'&&playing&&!won;pickHeld.visible=show;
   pickRack.visible=!hasPick;pickHalo.visible=!hasPick;pickSign.visible=!hasPick;if(!hasPick)pickHalo.material.opacity=.35+Math.sin(t*3)*.2;
   if(!show){pickTipOk=false;return}mountPick();
-  if(pickParent===camera){pickSwing=Math.max(0,pickSwing-dt);const k=pickSwing>0?Math.sin((1-pickSwing/.28)*Math.PI):0;pickHeld.rotation.x=.3-k*1.3;pickHeld.position.set(.42-k*.12,-.66+k*.08,-.72-k*.2)}
+  if(pickParent===camera){pickSwing=Math.max(0,pickSwing-dt);const k=pickSwing>0?Math.sin((1-pickSwing/.28)*Math.PI):0,bob=Math.sin(t*1.6)*.006;pickHeld.rotation.set(-.1-k*1.2,-.35,.5+k*.35);pickHeld.position.set(.4-k*.14,-.62+k*.06+bob,-.75-k*.22)}
   pickHeld.userData.tip.getWorldPosition(_pt);if(pickTipOk)pickTipV=_pt.distanceTo(_ptPrev)/Math.max(dt,1e-3);_ptPrev.copy(_pt);pickTipOk=true}
 function pickTryGrab(){if(hasPick||Math.hypot(head.x-pickSpot.x,head.z-pickSpot.z)>1.3)return;hasPick=true;sfx.chime();
   hint(renderer.xr.isPresenting?'You picked up the pickaxe. Swing it at the ore with your right hand.':`You picked up the pickaxe. Aim at ore and ${coarse?'tap Use':'press E or click'} to swing.`,4500)}
