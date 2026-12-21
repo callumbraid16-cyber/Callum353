@@ -3584,17 +3584,26 @@ function arBuild(key){if(arKey===key)return;arKey=key;AR=Object.assign({},AR_MAP
     const rt=arTex(256,256,(c,w,h)=>{c.fillStyle='#4a3a2e';c.fillRect(0,0,w,h);for(let i=0;i<2500;i++){const v=50+Math.random()*50|0;c.fillStyle=`rgba(${v+20},${v+8},${v},.5)`;c.beginPath();c.arc(Math.random()*w,Math.random()*h,Math.random()*5,0,7);c.fill()}});rt.repeat.set(W/5,D/5);
     plane(M({map:rt,roughness:1}),W,D,cx,0,cz,-Math.PI/2);plane(M({map:rt,color:0x6a5a4a,roughness:1}),W,D,cx,H,cz,Math.PI/2);
     const rock=M({map:rt,color:0x8a7a6a,roughness:1,flatShading:true}),rg=new THREE.DodecahedronGeometry(1,0);
-    const walls=cells('#'),lumps=[];walls.forEach(c=>{lumps.push({x:c.x,y:H/2,z:c.z,s:[cs*.62,H*.62,cs*.62],r:rnd(0,6)});for(let k=0;k<2;k++)lumps.push({x:c.x+rnd(-1.4,1.4),y:rnd(.4,H-.4),z:c.z+rnd(-1.4,1.4),s:[rnd(.8,1.4),rnd(.8,1.6),rnd(.8,1.4)],r:rnd(0,6)})});
-    inst(rg,rock,lumps,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(...c.s);d.rotation.set(c.r,c.r*1.7,c.r*.3)});
-    inst(G.box,M({color:0x3a2e24,roughness:1}),walls,(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs*.9,H,cs*.9)});
+    // walls: rock blocks, with lumpy boulders pushed into every face that you can see, so the tunnels look carved out of rock
+    const walls=cells('#'),lumps=[];
+    for(let z=0;z<AR.hh;z++)for(let x=0;x<AR.w;x++){if(AR.grid[z][x]!=='#')continue;const c=acc(x,z);
+      for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!aopen(x+dx,z+dz))continue;
+        for(const[yy,ss]of[[rnd(.2,.6),rnd(1,1.4)],[rnd(1.6,2.4),rnd(.9,1.3)],[rnd(3,H-.3),rnd(.8,1.2)]]){const side=rnd(-.9,.9);
+          lumps.push({x:c.x+dx*(cs/2-ss*.45)+(dz?side:0),y:yy,z:c.z+dz*(cs/2-ss*.45)+(dx?side:0),s:[ss*rnd(.8,1.1),ss*rnd(.8,1.2),ss*rnd(.8,1.1)],r:rnd(0,6)})}}}
+    const wallRock=M({map:rt,color:0x6a5644,roughness:1,flatShading:true});
+    inst(rg,wallRock,lumps,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(...c.s);d.rotation.set(c.r,c.r*1.7,c.r*.3)});
+    inst(G.box,M({map:rt,color:0x2e241c,roughness:1}),walls,(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs*.92,H,cs*.92)});
     inst(new THREE.CylinderGeometry(.9,1.3,1,9),rock,cells('R'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(1.2,H,1.2)});
     // stalactites, glowing crystals and mushrooms
     const st=[];for(let i=0;i<70;i++){const x=rnd(1,AR.w-1)|0,z=rnd(1,AR.hh-1)|0;if(aopen(x,z)){const c=acc(x,z);st.push({x:c.x+rnd(-1.3,1.3),z:c.z+rnd(-1.3,1.3),l:rnd(.3,1.1)})}}
     inst(new THREE.ConeGeometry(.14,1,6),rock,st,(d,c)=>{d.position.set(c.x,H-c.l/2,c.z);d.scale.set(1,c.l,1);d.rotation.x=Math.PI});
     const cols=[0x40e8ff,0xb060ff,0x60ff90];cols.forEach((col,ci)=>{const cl=[];for(let i=0;i<22;i++){const x=rnd(1,AR.w-1)|0,z=rnd(1,AR.hh-1)|0;if(!aopen(x,z))continue;const c=acc(x,z);cl.push({x:c.x+rnd(-1.3,1.3),z:c.z+rnd(-1.3,1.3),s:rnd(.15,.4),r:rnd(-.5,.5)})}
       inst(new THREE.OctahedronGeometry(1,0),glow(col),cl,(d,c)=>{d.position.set(c.x,c.s,c.z);d.scale.set(c.s*.5,c.s*1.6,c.s*.5);d.rotation.set(c.r,c.r*3,c.r)})});
-    light(cx-W/4,2.5,cz,0x40c8ff,1.1,26);light(cx+W/4,2.5,cz-D/5,0xa050ff,1.1,26);light(cx+W/5,2.5,cz+D/3,0x50ff90,1,24);
-    AR.fog=[0x0c0a12,8,38];AR.hemi=[0x5a6080,0x140e0a,.55];AR.exp=1.3}
+    light(cx-W/4,2.5,cz,0x40c8ff,.9,26);light(cx+W/4,2.5,cz-D/5,0xa050ff,.9,26);light(cx+W/5,2.5,cz+D/3,0x50ff90,.8,24);light(cx,3,cz,0xffb070,1,30);light(cx-W/3,3,cz+D/4,0xffb070,.8,22);
+    // lanterns hanging along the tunnels
+    const lan=[];for(let z=1;z<AR.hh;z+=3)for(let x=1;x<AR.w;x+=4)if(aopen(x,z))lan.push(acc(x,z));
+    inst(new THREE.SphereGeometry(.13,8,6),glow(0xffb860),lan,(d,c)=>{d.position.set(c.x,H-.7,c.z)});inst(G.box,M({color:0x2a2018}),lan,(d,c)=>{d.position.set(c.x,H-.35,c.z);d.scale.set(.02,.7,.02)});
+    AR.fog=[0x120e14,10,40];AR.hemi=[0x9a90b0,0x3a2a1e,1.05];AR.exp=1.7}
   else if(key==='lobby'){
     const fl=arTex(256,256,(c,w,h)=>{c.fillStyle='#24262c';c.fillRect(0,0,w,h);for(let i=0;i<3000;i++){const v=40+Math.random()*30|0;c.fillStyle=`rgba(${v},${v},${v+6},.5)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}c.strokeStyle='rgba(255,60,60,.25)';c.lineWidth=3;c.strokeRect(2,2,w-4,h-4)});fl.repeat.set(W/3,D/3);
     plane(M({map:fl,roughness:.7,metalness:.2}),W,D,cx,0,cz,-Math.PI/2);plane(M({color:0x15161a,roughness:1}),W,D,cx,H,cz,Math.PI/2);
@@ -4425,7 +4434,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21m'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21n'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
