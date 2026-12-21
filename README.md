@@ -11,7 +11,8 @@ A VR horror game that runs in the browser. It's a single `index.html` file built
 - **Story:** the snowy forest with the five-armed beast, then Zone 14 (an underground lab with Subject 9), then Hollow Mine (the Miner and the hooded one). There are several endings.
 - **Survival** and **Nightmare** modes.
 - **Mining mode:** a bright, monster-free mine. Dig ore (coal up to void crystal), bank it at the ore cart for coins.
-- **The Root Cellar:** the cosmetics shop, through the door behind the wrecked lift in Mining mode. Hats, masks, hands, fur and flashlight colours, bought with coins, plus a mirror.
+- **The Lab:** where you start. A big bright room with the shop door and a button for each mode (Story, Survival with a map choice, Nightmare, Mining). Press M, tap Lab, or hold Y in VR to come back.
+- **The Root Cellar:** the cosmetics shop, through the wooden door in the lab. Hats, masks, hands, fur and flashlight colours, bought with coins, plus a mirror.
 - **Coins:** earned from presents, fuses, cogs, endings, Survival time, ore and a daily gift. Nightmare pays double.
 
 ## Files
