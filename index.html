@@ -27,7 +27,9 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #mpTag{position:fixed;left:50%;top:12px;transform:translateX(-50%);font:16px "Special Elite",monospace;color:#6dff9a;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:6px;pointer-events:none;z-index:7}
 #mpPanel{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:20;padding:16px;box-sizing:border-box}
 @media (max-height:520px){.mpBox>p:first-of-type{display:none}.mpBox label{margin:4px 0}.mpBox h2{font-size:22px;margin:0 0 4px}.mpBox input{font-size:18px;padding:5px 8px}.mpBox button{min-height:38px}}
-#mpPanel.hide,#mpTag.hide{display:none}
+#mpPanel.hide,#mpTag.hide,#ownMenu.hide{display:none}
+#ownMenu{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:21;padding:16px;box-sizing:border-box}
+#ownMenu .mpBox{border-color:#8a6a1a}#ownMenu h2{color:#ffd23a}#ownMenu .lbl{margin:10px 0 2px;color:#9fa8c0;font:13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em}
 .mpBox{margin:4vh auto;box-sizing:border-box;background:#0b1410;border:1px solid #2f6b45;border-radius:10px;padding:20px 22px;max-width:440px;width:100%;color:#dff5e4;font:15px Inter,sans-serif}
 .mpBox h2{margin:0 0 8px;font:28px "Special Elite",monospace;color:#6dff9a}.mpBox label{display:block;margin:10px 0}.mpBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:22px "Special Elite",monospace;text-transform:uppercase;padding:8px 10px;background:#06100a;color:#6dff9a;border:1px solid #2f6b45;border-radius:6px}
 #mpStatus{color:#ffd58a;min-height:1.4em}
@@ -3992,7 +3994,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21d'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21e'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -4155,6 +4157,52 @@ $('mpRand').onclick=()=>{$('mpCode').value=Array.from({length:4},()=>'ABCDEFGHJK
 $('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click()});
 buildPC();
 
+/* ---------- OWNER MENU: modes and teleports, only for the owner, opened anywhere ---------- */
+const OWN_ITEMS=[
+  ['mode','story','Story'],['mode','s1','Survival: Forest'],['mode','s2','Survival: Zone 14'],['mode','s3','Survival: Mine'],['mode','nightmare','Nightmare'],
+  ['tp','lab','The Lab'],['tp','forest','The forest'],['tp','zone','Zone 14'],['tp','mine','The mine'],['tp','fac','The facility']];
+function ownFade(fn,msg){if(transit)return;transit=true;fadeEl.style.transition='opacity .35s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  setTimeout(()=>{scareT=0;won=false;fn();playing=true;winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');resetHands();
+    fadeEl.style.transition='opacity .8s';fadeEl.style.opacity=0;transit=false;updateCount();if(msg)hint(msg,2200)},400)}
+function ownDo(kind,id){ownMenu(false);if(!staffOK())return;
+  if(kind==='mode'){const m=id[0]==='s'&&id.length===2?'survival':id;if(m==='survival'){survMap=+id[1];try{localStorage.setItem('hollowMap',survMap)}catch(e){}}
+    if(level!==5)setWorld(5);hubCD=0;transit=false;startMode(m);return}
+  if(id==='lab'){goHub();return}
+  if(id==='fac'){hubCD=0;enterFacility();return}
+  if(mode==='mining'||mode==='survival')mode='story';
+  ownFade(()=>{if(id==='forest')resetGame();else if(id==='zone')enterLab(true);else if(id==='mine')enterMines(true)},{forest:'Teleported to the forest.',zone:'Teleported to Zone 14.',mine:'Teleported to the mine.'}[id])}
+// ---- on a computer or phone: a panel
+{const box=document.createElement('div');box.id='ownMenu';box.className='hide';
+  box.innerHTML='<div class="mpBox"><h2>★ Owner menu</h2><div class="lbl">Start a mode</div><div id="ownModes"></div><div class="lbl">Teleport</div><div id="ownTp"></div><div><button id="ownClose" class="ghost">Close</button></div></div>';
+  document.body.appendChild(box);
+  OWN_ITEMS.forEach(([k,id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>ownDo(k,id);$(k==='mode'?'ownModes':'ownTp').appendChild(b)});
+  $('ownClose').onclick=()=>ownMenu(false);
+  const pb=document.createElement('button');pb.id='bo';pb.textContent='Menu';pb.className='hide';$('tbtns').appendChild(pb);pb.addEventListener('pointerdown',e=>{e.preventDefault();ownMenu(true)})}
+let ownOpen=false,ownLatch=false;
+function ownMenu(open){if(open&&!staffOK())return;ownOpen=open;
+  if(renderer.xr.isPresenting){ownVR(open);return}
+  $('ownMenu').classList.toggle('hide',!open);if(open){try{document.exitPointerLock?.()}catch(e){}}else if(playing)reqLock()}
+addEventListener('keydown',e=>{if(e.code!=='Tab'||!staffOK()||(e.target&&e.target.tagName==='INPUT'))return;e.preventDefault();if(playing||ownOpen)ownMenu(!ownOpen)});
+// ---- in VR: a floating board you poke
+const ownPanel=new THREE.Group();ownPanel.visible=false;scene.add(ownPanel);const ownBtns=[];
+{const bg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.62),new THREE.MeshBasicMaterial({color:0x14101c,transparent:true,opacity:.92,toneMapped:false}));ownPanel.add(bg);
+  const tl=new THREE.Mesh(new THREE.PlaneGeometry(.6,.07),new THREE.MeshBasicMaterial({map:textTex(['★ OWNER MENU ★'],{bg:'#14101c',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:900,h:110}),toneMapped:false}));tl.position.set(0,.26,.002);ownPanel.add(tl);
+  for(const[t,x]of[['MODES',-.165],['TELEPORT',.165]]){const h=new THREE.Mesh(new THREE.PlaneGeometry(.3,.04),new THREE.MeshBasicMaterial({map:textTex([t],{bg:'#14101c',color:'#9fa8c0',font:'bold 70px Inter, sans-serif',w:600,h:90}),toneMapped:false}));h.position.set(x,.2,.002);ownPanel.add(h)}
+  const mk=(label,x,y,w,col,fn)=>{const m=new THREE.Mesh(G.box,new THREE.MeshBasicMaterial({map:textTex([label],{bg:'#'+new THREE.Color(col).getHexString(),color:'#111',font:'bold 64px Inter, sans-serif',w:640,h:140}),toneMapped:false}));
+    m.scale.set(w,.062,.02);m.position.set(x,y,.012);ownPanel.add(m);ownBtns.push({m,x,y,w,h:.062,fn,push:0})};
+  OWN_ITEMS.forEach(([k,id,label],i)=>{const col=k==='mode'?0xffb84a:0x7ad0ff,row=k==='mode'?i:i-5;mk(label,k==='mode'?-.165:.165,.14-row*.075,.3,col,()=>ownDo(k,id))});
+  mk('Close',0,-.27,.2,0xd8d8d8,()=>ownMenu(false))}
+const _ow=new THREE.Vector3(),_od=new THREE.Vector3();
+function ownVR(open){ownPanel.visible=open;if(!open)return;camera.getWorldPosition(_ow);camera.getWorldDirection(_od);_od.y=0;_od.normalize();
+  ownPanel.position.set(_ow.x+_od.x*.45,_ow.y-.25,_ow.z+_od.z*.45);ownPanel.lookAt(_ow.x,_ow.y-.25,_ow.z);hands.forEach(h=>h.ownOn=null)}
+function ownTick(dt){if(ownOpen&&!staffOK())ownMenu(false);
+  const pb=$('bo');if(pb)pb.classList.toggle('hide',!staffOK()||!coarse||renderer.xr.isPresenting);
+  if(!ownPanel.visible)return;if(!renderer.xr.isPresenting){ownPanel.visible=false;return}
+  for(const b of ownBtns){b.push=Math.max(0,b.push-dt);b.m.position.z=b.push>0?.004:.012}
+  hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);ownPanel.worldToLocal(_hw);let near=null;
+    if(Math.abs(_hw.z)<.07)for(const b of ownBtns)if(Math.abs(_hw.x-b.x)<b.w/2&&Math.abs(_hw.y-b.y)<b.h/2){near=b;break}
+    if(near&&near!==h.ownOn){near.push=.15;buzz(h,.6,40);tone(1100,1400,.05,'square',.04);near.fn()}h.ownOn=near})}
+
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);t+=dt;
   const xr=renderer.xr.isPresenting;
@@ -4191,6 +4239,7 @@ renderer.setAnimationLoop(()=>{
           else{const tx=Math.abs(x)>.18?(x-Math.sign(x)*.18)/.82:0;turnV+=(tx*2.6-turnV)*Math.min(1,dt*14);
           if(Math.abs(turnV)>.01)snapTurn(-turnV*dt)}
           const tr=!!gp.buttons[0]?.pressed;if(tr&&!trigLatch)setFlash(!flashOn);trigLatch=tr;
+          const ob=!!gp.buttons[5]?.pressed;if(ob&&!ownLatch&&staffOK()&&playing)ownMenu(!ownOpen);ownLatch=ob;
         }
         if(src.handedness==='left'){if(gp.buttons[5]?.pressed&&level!==5&&!won){yHold+=dt;if(yHold>1.5){yHold=-99;if(level===4)leaveShop();else goHub()}else if(yHold>.3&&yHold<.35)hint('Keep holding Y to go back to the lab...',1200)}else yHold=0}
       }
@@ -4304,7 +4353,7 @@ renderer.setAnimationLoop(()=>{
     if(scareT<=0)endScare();
   }
   if(level===4)renderMirror();
-  mpTick(dt);
+  mpTick(dt);ownTick(dt);
   renderer.render(scene,camera);
 });
 
