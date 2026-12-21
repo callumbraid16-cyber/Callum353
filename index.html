@@ -27,7 +27,10 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #mpTag{position:fixed;left:50%;top:12px;transform:translateX(-50%);font:16px "Special Elite",monospace;color:#6dff9a;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:6px;pointer-events:none;z-index:7}
 #mpPanel{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:20;padding:16px;box-sizing:border-box}
 @media (max-height:520px){.mpBox>p:first-of-type{display:none}.mpBox label{margin:4px 0}.mpBox h2{font-size:22px;margin:0 0 4px}.mpBox input{font-size:18px;padding:5px 8px}.mpBox button{min-height:38px}}
-#mpPanel.hide,#mpTag.hide,#ownMenu.hide{display:none}
+#mpPanel.hide,#mpTag.hide,#ownMenu.hide,#clMenu.hide{display:none}
+#clMenu{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:21;padding:16px;box-sizing:border-box}
+#clMenu .mpBox{border-color:#8a6a1a}#clMenu h2{color:#ffd23a}#clTabs{margin:6px 0 10px}#clTabs button.on,#clItems button.on{background:#2f7d47;border-color:#5fe08a;color:#eaffef}
+#clItems .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid #0006}
 #ownMenu{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:21;padding:16px;box-sizing:border-box}
 #ownMenu .mpBox{border-color:#8a6a1a}#ownMenu h2{color:#ffd23a}#ownMenu .lbl{margin:10px 0 2px;color:#9fa8c0;font:13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em}
 #ownMods button.on{background:#2f7d47;border-color:#5fe08a;color:#eaffef}
@@ -2084,7 +2087,7 @@ function shopFloor(x,z){if(z<-14)return RM.y;if(z>-1)return 0;return (z+1)/13*3}
 function shopCeil(x,z){return z<-14?RM.top:shopFloor(x,z)+2.7}
 const shopWalls=[[SX-2.1,SX-1.1,-14,1.1],[SX+1.1,SX+2.1,-14,1.1],[SX-10,SX-1.1,-14,-13],[SX+1.1,SX+10,-14,-13],
   [SX-10,SX+10,-35,-34],[SX-10,SX-9,-34,-14],[SX+9,SX+10,-34,-14]]; // x0,x1,z0,z1
-const shopBlocks=[[SX+4.2,SX+9,-17.6,-16.9,RM.y+1.06],[SX+4.2,SX+4.9,-16.9,-14,RM.y+1.06]]; // the counter: x0,x1,z0,z1,top
+const shopBlocks=[[SX+4.2,SX+9,-17.6,-16.9,RM.y+1.06],[SX+4.2,SX+4.9,-16.9,-14,RM.y+1.06],[SX+8.36,SX+9,-33.4,-32.0,RM.y+2.4]]; // the counter: x0,x1,z0,z1,top
 const shopSolids=[];
 function shopCollide(p,q){const r=.3;if(q.z>1.1-r)q.x=Math.max(SX-1.1+r,Math.min(SX+1.1-r,q.x));
   for(let it=0;it<2;it++)for(const w of shopWalls.concat(shopBlocks)){const nx=Math.max(w[0],Math.min(q.x,w[1])),nz=Math.max(w[2],Math.min(q.z,w[3])),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
@@ -2274,8 +2277,8 @@ function mergeByMaterial(root,skip,space){root.updateMatrixWorld(true);const byM
    shopSolids.push({x,z,r:.55,top:RM.y+1.1},{x:x-.2,z:z+.9,r:.25,top:RM.y+.4})}
   // barrels and crates in the far corners
   {const br=M({color:0x5a3a22,roughness:.9});
-   for(const[x,z]of[[RM.x0+.6,RM.z0+.6],[RM.x1-.6,RM.z0+.6],[RM.x1-1.35,RM.z0+.55]]){sAdd(new THREE.CylinderGeometry(.33,.33,.85,14),br,x,RM.y+.43,z);for(const y of[.15,.7])sAdd(new THREE.TorusGeometry(.335,.02,6,18),SM.iron,x,RM.y+y,z,Math.PI/2,0,0);shopSolids.push({x,z,r:.36,top:RM.y+.86})}
-   sAdd(UB,SM.plank,RM.x1-.6,RM.y+1.12,RM.z0+.6,0,.4,0,.5,.5,.5)}
+   for(const[x,z]of[[RM.x0+.6,RM.z0+.6],[RM.x0+1.35,RM.z0+.55]]){sAdd(new THREE.CylinderGeometry(.33,.33,.85,14),br,x,RM.y+.43,z);for(const y of[.15,.7])sAdd(new THREE.TorusGeometry(.335,.02,6,18),SM.iron,x,RM.y+y,z,Math.PI/2,0,0);shopSolids.push({x,z,r:.36,top:RM.y+.86})}
+   sAdd(UB,SM.plank,RM.x0+.6,RM.y+1.12,RM.z0+.6,0,.4,0,.5,.5,.5)}
   // bats, circling under the ceiling
   for(let k=0;k<3;k++){const g=new THREE.Group();shopGroup.add(g);const bm=new THREE.MeshBasicMaterial({color:0x0a0806,side:THREE.DoubleSide});
    const b=new THREE.Mesh(US,bm);b.scale.set(.05,.05,.08);g.add(b);const wings=[-1,1].map(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(.22,.12),bm);w.geometry.translate(s*.11,0,0);g.add(w);return w});
@@ -2378,6 +2381,31 @@ function beamMesh(c){const g=new THREE.Group();const b=new THREE.Mesh(UC,M({colo
   const lens=new THREE.Mesh(new THREE.CircleGeometry(.045,14),new THREE.MeshBasicMaterial({color:c.col,toneMapped:false}));lens.position.z=.111;g.add(lens);
   const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.9,16,1,true),new THREE.MeshBasicMaterial({color:c.col,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
   cone.rotation.x=-Math.PI/2;cone.position.z=.56;g.add(cone);return g}
+/* ---- the closet in the shop: wear what you've bought ---- */
+let closetBtn=null,closetLook=false,closetPush=0;const closetPos=new THREE.Vector3();
+{const G2=new THREE.Group();G2.position.y=RM.y;shopGroup.add(G2);const gold=M({color:0xffc43a,metalness:.7,roughness:.35});
+ const pl=(m,w,h,x,y,z,rx,ry)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);G2.add(o);return o};
+ const bx=(m,w,h,d,x,y,z)=>{const b=new THREE.Mesh(G.box,m);b.scale.set(w,h,d);b.position.set(x,y,z);G2.add(b);return b};
+ const cl=new THREE.PointLight(0xffd8a0,.45,4.5,1.6);cl.position.set(RM.x1-1.4,2.4,-32.7);G2.add(cl);
+  {const cz2=-32.7,cx2=RM.x1-.32,wd=M({color:0x4a2e1c,roughness:.65}),inner=M({color:0x2a1a12,roughness:.9});
+   bx(wd,.64,2.3,.06,cx2,1.15,cz2-.62);bx(wd,.64,2.3,.06,cx2,1.15,cz2+.62);bx(wd,.64,.08,1.3,cx2,2.31,cz2);bx(wd,.64,.12,1.3,cx2,.06,cz2);bx(inner,.04,2.2,1.2,RM.x1-.03,1.15,cz2);
+   bx(gold,.64,.05,1.34,cx2,2.38,cz2);
+   // open doors, swung out into the room
+   for(const sd of[-1,1]){const d=bx(wd,.04,2.2,.5,cx2-.32-.2,1.15,cz2+sd*.8);d.rotation.y=sd*-1.25;const k=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),gold);k.position.set(cx2-.62,1.15,cz2+sd*.66);G2.add(k)}
+   // the rail and the clothes hanging on it
+   bx(gold,.03,.03,1.16,cx2,2.05,cz2);
+   const cloth=[0xb3122a,0x4a1a6a,0xe8e6e0,0x3a5a2a,0xc8962e,0x1a2450,0x7a0e0e];
+   cloth.forEach((col,i)=>{const z=cz2-.48+i*.16;bx(M({color:0xcccccc,metalness:.6}),.02,.12,.02,cx2,1.98,z);const c=bx(M({color:col,roughness:1}),.42,.72+((i*37)%5)*.05,.1,cx2,1.55,z);c.rotation.y=Math.PI/2})
+   // a shelf of hats above the rail
+   bx(wd,.6,.03,1.2,cx2,2.18,cz2);for(const[o,col]of[[-.35,0xb3122a],[0,0x111111],[.35,0xffc43a]]){const h=new THREE.Mesh(new THREE.ConeGeometry(.09,.18,12),M({color:col}));h.position.set(cx2,2.29,cz2+o);G2.add(h)}
+   // drawers at the bottom
+   bx(wd,.6,.4,1.2,cx2,.32,cz2);bx(gold,.02,.03,.2,cx2-.31,.32,cz2);
+   // sign, and the big button that opens the closet menu
+   pl(new THREE.MeshBasicMaterial({map:textTex(['CLOSET','pick what you wear'],{bg:'#1a1420',color:'#ffd23a',font:'bold 70px Inter, sans-serif',w:700,h:220}),toneMapped:false}),.9,.28,RM.x1-.66,2.65,cz2,0,-Math.PI/2);
+   const bm=new THREE.MeshStandardMaterial({color:0x5fe08a,emissive:0x5fe08a,emissiveIntensity:.6,roughness:.3});
+   const btn=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.06,20),bm);btn.position.set(cx2-.3,1.05,cz2);btn.rotation.z=Math.PI/2;G2.add(btn);
+   closetBtn=btn;closetPos.set(cx2-.33,RM.y+1.05,cz2);closetBtn.userData.base=cx2-.3}
+}
 // ---- the displays: hats down the left wall, hands down the right, cloaks along the back either side of the mirror,
 //      lights by the door and on the counter, masks on stands round the tree
 const shopItems=[];
@@ -2538,6 +2566,13 @@ shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
   selRing.visible=!!best;if(best){selRing.position.set(best.m.position.x,best.top+.012,best.m.position.z)}
   if(renderer.xr.isPresenting){selRing.visible=!!shopArm;if(shopArm)selRing.position.set(shopArm.m.position.x,shopArm.top+.012,shopArm.m.position.z)}
   $('bu')?.classList.toggle('hide',!coarse||!best);
+  // the closet button
+  {let onCl=false;if(closetBtn){if(!renderer.xr.isPresenting&&!best){_hw.subVectors(closetPos,head);const d=_hw.length();if(d<2.6&&_hw.divideScalar(d).dot(fwd)>.95)onCl=true}
+    if(onCl!==closetLook){closetLook=onCl;if(onCl)hint(`${coarse?'Tap Use':'Press E or click'} to open your closet: wear what you've bought`,2500)}
+    if(onCl)$('bu')?.classList.remove('hide');
+    if(shopUseKey&&onCl){closetMenu(true);tone(900,1300,.08,'sine',.05)}
+    closetBtn.position.x=closetBtn.userData.base+(closetPush>0?.03:0);closetPush=Math.max(0,closetPush-dt);
+    if(renderer.xr.isPresenting)hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);const n=_hw.distanceTo(closetPos)<.2;if(n&&!h.clBtn){closetPush=.2;buzz(h,.6,40);closetMenu(true)}h.clBtn=n})}}
   if(shopUseKey&&best)useItem(best);shopUseKey=false;
   // the ladder back up
   if(head.z>1.35){setWorld(5);hubCD=1;updateCount();return}
@@ -3447,6 +3482,52 @@ function buildStaff(){const G2=new THREE.Group();hubGroup.add(G2);const W=SR.x1-
   staffDoor=bx(M({color:0x3a3442,roughness:.6,metalness:.3}),SR.dw*2,SR.dh,.06,SR.dx,SR.dh/2,HD-.02);
   pl(new THREE.MeshBasicMaterial({map:textTex(['★ STAFF ONLY ★'],{bg:'#1a1420',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:900,h:160}),toneMapped:false}),1.5,.27,SR.dx,SR.dh+.35,HD-.03,0,Math.PI)}
 buildHub();buildStaff();hubButtons.forEach(b=>b.pos.z+=HZ);
+/* ---------- the closet menu: pick what you wear ---------- */
+const CL_CATS=[['hat','Hats'],['face','Masks'],['body','Fur'],['hands','Hands'],['beam','Light'],['pick','Pickaxe']];
+let clCat='hat',clOpen=false;
+function clItems(cat){return COS.filter(c=>c.cat===cat&&cosOwned.has(c.id))}
+function clWear(id){const c=cosById[id];if(!c||!cosOwned.has(id))return;
+  if((c.cat==='hat'||c.cat==='face')&&cosEq[c.cat]===id&&!id.endsWith('_none')){cosEq[c.cat]=c.cat+'_none';hint('Took off the '+c.name.toLowerCase()+'.',1600)}
+  else{cosEq[c.cat]=id;hint('Wearing: '+c.name+'.',1600)}
+  saveCos();applyCos();updateCount();sfx.chime?.();clDraw()}
+{const box=document.createElement('div');box.id='clMenu';box.className='hide';
+  box.innerHTML='<div class="mpBox"><h2>Closet</h2><div id="clTabs"></div><div id="clItems"></div><div id="clNote" class="lbl"></div><div><button id="clClose" class="ghost">Close</button></div></div>';
+  document.body.appendChild(box);$('clClose').onclick=()=>closetMenu(false);
+  CL_CATS.forEach(([k,label])=>{const b=document.createElement('button');b.dataset.cat=k;b.textContent=label;b.onclick=()=>{clCat=k;clDraw()};$('clTabs').appendChild(b)})}
+function clDraw(){if(!$('clMenu'))return;document.querySelectorAll('#clTabs button').forEach(b=>b.classList.toggle('on',b.dataset.cat===clCat));
+  const el=$('clItems');el.innerHTML='';for(const c of clItems(clCat)){const b=document.createElement('button');b.textContent=c.name;b.classList.toggle('on',cosEq[c.cat]===c.id);
+    if(c.col!==undefined){const d=document.createElement('span');d.className='sw';d.style.background='#'+new THREE.Color(c.col).getHexString();b.prepend(d)}
+    b.onclick=()=>clWear(c.id);el.appendChild(b)}
+  $('clNote').textContent=clItems(clCat).filter(c=>c.price>0).length?'':'Nothing bought here yet. Buy some in the shop!';
+  clVRDraw()}
+function closetMenu(open){if(open&&level!==4)return;clOpen=open;
+  if(renderer.xr.isPresenting){clVR(open);return}
+  $('clMenu').classList.toggle('hide',!open);if(open){clDraw();try{document.exitPointerLock?.()}catch(e){}}else if(playing)reqLock()}
+addEventListener('keydown',e=>{if(e.code==='Escape'&&clOpen)closetMenu(false)});
+// ---- in VR: a floating board with category tabs and a 3 x 4 grid of items
+const clPanel=new THREE.Group();clPanel.visible=false;scene.add(clPanel);const clBtns=[],clTex={};
+{const bg=new THREE.Mesh(new THREE.PlaneGeometry(.74,.74),new THREE.MeshBasicMaterial({color:0x14101c,transparent:true,opacity:.93,toneMapped:false}));bg.position.y=-.05;clPanel.add(bg);
+  const tl=new THREE.Mesh(new THREE.PlaneGeometry(.4,.06),new THREE.MeshBasicMaterial({map:textTex(['CLOSET'],{bg:'#14101c',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:600,h:100}),toneMapped:false}));tl.position.set(0,.28,.002);clPanel.add(tl);
+  const mk=(x,y,w,h)=>{const m=new THREE.Mesh(G.box,new THREE.MeshBasicMaterial({toneMapped:false}));m.scale.set(w,h,.02);m.position.set(x,y,.012);clPanel.add(m);const b={m,x,y,w,h,push:0,fn:null};clBtns.push(b);return b};
+  CL_CATS.forEach(([k],i)=>{const b=mk(-.3+i*.12,.21,.112,.05);b.cat=k;b.fn=()=>{clCat=k;clDraw()}});
+  for(let i=0;i<12;i++){const b=mk(-.235+(i%3)*.235,.12-Math.floor(i/3)*.085,.225,.07);b.slot=i}
+  const c=mk(0,-.37,.2,.055);c.close=true;c.fn=()=>closetMenu(false)}
+function clT(text,on,bgc){const k=text+'|'+on+'|'+bgc;if(!clTex[k])clTex[k]=textTex([text],{bg:on?'#5fe08a':bgc,color:'#111',font:'bold 54px Inter, sans-serif',w:520,h:150});return clTex[k]}
+function clVRDraw(){const items=clItems(clCat);for(const b of clBtns){
+  if(b.cat){b.m.material.map=clT(CL_CATS.find(x=>x[0]===b.cat)[1],b.cat===clCat,'#9fa8c0')}
+  else if(b.close){b.m.material.map=clT('Close',false,'#d8d8d8')}
+  else{const c=items[b.slot];b.m.visible=!!c;b.fn=c?()=>clWear(c.id):null;if(c)b.m.material.map=clT(c.name,cosEq[c.cat]===c.id,c.col!==undefined?'#'+new THREE.Color(c.col).lerp(new THREE.Color(0xffffff),.45).getHexString():'#ffb84a')}
+  b.m.material.needsUpdate=true}}
+const _cw=new THREE.Vector3(),_cd=new THREE.Vector3();
+function clVR(open){clPanel.visible=open;if(!open)return;clVRDraw();camera.getWorldPosition(_cw);camera.getWorldDirection(_cd);_cd.y=0;_cd.normalize();
+  clPanel.position.set(_cw.x+_cd.x*.45,_cw.y-.22,_cw.z+_cd.z*.45);clPanel.lookAt(_cw.x,_cw.y-.22,_cw.z);hands.forEach(h=>h.clOn=null)}
+function clTick(dt){if(clOpen&&level!==4)closetMenu(false);
+  if(!clPanel.visible)return;if(!renderer.xr.isPresenting){clPanel.visible=false;return}
+  for(const b of clBtns){b.push=Math.max(0,b.push-dt);b.m.position.z=b.push>0?.004:.012}
+  hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);clPanel.worldToLocal(_hw);let near=null;
+    if(Math.abs(_hw.z)<.07)for(const b of clBtns)if(b.fn&&b.m.visible&&Math.abs(_hw.x-b.x)<b.w/2&&Math.abs(_hw.y-b.y)<b.h/2){near=b;break}
+    if(near&&near!==h.clOn){near.push=.15;buzz(h,.6,40);tone(1000,1300,.05,'square',.04);near.fn()}h.clOn=near})}
+
 // the staff room mirror: right-hand wall, gold frame
 const staffMirRT=new THREE.WebGLRenderTarget(512,640),staffMirMat=makeMirMat(staffMirRT);
 const staffMir=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.1),staffMirMat);staffMir.position.set(SR.x1-.05,1.3,HD+5.2);staffMir.rotation.y=-Math.PI/2;hubGroup.add(staffMir);
@@ -4041,7 +4122,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21g'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21i'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -4434,7 +4515,7 @@ renderer.setAnimationLoop(()=>{
     if(scareT<=0)endScare();
   }
   if(level===4)renderMirror();else if(level===5&&inStaffView())renderMirror(staffMir,staffMirMat,staffMirRT);
-  mpTick(dt);ownTick(dt);modTick(dt);
+  mpTick(dt);ownTick(dt);modTick(dt);clTick(dt);
   renderer.render(scene,camera);
 });
 
