@@ -2977,7 +2977,7 @@ function hud(){if(mode==='story')return;if(level===7||mode==='hunt'){updateCount
   else{const lab=level===2,mn=level===3;txt=`${mn?'Cogs':lab?'Fuses':'Presents'} ${mn?cogs:lab?fuses:got()} / ${mn?4:lab?3:5}  ·  Battery ${Math.ceil(battery*100)}%`}
   countEl.textContent=txt;wristDraw(mode==='survival'?fmtT(survT):`${Math.ceil(battery*100)}%`,mode==='nightmare'&&battery<.2?'#ff6a50':'#ffd58a')}
 function modeTick(dt){
-  if(level===5)return;
+  if(level===4||level===5||level===7)return;
   if(mode==='story'||!playing||won||scareT>0||transit)return;
   if(mode==='survival'){survT+=dt;
     // it always finds you eventually: every so often it senses where you are (more often the longer you last)
@@ -3716,7 +3716,7 @@ function arBuild(key){if(arKey===key)return;arKey=key;AR=Object.assign({},AR_MAP
   const seen=new Set([AR.pCell.join()]),q=[AR.pCell],ps=[];while(q.length&&ps.length<12){const[x,z]=q.shift();ps.push(acc(x,z));for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz,k=X+','+Z;if(!seen.has(k)&&aopen(X,Z)){seen.add(k);q.push([X,Z])}}}
   AR.pSpawns=ps;arFog.color.setHex(AR.fog[0]);arFog.near=AR.fog[1];arFog.far=AR.fog[2];arBg.setHex(AR.fog[0])}
 // switching to and from the map (called from setWorld)
-function huntWorld(lv){arGroup.visible=lv===7;if(lv!==7)return;scene.fog=arFog;scene.background=arBg;if(AR){hemi.color.setHex(AR.hemi[0]);hemi.groundColor.setHex(AR.hemi[1]);hemi.intensity=AR.hemi[2];renderer.toneMappingExposure=AR.exp}grainEl.classList.add('hide')}
+function huntWorld(lv){arGroup.visible=lv===7;if(lv!==7){if(HUNT.on)huntLeave();return}scene.fog=arFog;scene.background=arBg;if(AR){hemi.color.setHex(AR.hemi[0]);hemi.groundColor.setHex(AR.hemi[1]);hemi.intensity=AR.hemi[2];renderer.toneMappingExposure=AR.exp}grainEl.classList.add('hide')}
 
 // ---- the monster everyone else sees when you're it: our own design, a hulking shadow with glowing eyes, horns and long claws
 function makeHunter(){const root=new THREE.Group(),skin=M({color:0x1a0c0c,roughness:.9}),bone=M({color:0xe8e0cc,roughness:.5}),eye=new THREE.MeshBasicMaterial({color:0xff2a1a,toneMapped:false});
@@ -3831,7 +3831,7 @@ function huntTick(dt){const now=performance.now()/1000,me=HUNT.roles[huntMe()];
       if(b.head.position.distanceTo(_hA)<1.05||b.hl.position.distanceTo(_hA)<.5||b.hr.position.distanceTo(_hA)<.5||b.hl.position.distanceTo(_hB)<.5||b.hr.position.distanceTo(_hB)<.5){HUNT.tagCD=1.5;huntSend({t:'htag'});if(MP.host)break;break}}}
   huntHudDraw()}
 // after the multiplayer update: draw monsters as monsters, markers, screen shake
-function huntVis(dt){const on=HUNT.on&&level===7,now=performance.now()/1000;
+function huntVis(dt){if(level!==7)huntHostTick();const on=HUNT.on&&level===7,now=performance.now()/1000;
   MP.players.forEach(p=>{const isM=on&&HUNT.roles[p.id]==='m'&&p.body.g.visible;
     if(isM&&!p.hunter){p.hunter=makeHunter();p.body.g.add(p.hunter.root)}
     if(p.hunter||isM)for(const c of p.body.g.children){if(c===p.tag||c===p.badge)continue;c.visible=p.hunter&&c===p.hunter.root?isM:!isM}
@@ -4509,7 +4509,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21p'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21q'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
