@@ -30,6 +30,7 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #mpPanel.hide,#mpTag.hide,#ownMenu.hide{display:none}
 #ownMenu{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:21;padding:16px;box-sizing:border-box}
 #ownMenu .mpBox{border-color:#8a6a1a}#ownMenu h2{color:#ffd23a}#ownMenu .lbl{margin:10px 0 2px;color:#9fa8c0;font:13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+#ownMods button.on{background:#2f7d47;border-color:#5fe08a;color:#eaffef}
 .mpBox{margin:4vh auto;box-sizing:border-box;background:#0b1410;border:1px solid #2f6b45;border-radius:10px;padding:20px 22px;max-width:440px;width:100%;color:#dff5e4;font:15px Inter,sans-serif}
 .mpBox h2{margin:0 0 8px;font:28px "Special Elite",monospace;color:#6dff9a}.mpBox label{display:block;margin:10px 0}.mpBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:22px "Special Elite",monospace;text-transform:uppercase;padding:8px 10px;background:#06100a;color:#6dff9a;border:1px solid #2f6b45;border-radius:6px}
 #mpStatus{color:#ffd58a;min-height:1.4em}
@@ -349,7 +350,8 @@ const P1={x:12,z:8,y:3},P2={x:19,z:-3,y:3.5},P3={x:11,z:-14,y:4},P4={x:-14,z:-6,
 platform(P1.x,P1.z,P1.y);platform(P2.x,P2.z,P2.y);platform(P3.x,P3.z,P3.y);platform(P4.x,P4.z,P4.y);
 walk({x:3,y:0,z:15},P1);walk(P1,P2);walk(P2,P3);walk(P3,ROOF);walk(ROOF,P4);walk(P4,{x:-21,y:0,z:6});
 
-function groundAt(x,z,maxY){
+function groundAt(x,z,maxY){let g=groundAt0(x,z,maxY);for(const P of modPlats)if(Math.abs(x-P.x)<P.s/2&&Math.abs(z-P.z)<P.s/2&&P.y<=maxY&&P.y>g)g=P.y;return g}
+function groundAt0(x,z,maxY){
   if(level===2)return 0;
   if(level===3)return mFloorAt(mcx(x),mcz(z));
   if(level===4)return shopFloor(x,z);
@@ -2046,7 +2048,7 @@ const forestObjs=scene.children.filter(o=>o!==rig&&o!==stalker&&o!==phantom&&o!=
 const forestFog=scene.fog,forestBg=scene.background;
 const labFog=new THREE.FogExp2(0x0d0203,.07),labBg=new THREE.Color(0x020001);
 const mineFog=new THREE.FogExp2(0x080504,.055),mineBg=new THREE.Color(0x020101);
-function setWorld(lv){
+function setWorld(lv){clearPlats();
   level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub||shop;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop||hub;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
   LIGHTS.forEach(l=>l.g.visible=!under&&!l.got);exitHalo.visible=!under&&exitOpen;
@@ -2465,15 +2467,16 @@ function updateAvatar(){camera.getWorldPosition(_ah);camera.getWorldDirection(_a
   ape.update(_ah,yawA,_avP[0],_avP[1],vrHands?_avQ:null);selfBadge.visible=!!window.__own&&!!window.__badge;selfBadge.position.set(_ah.x,_ah.y+.5,_ah.z)}
 /* ---- the mirror on the back wall (a planar reflection) ---- */
 const mirRT=new THREE.WebGLRenderTarget(512,640),mirCam=new THREE.PerspectiveCamera();mirCam.layers.enable(3);
-const mirMat=new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:mirRT.texture},textureMatrix:{value:new THREE.Matrix4()}},
+function makeMirMat(rt){return new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:rt.texture},textureMatrix:{value:new THREE.Matrix4()}},
   vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;void main(){vUv=textureMatrix*vec4(position,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vUv;void main(){vec4 c=texture2DProj(tDiffuse,vUv);gl_FragColor=vec4(c.rgb*vec3(.92,.94,.97),1.0);}'});
+  fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vUv;void main(){vec4 c=texture2DProj(tDiffuse,vUv);gl_FragColor=vec4(c.rgb*vec3(.92,.94,.97),1.0);}'})}
+const mirMat=makeMirMat(mirRT);
 {const ml=new THREE.PointLight(0xffc890,1.6,5.5,1.6);ml.position.set(SX,RM.y+2.75,RM.z0+1.7);shopGroup.add(ml);const cdl=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xffd9a0,toneMapped:false}));cdl.position.set(SX,RM.y+2.78,RM.z0+.15);shopGroup.add(cdl)}
-const mirror=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.3),mirMat);mirror.position.set(SX,RM.y+1.35,RM.z0+.07);shopGroup.add(mirror);
+const mirror=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.3),mirMat);mirror.position.set(SX,RM.y+1.35,RM.z0+.07);shopGroup.add(mirror);window._shopMirror=mirror;window._shopMirMat=mirMat;window._shopMirRT=mirRT;
 sAdd(UB,SM.plank,SX,RM.y+1.35,RM.z0+.01,0,0,0,1.7,2.5,.04);sAdd(UB,M({color:0xb8892e,metalness:.7,roughness:.35}),SX,RM.y+2.62,RM.z0+.05,0,0,0,1.8,.1,.06);
 const _rplX=new THREE.Plane(),_rcX=new THREE.Vector4(),_rqX=new THREE.Vector4();
 const _rmpX=new THREE.Vector3(),_rmnX=new THREE.Vector3(),_rcpX=new THREE.Vector3(),_rmvX=new THREE.Vector3(),_rmlX=new THREE.Vector3(),_rmtX=new THREE.Vector3(),_rrmX=new THREE.Matrix4();
-function renderMirror(){mirror.updateMatrixWorld();_rmpX.setFromMatrixPosition(mirror.matrixWorld);_rrmX.extractRotation(mirror.matrixWorld);_rmnX.set(0,0,1).applyMatrix4(_rrmX);
+function renderMirror(mirror=window._shopMirror,mirMat=window._shopMirMat,mirRT=window._shopMirRT){mirror.updateMatrixWorld();_rmpX.setFromMatrixPosition(mirror.matrixWorld);_rrmX.extractRotation(mirror.matrixWorld);_rmnX.set(0,0,1).applyMatrix4(_rrmX);
   camera.getWorldPosition(_rcpX);_rmvX.subVectors(_rmpX,_rcpX);if(_rmvX.dot(_rmnX)>0||_rmvX.length()>10)return;
   _rmvX.reflect(_rmnX).negate().add(_rmpX);_rrmX.extractRotation(camera.matrixWorld);_rmlX.set(0,0,-1).applyMatrix4(_rrmX).add(_rcpX);
   _rmtX.subVectors(_rmpX,_rmlX).reflect(_rmnX).negate().add(_rmpX);mirCam.position.copy(_rmvX);mirCam.up.set(0,1,0).applyMatrix4(_rrmX).reflect(_rmnX);mirCam.lookAt(_rmtX);
@@ -3408,6 +3411,12 @@ function buildStaff(){const G2=new THREE.Group();hubGroup.add(G2);const W=SR.x1-
   staffDoor=bx(M({color:0x3a3442,roughness:.6,metalness:.3}),SR.dw*2,SR.dh,.06,SR.dx,SR.dh/2,HD-.02);
   pl(new THREE.MeshBasicMaterial({map:textTex(['★ STAFF ONLY ★'],{bg:'#1a1420',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:900,h:160}),toneMapped:false}),1.5,.27,SR.dx,SR.dh+.35,HD-.03,0,Math.PI)}
 buildHub();buildStaff();hubButtons.forEach(b=>b.pos.z+=HZ);
+// the staff room mirror: right-hand wall, gold frame
+const staffMirRT=new THREE.WebGLRenderTarget(512,640),staffMirMat=makeMirMat(staffMirRT);
+const staffMir=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.1),staffMirMat);staffMir.position.set(SR.x1-.05,1.3,HD+5.2);staffMir.rotation.y=-Math.PI/2;hubGroup.add(staffMir);
+{const gold=M({color:0xffc43a,metalness:.7,roughness:.35});for(const[w,h,y,z]of[[.08,2.3,1.3,HD+5.2-.69],[.08,2.3,1.3,HD+5.2+.69],[1.46,.08,2.39,HD+5.2],[1.46,.08,.21,HD+5.2]]){const b=new THREE.Mesh(G.box,gold);b.scale.set(.06,h===2.3?h:.08,h===2.3?.08:w);b.position.set(SR.x1-.04,y,z);hubGroup.add(b)}
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(.9,.2),new THREE.MeshBasicMaterial({map:textTex(['MIRROR'],{bg:'#1a1420',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:600,h:130}),toneMapped:false}));sg.position.set(SR.x1-.03,2.62,HD+5.2);sg.rotation.y=-Math.PI/2;hubGroup.add(sg)}
+function inStaffView(){camera.getWorldPosition(_hw);return _hw.x>SR.x0&&_hw.x<SR.x1&&_hw.z>HZ+HD-1.5&&_hw.z<HZ+SR.z1}
 /* ---- the start screen: your creature, floating above the Play buttons ---- */
 const pvCv=$('avatarCv');let pvR=null,pvScene,pvCam,pvApe,pvKey='',pvT=0;
 try{pvR=new THREE.WebGLRenderer({canvas:pvCv,alpha:true,antialias:true});pvR.setPixelRatio(Math.min(2,devicePixelRatio||1));pvR.outputEncoding=renderer.outputEncoding;pvR.toneMapping=renderer.toneMapping;pvR.toneMappingExposure=1.3;
@@ -3770,7 +3779,9 @@ function _cyl(px,py,pz,cx,cz,r,y0,y1){const dx=px-cx,dz=pz-cz;if(Math.abs(dx)>r+
 // capsule (a rail) from a to b, radius r
 function _cap(px,py,pz,ax,ay,az,bx,by,bz,r){const ex=bx-ax,ey=by-ay,ez=bz-az,t=Math.max(0,Math.min(1,((px-ax)*ex+(py-ay)*ey+(pz-az)*ez)/(ex*ex+ey*ey+ez*ez))),
   cx=ax+ex*t,cy=ay+ey*t,cz=az+ez*t,dx=px-cx,dy=py-cy,dz=pz-cz,l=Math.hypot(dx,dy,dz)||1e-6;_c(l-r,dx/l,dy/l,dz/l)}
-function surf(p){
+function surf(p){const q=surf0(p);if(!modPlats.length)return q;_bd=q.d;_bn.copy(q.n);
+  for(const P of modPlats)_box(p.x,p.y,p.z,P.x,P.y-.025,P.z,P.s/2,.025,P.s/2);SQ.d=_bd;SQ.n.copy(_bn);return SQ}
+function surf0(p){
   const px=p.x,py=p.y,pz=p.z;_bd=1e9;
   if(level===2){
     _c(py,0,1,0);_c(LAB_H-py,0,-1,0);
@@ -3863,7 +3874,7 @@ function iterCast(start,r,mv,single,out){
   _sv2.copy(_f1).add(_tv);_tv.copy(start).add(mv).sub(_sv2);
   if(sCast(_sv2,r,_tv,out,_cn))return true;
   out.copy(_f1);return true}
-function handPos(h,o){h.g.getWorldPosition(o);camera.getWorldPosition(_hp);_hd.copy(o).sub(_hp);if(_hd.length()>GL.arm)o.copy(_hp).addScaledVector(_hd.normalize(),GL.arm);return o}
+function handPos(h,o){h.g.getWorldPosition(o);camera.getWorldPosition(_hp);_hd.copy(o).sub(_hp);const k=mods.arms?1.7:1;_hd.multiplyScalar(k);if(_hd.length()>GL.arm*k)_hd.setLength(GL.arm*k);o.copy(_hp).add(_hd);return o}
 function glReset(){vel.set(0,0,0);glHist.forEach(v=>v.set(0,0,0));glAvg.set(0,0,0);rig.updateMatrixWorld(true);camera.getWorldPosition(glLastHead);glLastPos.copy(rig.position);
   hands.forEach(h=>{h.stuck=h.was=h.lock=false;if(h.g.userData.src)handPos(h,h.final);h.init=true});glInit=true;anyTouchPrev=false;bodyPrev.copy(rig.position)}
 // turning: the velocity, its history and any planted hands turn with you (as GorillaLocomotion's Turn)
@@ -3873,7 +3884,7 @@ function gorilla(dt){
   dt=Math.max(1/240,Math.min(dt,1/30));
   if(!glInit||rig.position.distanceTo(glLastPos)>1.5+GL.maxJump*dt)glReset(); // teleported (respawn, new map): don't fling you
   // 1. the body's own physics (Unity's rigidbody): gravity, momentum, and the head + capsule colliding with the world
-  vel.y-=GL.grav*dt;rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld(true);camera.getWorldPosition(head);
+  if(mods.fly&&flyHold){camera.getWorldDirection(_tv);vel.lerp(_tv.multiplyScalar(mods.speed?14:8),Math.min(1,dt*6))}else vel.y-=GL.grav*dt;rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld(true);camera.getWorldPosition(head);
   let onGround=false;
   for(const [oy,r] of BODY){_hm.set(head.x,head.y+oy,head.z);const push=pushOut(_hm,r,_out);if(push.lengthSq()>0){rig.position.add(push);head.add(push);
     _hd.copy(push).normalize();const into=vel.dot(_hd);if(into<0)vel.addScaledVector(_hd,-into);if(_hd.y>.7)onGround=true}}
@@ -3943,7 +3954,7 @@ class RemoteBody{
     this.ape.update(this.head.position,this._e.setFromQuaternion(this.head.quaternion,'YXZ').y+Math.PI,this.hl.position,this.hr.position)}
 }
 function resetHands(){vel.set(0,0,0);velS.set(0,0,0);vHist.length=0;walkV.set(0,0,0);hands.forEach(h=>{h.stuck=h.was=h.lock=false;h.init=false});glInit=false;anyTouchPrev=false;bodyPrev.copy(rig.position)}
-function jump(){if(playing&&grounded){vy=3.1;grounded=false;noise(.12,.06,400);mutHear(6)}}
+function jump(){if(playing&&mods.fly&&!renderer.xr.isPresenting){flyUpT=.35;return}if(playing&&grounded){vy=mods.speed?4.6:3.1;grounded=false;noise(.12,.06,400);mutHear(6)}else if(playing&&mods.plats&&!mods.fly&&!renderer.xr.isPresenting){camera.getWorldPosition(head);modPlat(head.x,feetY-.02,head.z,1.4,6);feetY+=.0;vy=0}}
 
 /* ---------- game loop ---------- */
 const clock=new THREE.Clock(),tq=new THREE.Quaternion();
@@ -3994,7 +4005,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21e'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21f'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -4158,6 +4169,31 @@ $('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click(
 buildPC();
 
 /* ---------- OWNER MENU: modes and teleports, only for the owner, opened anywhere ---------- */
+/* ---------- owner mods: long arms, speed boost, platforms, fly ---------- */
+var mods={arms:false,speed:false,plats:false,fly:false},modPlats=[],flyHold=false,flyUpT=0;
+const MOD_ITEMS=[['arms','Long arms'],['speed','Speed boost'],['plats','Platforms'],['fly','Fly']];
+const platMat=new THREE.MeshStandardMaterial({color:0xffd23a,emissive:0x8a5a00,emissiveIntensity:.6,roughness:.4,transparent:true,opacity:.85});
+function modPlat(x,y,z,size,life,hand){const m=new THREE.Mesh(G.box,platMat);m.scale.set(size,.05,size);m.position.set(x,y-.025,z);scene.add(m);
+  const P={x,y,z,s:size,t:life,m,hand};modPlats.push(P);while(modPlats.length>8){const o=modPlats.shift();scene.remove(o.m)}return P}
+function dropPlat(P){const i=modPlats.indexOf(P);if(i>=0){modPlats.splice(i,1);scene.remove(P.m)}}
+function clearPlats(){if(typeof modPlats==='undefined')return;for(const P of modPlats)scene.remove(P.m);modPlats.length=0}
+const GL_BASE={maxJump:GL.maxJump,mult:GL.mult};
+function setMod(k,on){if(on&&!staffOK())return;mods[k]=on;
+  GL.maxJump=mods.speed?13:GL_BASE.maxJump;GL.mult=mods.speed?1.7:GL_BASE.mult;
+  if(k==='plats'&&!on)clearPlats();if(k==='fly'&&!on){flyHold=false;vy=0}
+  hint({arms:'Long arms',speed:'Speed boost',plats:'Platforms',fly:'Fly'}[k]+(on?' ON. ':' off.')+(on?{arms:renderer.xr.isPresenting?'Your reach is much longer.':'Long arms only work in VR.',speed:'Run and launch much faster.',plats:renderer.xr.isPresenting?'Press grip in the air to make a platform under that hand.':'Press jump in the air to make a platform under your feet.',fly:renderer.xr.isPresenting?'Hold A to fly where you look.':'Space to go up, C to go down. Look where you want to go.'}[k]:''),2600);
+  modLabels()}
+function modTick(dt){if(!staffOK()&&(mods.arms||mods.speed||mods.plats||mods.fly)){for(const k in mods)mods[k]=false;setMod('arms',false)}
+  flyUpT=Math.max(0,flyUpT-dt);
+  for(const P of modPlats.slice())if(!P.hand){P.t-=dt;if(P.t<=0)dropPlat(P);else if(P.t<1)P.m.material=platMat}
+  const xr=renderer.xr.isPresenting;
+  // VR platforms: grip in the air makes one under that hand; let go and it vanishes
+  hands.forEach(h=>{const src=h.g.userData.src;const grip=xr&&mods.plats&&!!src?.gamepad?.buttons?.[1]?.pressed;
+    if(grip&&!h.platOn&&!h.stuck){handPos(h,_hw);h.platOn=modPlat(_hw.x,_hw.y-GL.hr-.005,_hw.z,.35,0,true)}
+    else if(!grip&&h.platOn){dropPlat(h.platOn);h.platOn=null}
+    // long arms: draw the hand where it really reaches
+    const hm=h.g.children[0];if(!hm)return;
+    if(xr&&mods.arms&&src){handPos(h,_hw);h.g.updateMatrixWorld(true);hm.position.copy(h.g.worldToLocal(_hw))}else hm.position.set(0,0,0)})}
 const OWN_ITEMS=[
   ['mode','story','Story'],['mode','s1','Survival: Forest'],['mode','s2','Survival: Zone 14'],['mode','s3','Survival: Mine'],['mode','nightmare','Nightmare'],
   ['tp','lab','The Lab'],['tp','forest','The forest'],['tp','zone','Zone 14'],['tp','mine','The mine'],['tp','fac','The facility']];
@@ -4173,11 +4209,13 @@ function ownDo(kind,id){ownMenu(false);if(!staffOK())return;
   ownFade(()=>{if(id==='forest')resetGame();else if(id==='zone')enterLab(true);else if(id==='mine')enterMines(true)},{forest:'Teleported to the forest.',zone:'Teleported to Zone 14.',mine:'Teleported to the mine.'}[id])}
 // ---- on a computer or phone: a panel
 {const box=document.createElement('div');box.id='ownMenu';box.className='hide';
-  box.innerHTML='<div class="mpBox"><h2>★ Owner menu</h2><div class="lbl">Start a mode</div><div id="ownModes"></div><div class="lbl">Teleport</div><div id="ownTp"></div><div><button id="ownClose" class="ghost">Close</button></div></div>';
+  box.innerHTML='<div class="mpBox"><h2>★ Owner menu</h2><div class="lbl">Start a mode</div><div id="ownModes"></div><div class="lbl">Teleport</div><div id="ownTp"></div><div class="lbl">Mods</div><div id="ownMods"></div><div><button id="ownClose" class="ghost">Close</button></div></div>';
   document.body.appendChild(box);
   OWN_ITEMS.forEach(([k,id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>ownDo(k,id);$(k==='mode'?'ownModes':'ownTp').appendChild(b)});
+  MOD_ITEMS.forEach(([k,label])=>{const b=document.createElement('button');b.dataset.mod=k;b.textContent=label;b.onclick=()=>setMod(k,!mods[k]);$('ownMods').appendChild(b)});
   $('ownClose').onclick=()=>ownMenu(false);
   const pb=document.createElement('button');pb.id='bo';pb.textContent='Menu';pb.className='hide';$('tbtns').appendChild(pb);pb.addEventListener('pointerdown',e=>{e.preventDefault();ownMenu(true)})}
+
 let ownOpen=false,ownLatch=false;
 function ownMenu(open){if(open&&!staffOK())return;ownOpen=open;
   if(renderer.xr.isPresenting){ownVR(open);return}
@@ -4185,13 +4223,19 @@ function ownMenu(open){if(open&&!staffOK())return;ownOpen=open;
 addEventListener('keydown',e=>{if(e.code!=='Tab'||!staffOK()||(e.target&&e.target.tagName==='INPUT'))return;e.preventDefault();if(playing||ownOpen)ownMenu(!ownOpen)});
 // ---- in VR: a floating board you poke
 const ownPanel=new THREE.Group();ownPanel.visible=false;scene.add(ownPanel);const ownBtns=[];
-{const bg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.62),new THREE.MeshBasicMaterial({color:0x14101c,transparent:true,opacity:.92,toneMapped:false}));ownPanel.add(bg);
+{const bg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.8),new THREE.MeshBasicMaterial({color:0x14101c,transparent:true,opacity:.92,toneMapped:false}));bg.position.y=-.09;ownPanel.add(bg);
   const tl=new THREE.Mesh(new THREE.PlaneGeometry(.6,.07),new THREE.MeshBasicMaterial({map:textTex(['★ OWNER MENU ★'],{bg:'#14101c',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:900,h:110}),toneMapped:false}));tl.position.set(0,.26,.002);ownPanel.add(tl);
   for(const[t,x]of[['MODES',-.165],['TELEPORT',.165]]){const h=new THREE.Mesh(new THREE.PlaneGeometry(.3,.04),new THREE.MeshBasicMaterial({map:textTex([t],{bg:'#14101c',color:'#9fa8c0',font:'bold 70px Inter, sans-serif',w:600,h:90}),toneMapped:false}));h.position.set(x,.2,.002);ownPanel.add(h)}
   const mk=(label,x,y,w,col,fn)=>{const m=new THREE.Mesh(G.box,new THREE.MeshBasicMaterial({map:textTex([label],{bg:'#'+new THREE.Color(col).getHexString(),color:'#111',font:'bold 64px Inter, sans-serif',w:640,h:140}),toneMapped:false}));
     m.scale.set(w,.062,.02);m.position.set(x,y,.012);ownPanel.add(m);ownBtns.push({m,x,y,w,h:.062,fn,push:0})};
   OWN_ITEMS.forEach(([k,id,label],i)=>{const col=k==='mode'?0xffb84a:0x7ad0ff,row=k==='mode'?i:i-5;mk(label,k==='mode'?-.165:.165,.14-row*.075,.3,col,()=>ownDo(k,id))});
-  mk('Close',0,-.27,.2,0xd8d8d8,()=>ownMenu(false))}
+  {const h=new THREE.Mesh(new THREE.PlaneGeometry(.3,.04),new THREE.MeshBasicMaterial({map:textTex(['MODS'],{bg:'#14101c',color:'#9fa8c0',font:'bold 70px Inter, sans-serif',w:600,h:90}),toneMapped:false}));h.position.set(0,-.215,.002);ownPanel.add(h)}
+  MOD_ITEMS.forEach(([k,label],i)=>{mk(label,-.24+i*.16,-.27,.15,0x8a8a8a,()=>setMod(k,!mods[k]));ownBtns[ownBtns.length-1].mod=k});
+  mk('Close',0,-.39,.2,0xd8d8d8,()=>ownMenu(false))}
+const modTex={};
+function modLabels(){document.querySelectorAll('#ownMods button').forEach(b=>{const on=mods[b.dataset.mod];b.classList.toggle('on',on);b.textContent=MOD_ITEMS.find(x=>x[0]===b.dataset.mod)[1]+(on?': ON':': OFF')});
+  for(const b of ownBtns)if(b.mod){const on=mods[b.mod],key=b.mod+on;if(!modTex[key])modTex[key]=textTex([MOD_ITEMS.find(x=>x[0]===b.mod)[1]+(on?' ON':'')],{bg:on?'#5fe08a':'#8a8a8a',color:'#111',font:'bold 58px Inter, sans-serif',w:640,h:140});b.m.material.map=modTex[key];b.m.material.needsUpdate=true}}
+modLabels();
 const _ow=new THREE.Vector3(),_od=new THREE.Vector3();
 function ownVR(open){ownPanel.visible=open;if(!open)return;camera.getWorldPosition(_ow);camera.getWorldDirection(_od);_od.y=0;_od.normalize();
   ownPanel.position.set(_ow.x+_od.x*.45,_ow.y-.25,_ow.z+_od.z*.45);ownPanel.lookAt(_ow.x,_ow.y-.25,_ow.z);hands.forEach(h=>h.ownOn=null)}
@@ -4239,7 +4283,7 @@ renderer.setAnimationLoop(()=>{
           else{const tx=Math.abs(x)>.18?(x-Math.sign(x)*.18)/.82:0;turnV+=(tx*2.6-turnV)*Math.min(1,dt*14);
           if(Math.abs(turnV)>.01)snapTurn(-turnV*dt)}
           const tr=!!gp.buttons[0]?.pressed;if(tr&&!trigLatch)setFlash(!flashOn);trigLatch=tr;
-          const ob=!!gp.buttons[5]?.pressed;if(ob&&!ownLatch&&staffOK()&&playing)ownMenu(!ownOpen);ownLatch=ob;
+          const ob=!!gp.buttons[5]?.pressed;if(ob&&!ownLatch&&staffOK()&&playing)ownMenu(!ownOpen);ownLatch=ob;flyHold=!!gp.buttons[4]?.pressed;
         }
         if(src.handedness==='left'){if(gp.buttons[5]?.pressed&&level!==5&&!won){yHold+=dt;if(yHold>1.5){yHold=-99;if(level===4)leaveShop();else goHub()}else if(yHold>.3&&yHold<.35)hint('Keep holding Y to go back to the lab...',1200)}else yHold=0}
       }
@@ -4253,7 +4297,7 @@ renderer.setAnimationLoop(()=>{
     let tvx=0,tvz=0;
     if(len>0){
       if(len>1){f/=len;s/=len}
-      const fl=Math.hypot(fwd.x,fwd.z)||1,ux=fwd.x/fl,uz=fwd.z/fl,spd=sneak?.9:run?3.6:1.9;
+      const fl=Math.hypot(fwd.x,fwd.z)||1,ux=fwd.x/fl,uz=fwd.z/fl,spd=(sneak?.9:run?3.6:1.9)*(mods.speed?2.4:1)*(mods.fly&&!xr?1.6:1);
       tvx=(ux*f-uz*s)*spd;tvz=(uz*f+ux*s)*spd;
     }
     if(xr){walkV.set(tvx,0,tvz)}else{const k=1-Math.exp(-(len>0?(grounded?9:2.5):(grounded?11:1.2))*dt);walkV.x+=(tvx-walkV.x)*k;walkV.z+=(tvz-walkV.z)*k}
@@ -4268,7 +4312,8 @@ renderer.setAnimationLoop(()=>{
       // height: walkways, platforms, the stump roof, falling
       camera.getWorldPosition(head);
       const g=groundAt(head.x,head.z,feetY+.55);
-      if(vy<=0&&g>=feetY-.05&&g<=feetY+.55){feetY=g;vy=0;grounded=true}
+      if(mods.fly){vy=0;const up=(keys.Space||flyUpT>0?1:0)-(keys.KeyC?1:0);const mv=Math.hypot(walkV.x,walkV.z);feetY+=(up*4+(len>0?Math.sin(pitch)*mv*Math.sign(f||1):0))*dt;if(feetY<=g){feetY=g;grounded=true}else grounded=false}
+      else if(vy<=0&&g>=feetY-.05&&g<=feetY+.55){feetY=g;vy=0;grounded=true}
       else{vy-=MOON_G*1.15*dt;feetY+=vy*dt;grounded=false;if(feetY<=g){feetY=g;if(vy<-2.5){noise(.15,.08,300);mutHear(9)}vy=0;grounded=true}}
       if(Math.hypot(head.x,head.z)<R&&feetY+1.75>WALL_H&&feetY<WALL_H){feetY=WALL_H-1.75;if(vy>0)vy=0} // stump ceiling
       if(level===2&&feetY+1.75>LAB_H-.1){feetY=LAB_H-1.85;if(vy>0)vy=0} // lab ceiling
@@ -4352,8 +4397,8 @@ renderer.setAnimationLoop(()=>{
     if(level===2){pool[0].position.set(head.x+fwd.x*.4+fwd.z*.25,head.y-.75,head.z+fwd.z*.4-fwd.x*.25);pool[0].color.set(0xff3018);pool[0].intensity=1.7;pool[0].userData.l=null;blackT=0}
     if(scareT<=0)endScare();
   }
-  if(level===4)renderMirror();
-  mpTick(dt);ownTick(dt);
+  if(level===4)renderMirror();else if(level===5&&inStaffView())renderMirror(staffMir,staffMirMat,staffMirRT);
+  mpTick(dt);ownTick(dt);modTick(dt);
   renderer.render(scene,camera);
 });
 
