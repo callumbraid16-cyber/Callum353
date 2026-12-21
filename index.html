@@ -27,7 +27,9 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #mpTag{position:fixed;left:50%;top:12px;transform:translateX(-50%);font:16px "Special Elite",monospace;color:#6dff9a;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:6px;pointer-events:none;z-index:7}
 #mpPanel{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:20;padding:16px;box-sizing:border-box}
 @media (max-height:520px){.mpBox>p:first-of-type{display:none}.mpBox label{margin:4px 0}.mpBox h2{font-size:22px;margin:0 0 4px}.mpBox input{font-size:18px;padding:5px 8px}.mpBox button{min-height:38px}}
-#mpPanel.hide,#mpTag.hide,#ownMenu.hide,#clMenu.hide{display:none}
+#mpPanel.hide,#mpTag.hide,#ownMenu.hide,#clMenu.hide,#huntHud.hide{display:none}
+#huntHud{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:8;padding:8px 16px;border-radius:10px;background:rgba(10,20,30,.72);border:1px solid #6ab0e8;color:#cfe8ff;font:bold 15px Inter,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap}
+#huntHud.mon{background:rgba(40,6,6,.78);border-color:#ff4a3a;color:#ffd0c8}
 #clMenu{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:21;padding:16px;box-sizing:border-box}
 #clMenu .mpBox{border-color:#8a6a1a}#clMenu h2{color:#ffd23a}#clTabs{margin:6px 0 10px}#clTabs button.on,#clItems button.on{background:#2f7d47;border-color:#5fe08a;color:#eaffef}
 #clItems .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid #0006}
@@ -114,7 +116,7 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 <script>setTimeout(()=>{const b=document.getElementById("boot");if(b)b.classList.add("out")},15000)</script>
 <canvas id="grain" class="hide" width="160" height="90"></canvas>
 <div id="fade"></div>
-<div id="tbtns" class="hide"><button id="bu" class="hide">Use</button><button id="bl">Light</button><button id="bj">Jump</button><button id="bh">Lab</button></div>
+<div id="tbtns" class="hide"><button id="bu" class="hide">Use</button><button id="bl">Light</button><button id="bj">Jump</button><button id="bh">Lab</button><button id="br" class="hide">Roar</button></div><div id="huntHud" class="hide"></div>
 <div id="boot"><div class="bootIn">
 <div class="bootT">Hollow</div><div class="bootS">something is waiting in the snow</div>
 <div class="bar"><i></i></div><div class="bootL">Loading…</div>
@@ -360,6 +362,7 @@ function groundAt0(x,z,maxY){
   if(level===4)return shopFloor(x,z);
   if(level===5)return hubGround(x,z,maxY);
   if(level===6)return facGround(x,z,maxY);
+  if(level===7)return arGround(x,z,maxY);
   let h=0;const c=v=>{if(v<=maxY&&v>h)h=v};
   if(Math.hypot(x,z)<R+.42)c(WALL_H);
   for(const p of plats)if(Math.abs(x-p.x)<p.s/2&&Math.abs(z-p.z)<p.s/2)c(p.y);
@@ -2061,6 +2064,7 @@ function setWorld(lv){clearPlats();
   grainEl.classList.toggle('hide',!under||shop||hub);
   if(facGroup){facGroup.visible=fac;if(fac){facGroup.add(mutant);facGroup.add(miner);facGroup.add(mourner);mutant.visible=miner.visible=mourner.visible=stalker.visible=true}else if(mutant.parent===facGroup){labGroup.add(mutant);mineGroup.add(miner);mineGroup.add(mourner);mutant.visible=lab;miner.visible=mourner.visible=true}}
   if(ac){windGain?.gain.setTargetAtTime(under?0:.06,ac.currentTime,.5);labAudio(lab);mineAudio(mine||fac)}
+  try{huntWorld(lv)}catch(e){}
 }
 
 /* ---------- THE ROOT CELLAR: the cosmetics shop. Drop down the hole in the stump floor, follow the root tunnel down.
@@ -2853,6 +2857,7 @@ const $=id=>document.getElementById(id);
 const ui=$('ui'),winEl=$('win'),hintEl=$('hint'),countEl=$('count'),flashEl=$('flash'),vrBtn=$('vr'),vrNote=$('vrnote'),tb=$('tbtns');
 const coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 $('bu').addEventListener('pointerdown',e=>{e.preventDefault();shopUseKey=true;mineUseKey=true;hubUseKey=true});
+$('br').addEventListener('pointerdown',e=>{e.preventDefault();huntRoar()});
 $('bh').addEventListener('pointerdown',e=>{e.preventDefault();if(!playing||transit||scareT>0)return;if(level===4)leaveShop();else if(level!==5&&!won)goHub()});
 $('bl').addEventListener('pointerdown',e=>{e.preventDefault();if(playing)setFlash(!flashOn)});
 $('bj').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
@@ -2874,6 +2879,7 @@ function updateCount(){
   if(isMining&&(level===3||level===6)){hud();return}
   if(level===4){countEl.textContent=`The Root Cellar  ·  ${coins} coins`;wristDraw('Root Cellar');return}
   if(level===5){countEl.textContent=`The Lab  ·  ${coins} coins`;wristDraw('The Lab');return}
+  if(level===7){countEl.textContent=`Be the Monster  ·  ${AR?AR.name:''}`;return}
   const lab=level===2,mn=level===3,n=mn?cogs:lab?fuses:got(),tot=mn?4:lab?3:5;countEl.textContent=`${mn?'Cogs':lab?'Fuses':'Presents'} ${n} / ${tot}`;
   wristDraw(`${n} / ${tot}`);
 }
@@ -2965,7 +2971,7 @@ function survivalOver(why){if(survOver)return;survOver=true;const k=survMap,b=ge
     'Try again',startPlay,'Back to the lab',toMenu)}
 function nightmareOver(why){showEnd('Caught.',(why||'It got you.')+' In Nightmare you only get one life.','Back to the forest it is.','Try again',startPlay,'Back to the lab',toMenu)}
 // the timer / battery readout, top left on screen and on your wrist in VR
-function hud(){if(mode==='story')return;let txt;
+function hud(){if(mode==='story')return;if(level===7||mode==='hunt'){updateCount();return}let txt;
   if(mode==='survival'){const b=getBest(survMap);txt=`Survived ${fmtT(survT)}`+(b?`  ·  Best ${fmtT(b)}`:'')}
   else if(mode==='mining'){txt=`Bag: ${bag.n} ore (${bag.v} coins)  ·  Bank it at the ore cart`;wristDraw(`Bag ${bag.v}`);countEl.textContent=txt;return}
   else{const lab=level===2,mn=level===3;txt=`${mn?'Cogs':lab?'Fuses':'Presents'} ${mn?cogs:lab?fuses:got()} / ${mn?4:lab?3:5}  ·  Battery ${Math.ceil(battery*100)}%`}
@@ -3394,7 +3400,7 @@ function hubSurf(px,py,pz){pz-=HZ;
   for(const b of hubBoxes)_box(px,py,pz,(b[0]+b[1])/2,b[4]/2,(b[2]+b[3])/2,(b[1]-b[0])/2,b[4]/2,(b[3]-b[2])/2)}
 function hubGround(x,z,maxY){z-=HZ;let h=0;for(const b of hubBoxes)if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]&&b[4]<=maxY&&b[4]>h)h=b[4];return h}
 // getting there
-function enterHub(){const xr=renderer.xr.isPresenting;
+function enterHub(){huntLeave();const xr=renderer.xr.isPresenting;
   if(mode==='mining'&&bag.v>0){const v=bag.v;bag={n:0,v:0};earn(v,'ore banked',true)}
   setWorld(5);won=false;active=false;scareT=0;transit=false;mPending=null;flashOn=false;
   placeHead(HUBSPAWN.x,HUBSPAWN.z);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=0;pitch=0}
@@ -3409,6 +3415,8 @@ function startMode(m){if(hubCD>0||transit)return;hubCD=2;mode=m;try{localStorage
     if(m==='story')setTimeout(()=>hint('Look around. Read the boards.'),1200)},450)}
 const _hb=new THREE.Vector3();
 function pressHub(b){if(b.kind==='pc'){if(!renderer.xr.isPresenting)mpPanel(true);return}
+  if(b.kind==='hmap'){b.push=.2;tone(1200,1500,.06,'square',.04);huntMap=b.k;try{localStorage.setItem('hollowHuntMap',b.k)}catch(e){}hubButtons.forEach(o=>{if(o.kind==='hmap')o.mat.emissiveIntensity=o.k===huntMap?.7:0});hint(`Be the Monster map: ${AR_MAPS[b.k].name}. Press the big red button to start.`,2500);return}
+  if(b.kind==='hunt'){b.push=.2;tone(500,300,.25,'sawtooth',.05);huntEnterLobby();return}
   if(b.kind==='staff'){if(!staffOK())return;b.push=.2;tone(1200,1600,.08,'square',.04);
     if(b.act==='coins'){earn(1000,'staff bonus',true);hint('+1000 coins.',1800)}
     else if(b.act==='badge'){window.__badge=!window.__badge;try{localStorage.setItem('hollowBadge',window.__badge?'on':'off')}catch(e){}
@@ -3505,7 +3513,277 @@ function buildStaff(){const G2=new THREE.Group();hubGroup.add(G2);const W=SR.x1-
   const fr=M({color:0x2a2630,roughness:.5,metalness:.4});bx(fr,.14,SR.dh+.1,.18,SR.dx-SR.dw-.07,(SR.dh+.1)/2,HD-.05);bx(fr,.14,SR.dh+.1,.18,SR.dx+SR.dw+.07,(SR.dh+.1)/2,HD-.05);bx(fr,SR.dw*2+.28,.14,.18,SR.dx,SR.dh+.05,HD-.05);
   staffDoor=bx(M({color:0x3a3442,roughness:.6,metalness:.3}),SR.dw*2,SR.dh,.06,SR.dx,SR.dh/2,HD-.02);
   pl(new THREE.MeshBasicMaterial({map:textTex(['★ STAFF ONLY ★'],{bg:'#1a1420',color:'#ffd23a',font:'bold 80px Inter, sans-serif',w:900,h:160}),toneMapped:false}),1.5,.27,SR.dx,SR.dh+.35,HD-.03,0,Math.PI)}
-buildHub();buildStaff();hubButtons.forEach(b=>b.pos.z+=HZ);
+
+/* ===================== BE THE MONSTER: multiplayer tag on three maps (level 7) =====================
+   One player starts as the monster and hunts the rest. Anyone caught becomes a monster too.
+   Catch everyone before the timer runs out and the monsters win; otherwise the people win.
+   The room's host runs the rules; everyone else follows its messages. */
+const AR_MAPS={
+ warehouse:{name:'Warehouse',cs:3,h:7,grid:[
+   "######################","#M.....#......SS.SS..#","#......#......SS.SS..#","#..CC..D......SS.SS..#","#......#.............#","####.###..CC.........#",
+   "#.........CC..SS.SS..#","#.SS.SS.......SS.SS..#","#.SS.SS.......SS.SS.C#","#.SS.SS..CC.........C#","#.SS.SS..CC...CC.....#","#.............CC..####",
+   "#..C....SSSS......#..#","#..C....SSSS......D.P#","#.................#..#","######################"]},
+ caves:{name:'Caves',cs:3,h:4.4,grid:[
+   "######################","###M...####....RR....#","##.....###..........##","#...R...#....##.....##","#.......#...####...###","##.....##...###....###",
+   "###...........#.....##","####..RR...........###","###....R....####....##","##.........######...##","#...###.....####..R..#","#..#####...........###",
+   "#...###...R....##...##","##.........RR..###..P#","###.....##.......#...#","######################"]},
+ school:{name:'School',cs:3,h:3.4,grid:[
+   "######################","#M...L......L.......D#","#.....LLLL.LLLL......#","#.....#DD.D#DD.D#....#","#.....#DD.D#DD.D#....#","#.....#....#....#....#",
+   "#.....##.###.####....#","#....................#","#.....##.###.####....#","#.....#....#....#.LLL#","#.....#DD.D#DD.D#....#","#.....#DD.D#DD.D#....#",
+   "#.....LLLL.LLLL.L....#","#....................#","#.......LLLL.......P.#","######################"]}};
+AR_MAPS.lobby={name:'Lobby',cs:3,h:4.6,grid:["###########","##1##2##3##","#.........#","#.........#","#....P....#","#.........#","#.........#","#####E#####"]};
+const LOBBY_DOORS={'1':'warehouse','2':'caves','3':'school'};
+const AOX=3000,AOZ=0,AR_SOLID='#SCLR';
+let AR=null,arKey='';const arSolids=[];
+const arGroup=new THREE.Group();arGroup.visible=false;scene.add(arGroup);
+const arFog=new THREE.Fog(0x202428,14,60),arBg=new THREE.Color(0x202428);
+function acx(x){return Math.floor((x-AOX)/AR.cs)}function acz(z){return Math.floor((z-AOZ)/AR.cs)}
+function aopen(x,z){if(!AR||x<0||z<0||x>=AR.w||z>=AR.hh)return false;return!AR_SOLID.includes(AR.grid[z][x])}
+function acc(x,z){return{x:AOX+(x+.5)*AR.cs,z:AOZ+(z+.5)*AR.cs}}
+function arGround(x,z,maxY){let h=0;for(const o of arSolids)if(o.top<=maxY&&Math.hypot(x-o.x,z-o.z)<o.r&&o.top>h)h=o.top;return h}
+function arCollide(p,q){if(!AR)return;const r=.3,X=acx(q.x),Z=acz(q.z),cs=AR.cs;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(aopen(x,z))continue;
+    const x0=AOX+x*cs,z0=AOZ+z*cs,nx=Math.max(x0,Math.min(q.x,x0+cs)),nz=Math.max(z0,Math.min(q.z,z0+cs)),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
+    if(d<r){if(d<1e-6){q.x=p.x;q.z=p.z}else{q.x=nx+dx/d*r;q.z=nz+dz/d*r}}}
+  for(const o of arSolids){if(feetY>=o.top-.05)continue;const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>1e-6){q.x=o.x+dx/d*m;q.z=o.z+dz/d*m}}}
+function arSurf(px,py,pz){_c(py,0,1,0);if(!AR)return;_c(AR.h-py,0,-1,0);const X=acx(px),Z=acz(pz),cs=AR.cs;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(aopen(x,z))continue;const c=acc(x,z);_box(px,py,pz,c.x,AR.h/2,c.z,cs/2,AR.h/2,cs/2)}
+  for(const o of arSolids)if(Math.abs(px-o.x)<2&&Math.abs(pz-o.z)<2)_cyl(px,py,pz,o.x,o.z,o.r,0,o.top)}
+// ---- building a map
+function arTex(w,h,fn){const t=tex(w,h,fn);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function arBuild(key){if(arKey===key)return;arKey=key;AR=Object.assign({},AR_MAPS[key]);AR.w=AR.grid[0].length;AR.hh=AR.grid.length;
+  while(arGroup.children.length){const o=arGroup.children.pop();o.traverse?.(n=>{if(n.isInstancedMesh)n.dispose?.()})}arSolids.length=0;
+  const cs=AR.cs,H=AR.h,W=AR.w*cs,D=AR.hh*cs,cx=AOX+W/2,cz=AOZ+D/2,g=arGroup,rnd=(a,b)=>a+Math.random()*(b-a);
+  const cells=ch=>{const o=[];for(let z=0;z<AR.hh;z++)for(let x=0;x<AR.w;x++)if(AR.grid[z][x]===ch)o.push(acc(x,z));return o};
+  const inst=(geo,mat,list,set)=>{if(!list.length)return;const m=new THREE.InstancedMesh(geo,mat,list.length),d=new THREE.Object3D();list.forEach((c,i)=>{d.position.set(0,0,0);d.rotation.set(0,0,0);d.scale.set(1,1,1);set(d,c,i);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.instanceMatrix.needsUpdate=true;g.add(m);return m};
+  const plane=(mat,w,h,x,y,z,rx,ry)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);p.position.set(x,y,z);p.rotation.set(rx,ry||0,0);g.add(p);return p};
+  const light=(x,y,z,col,int,dist)=>{const l=new THREE.PointLight(col,int,dist,1.4);l.position.set(x,y,z);g.add(l)};
+  const glow=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+  if(key==='warehouse'){
+    const fl=arTex(256,256,(c,w,h)=>{c.fillStyle='#8a8884';c.fillRect(0,0,w,h);for(let i=0;i<4000;i++){const v=110+Math.random()*50|0;c.fillStyle=`rgba(${v},${v},${v-4},.4)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}c.fillStyle='#d8b020';c.fillRect(0,120,w,8)});fl.repeat.set(W/6,D/6);
+    plane(M({map:fl,roughness:.85}),W,D,cx,0,cz,-Math.PI/2);plane(M({color:0x2a2e34,roughness:1}),W,D,cx,H,cz,Math.PI/2);
+    const wt=arTex(128,256,(c,w,h)=>{c.fillStyle='#5a6672';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x,0,6,h)}});wt.repeat.set(1,1);
+    inst(G.box,M({map:wt,roughness:.6,metalness:.3}),cells('#'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs,H,cs)});
+    // racks: orange uprights, shelves full of boxes
+    const racks=cells('S'),up=[],sh=[],bxs=[];racks.forEach(c=>{for(const sx of[-1,1])for(const sz of[-1,1])up.push({x:c.x+sx*1.35,z:c.z+sz*1.35});for(let y=.1;y<H-.5;y+=1.6){sh.push({x:c.x,y,z:c.z});for(let k=0;k<3;k++)bxs.push({x:c.x+rnd(-1,1),y:y+.35,z:c.z+rnd(-1,1),s:rnd(.45,.8)})}});
+    inst(G.box,M({color:0xe06a1a,roughness:.5,metalness:.4}),up,(d,c)=>{d.position.set(c.x,H/2-.25,c.z);d.scale.set(.12,H-.5,.12)});
+    inst(G.box,M({color:0x3a4048,roughness:.6,metalness:.5}),sh,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(cs*.96,.08,cs*.96)});
+    inst(G.box,M({color:0xb08850,roughness:.9}),bxs,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(c.s,c.s*.8,c.s);d.rotation.y=c.s*7});
+    // crate stacks
+    const cr=[];cells('C').forEach(c=>{for(let y=0;y<3;y++)cr.push({x:c.x+rnd(-.15,.15),y:.6+y*1.2,z:c.z+rnd(-.15,.15),r:rnd(-.2,.2)})});
+    const ct=arTex(128,128,(c,w,h)=>{c.fillStyle='#8a6030';c.fillRect(0,0,w,h);c.strokeStyle='#5a3a18';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);c.beginPath();c.moveTo(0,0);c.lineTo(w,h);c.stroke()});
+    inst(G.box,M({map:ct,roughness:.9}),cr,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(2.6,1.2,2.6);d.rotation.y=c.r});
+    // forklift-ish pallets and barrels on the floor
+    for(let i=0;i<14;i++){const z=rnd(1,AR.hh-1)|0,x=rnd(1,AR.w-1)|0;if(!aopen(x,z))continue;const c=acc(x,z),px=c.x+rnd(-.8,.8),pz=c.z+rnd(-.8,.8);
+      const b=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.9,12),M({color:[0x2a5aa0,0xb02a20,0x3a7a3a][i%3],roughness:.6,metalness:.3}));b.position.set(px,.45,pz);g.add(b);arSolids.push({x:px,z:pz,r:.34,top:.9})}
+    // hanging lamps
+    for(let z=1;z<AR.hh;z+=4)for(let x=2;x<AR.w;x+=5){const c=acc(x,z);const l=new THREE.Mesh(new THREE.CylinderGeometry(.08,.45,.3,12,1,true),M({color:0x2a2a2a,side:THREE.DoubleSide}));l.position.set(c.x,H-1.2,c.z);g.add(l);const b=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),glow(0xfff2c8));b.position.set(c.x,H-1.32,c.z);g.add(b)}
+    light(cx-W/4,H-1.4,cz-D/4,0xfff0d0,1.2,34);light(cx+W/4,H-1.4,cz+D/4,0xfff0d0,1.2,34);light(cx+W/4,H-1.4,cz-D/4,0xfff0d0,1,30);
+    AR.fog=[0x30343a,16,70];AR.hemi=[0x9aa6b8,0x2a2622,.75];AR.exp=1.15}
+  else if(key==='caves'){
+    const rt=arTex(256,256,(c,w,h)=>{c.fillStyle='#4a3a2e';c.fillRect(0,0,w,h);for(let i=0;i<2500;i++){const v=50+Math.random()*50|0;c.fillStyle=`rgba(${v+20},${v+8},${v},.5)`;c.beginPath();c.arc(Math.random()*w,Math.random()*h,Math.random()*5,0,7);c.fill()}});rt.repeat.set(W/5,D/5);
+    plane(M({map:rt,roughness:1}),W,D,cx,0,cz,-Math.PI/2);plane(M({map:rt,color:0x6a5a4a,roughness:1}),W,D,cx,H,cz,Math.PI/2);
+    const rock=M({map:rt,color:0x8a7a6a,roughness:1,flatShading:true}),rg=new THREE.DodecahedronGeometry(1,0);
+    const walls=cells('#'),lumps=[];walls.forEach(c=>{lumps.push({x:c.x,y:H/2,z:c.z,s:[cs*.62,H*.62,cs*.62],r:rnd(0,6)});for(let k=0;k<2;k++)lumps.push({x:c.x+rnd(-1.4,1.4),y:rnd(.4,H-.4),z:c.z+rnd(-1.4,1.4),s:[rnd(.8,1.4),rnd(.8,1.6),rnd(.8,1.4)],r:rnd(0,6)})});
+    inst(rg,rock,lumps,(d,c)=>{d.position.set(c.x,c.y,c.z);d.scale.set(...c.s);d.rotation.set(c.r,c.r*1.7,c.r*.3)});
+    inst(G.box,M({color:0x3a2e24,roughness:1}),walls,(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs*.9,H,cs*.9)});
+    inst(new THREE.CylinderGeometry(.9,1.3,1,9),rock,cells('R'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(1.2,H,1.2)});
+    // stalactites, glowing crystals and mushrooms
+    const st=[];for(let i=0;i<70;i++){const x=rnd(1,AR.w-1)|0,z=rnd(1,AR.hh-1)|0;if(aopen(x,z)){const c=acc(x,z);st.push({x:c.x+rnd(-1.3,1.3),z:c.z+rnd(-1.3,1.3),l:rnd(.3,1.1)})}}
+    inst(new THREE.ConeGeometry(.14,1,6),rock,st,(d,c)=>{d.position.set(c.x,H-c.l/2,c.z);d.scale.set(1,c.l,1);d.rotation.x=Math.PI});
+    const cols=[0x40e8ff,0xb060ff,0x60ff90];cols.forEach((col,ci)=>{const cl=[];for(let i=0;i<22;i++){const x=rnd(1,AR.w-1)|0,z=rnd(1,AR.hh-1)|0;if(!aopen(x,z))continue;const c=acc(x,z);cl.push({x:c.x+rnd(-1.3,1.3),z:c.z+rnd(-1.3,1.3),s:rnd(.15,.4),r:rnd(-.5,.5)})}
+      inst(new THREE.OctahedronGeometry(1,0),glow(col),cl,(d,c)=>{d.position.set(c.x,c.s,c.z);d.scale.set(c.s*.5,c.s*1.6,c.s*.5);d.rotation.set(c.r,c.r*3,c.r)})});
+    light(cx-W/4,2.5,cz,0x40c8ff,1.1,26);light(cx+W/4,2.5,cz-D/5,0xa050ff,1.1,26);light(cx+W/5,2.5,cz+D/3,0x50ff90,1,24);
+    AR.fog=[0x0c0a12,8,38];AR.hemi=[0x5a6080,0x140e0a,.55];AR.exp=1.3}
+  else if(key==='lobby'){
+    const fl=arTex(256,256,(c,w,h)=>{c.fillStyle='#24262c';c.fillRect(0,0,w,h);for(let i=0;i<3000;i++){const v=40+Math.random()*30|0;c.fillStyle=`rgba(${v},${v},${v+6},.5)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}c.strokeStyle='rgba(255,60,60,.25)';c.lineWidth=3;c.strokeRect(2,2,w-4,h-4)});fl.repeat.set(W/3,D/3);
+    plane(M({map:fl,roughness:.7,metalness:.2}),W,D,cx,0,cz,-Math.PI/2);plane(M({color:0x15161a,roughness:1}),W,D,cx,H,cz,Math.PI/2);
+    const wt=arTex(128,256,(c,w,h)=>{c.fillStyle='#2c2f36';c.fillRect(0,0,w,h);c.fillStyle='#3a3e46';for(let y=0;y<h;y+=32)c.fillRect(0,y,w,2);c.fillStyle='#ff2a3a';c.fillRect(0,h-14,w,4)});
+    inst(G.box,M({map:wt,roughness:.8}),cells('#'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs,H,cs)});
+    // the three doors: a glowing portal at the back of each alcove, with the map's name above it
+    const cols={warehouse:0xff8a2a,caves:0xb060ff,school:0x3aa0ff};
+    for(const[ch,mk]of Object.entries(LOBBY_DOORS)){const c=cells(ch)[0],col=cols[mk],bz=c.z-cs/2+.04;
+      const por=plane(new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75,toneMapped:false}),2.3,3.1,c.x,1.55,bz,0);por.userData.portal=true;
+      plane(M({color:0x101014}),2.7,3.4,c.x,1.7,bz-.01,0);
+      const fr=M({color:col,emissive:col,emissiveIntensity:.8,roughness:.4});for(const s of[-1,1]){const p=new THREE.Mesh(G.box,fr);p.scale.set(.12,3.3,.12);p.position.set(c.x+s*1.22,1.65,bz+.06);g.add(p)}const tp=new THREE.Mesh(G.box,fr);tp.scale.set(2.56,.12,.12);tp.position.set(c.x,3.3,bz+.06);g.add(tp);
+      plane(new THREE.MeshBasicMaterial({map:textTex([AR_MAPS[mk].name.toUpperCase()],{bg:'#0c0c10',color:'#'+col.toString(16).padStart(6,'0'),font:'bold 90px "Special Elite", monospace',w:520,h:140}),toneMapped:false}),2.2,.6,c.x,3.85,bz+.02,0);
+      const fp=plane(new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35}),2.4,2.6,c.x,.012,c.z+.2,-Math.PI/2);
+      light(c.x,2.2,c.z+.8,col,1.1,9)}
+    // the way back to the lab
+    const e=cells('E')[0],ez=e.z+cs/2-.04;plane(new THREE.MeshBasicMaterial({color:0xf4f6ff,toneMapped:false}),2.3,3.1,e.x,1.55,ez,0).rotation.y=Math.PI;
+    const es=plane(new THREE.MeshBasicMaterial({map:textTex(['EXIT TO LAB'],{bg:'#0c0c10',color:'#7aff9a',font:'bold 64px "Special Elite", monospace',w:620,h:120}),toneMapped:false}),2.4,.46,e.x,3.6,e.z-cs/2+.03,0);
+    es.position.z=AOZ+7*cs-.02;es.rotation.y=Math.PI;light(e.x,2.4,e.z-1,0xd8ffe0,.7,8);
+    // the big sign on the east wall
+    const sg=plane(new THREE.MeshBasicMaterial({map:textTex(['BE THE MONSTER','','Walk into a door to start','a round on that map.','Everyone in the lobby plays.','Needs 2 or more players.'],{bg:'#180608',color:'#ff6a5a',font:'bold 54px "Special Elite", monospace',w:900,h:560}),toneMapped:false}),3.4,2.1,AOX+W-cs-.02,2.3,cz,0);sg.rotation.y=-Math.PI/2;
+    light(cx,H-.4,cz,0xffe8e0,.9,22);light(cx,H-.4,cz-D/3,0xff6a5a,.6,16);
+    AR.fog=[0x0e0e12,14,40];AR.hemi=[0x8a8aa0,0x201818,.7];AR.exp=1.15}
+  else{ // school
+    const tl=arTex(256,256,(c,w,h)=>{for(let y=0;y<4;y++)for(let x=0;x<4;x++){c.fillStyle=(x+y)%2?'#d8d4c8':'#7a8a9a';c.fillRect(x*64,y*64,64,64)}});tl.repeat.set(W/3,D/3);
+    plane(M({map:tl,roughness:.5}),W,D,cx,0,cz,-Math.PI/2);
+    const ct=arTex(128,128,(c,w,h)=>{c.fillStyle='#eae6dc';c.fillRect(0,0,w,h);c.strokeStyle='#c8c4b8';c.lineWidth=2;c.strokeRect(0,0,w,h)});ct.repeat.set(W/1.5,D/1.5);
+    plane(M({map:ct,roughness:.9}),W,D,cx,H,cz,Math.PI/2);
+    const wt=arTex(128,256,(c,w,h)=>{c.fillStyle='#e8dcc0';c.fillRect(0,0,w,h);c.fillStyle='#3a6a9a';c.fillRect(0,h*.62,w,6);c.fillStyle='#b8ac90';c.fillRect(0,h-22,w,22)});
+    inst(G.box,M({map:wt,roughness:.8}),cells('#'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs,H,cs)});
+    const lk=arTex(256,256,(c,w,h)=>{c.fillStyle='#2a5a9a';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){c.fillStyle='#1a3a6a';c.fillRect(x,0,3,h);c.fillStyle='#8ab0d8';for(let y=24;y<70;y+=10)c.fillRect(x+18,y,28,3);c.fillStyle='#d8d8d8';c.fillRect(x+48,h*.5,6,18)}});lk.repeat.set(2,1);
+    inst(G.box,M({map:lk,roughness:.5,metalness:.4}),cells('L'),(d,c)=>{d.position.set(c.x,H/2,c.z);d.scale.set(cs,H,cs)});
+    // desks and chairs in the classrooms
+    const desks=cells('D'),tops=[],legs=[],chairs=[];desks.forEach(c=>{for(const[ox,oz]of[[-.7,-.6],[.7,-.6],[-.7,.7],[.7,.7]]){const x=c.x+ox,z=c.z+oz;tops.push({x,z});chairs.push({x,z:z+.45});arSolids.push({x,z,r:.42,top:.76})}});
+    inst(G.box,M({color:0xc8a070,roughness:.7}),tops,(d,c)=>{d.position.set(c.x,.74,c.z);d.scale.set(.9,.05,.6)});
+    tops.forEach(c=>{for(const[a,b]of[[-.4,-.25],[.4,-.25],[-.4,.25],[.4,.25]])legs.push({x:c.x+a,z:c.z+b})});
+    inst(G.box,M({color:0x4a4a4a,metalness:.6,roughness:.4}),legs,(d,c)=>{d.position.set(c.x,.37,c.z);d.scale.set(.04,.72,.04)});
+    inst(G.box,M({color:0x2a6ad0,roughness:.6}),chairs,(d,c)=>{d.position.set(c.x,.45,c.z);d.scale.set(.42,.05,.4)});
+    // whiteboards and posters on some walls, ceiling lights
+    for(let z=0;z<AR.hh;z++)for(let x=0;x<AR.w;x++){if(AR.grid[z][x]!=='#'||!aopen(x,z+1)||Math.random()>.35)continue;const c=acc(x,z);
+      plane(M({color:0xf4f4f0,roughness:.3}),2.2,1.1,c.x,1.6,c.z+cs/2+.02,0);plane(M({color:0x9a9a9a}),2.3,.06,c.x,1.02,c.z+cs/2+.03,0)}
+    const pan=[];for(let z=1;z<AR.hh;z+=2)for(let x=1;x<AR.w;x+=2)if(aopen(x,z))pan.push(acc(x,z));
+    inst(G.box,glow(0xf6f8ff),pan,(d,c)=>{d.position.set(c.x,H-.02,c.z);d.scale.set(1.2,.02,.5)});
+    light(cx-W/4,H-.3,cz,0xf4f6ff,1,30);light(cx+W/4,H-.3,cz,0xf4f6ff,1,30);light(cx,H-.3,cz+D/3,0xf4f6ff,.8,24);
+    AR.fog=[0xd8dce0,18,70];AR.hemi=[0xffffff,0x8a8478,.95];AR.exp=1.05}
+  // spawns: the monster's cell, and the cells nearest the people's corner
+  for(let z=0;z<AR.hh;z++)for(let x=0;x<AR.w;x++){if(AR.grid[z][x]==='M'||(key==='lobby'&&AR.grid[z][x]==='P'))AR.mSpawn=acc(x,z);if(AR.grid[z][x]==='P')AR.pCell=[x,z]}
+  const seen=new Set([AR.pCell.join()]),q=[AR.pCell],ps=[];while(q.length&&ps.length<12){const[x,z]=q.shift();ps.push(acc(x,z));for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz,k=X+','+Z;if(!seen.has(k)&&aopen(X,Z)){seen.add(k);q.push([X,Z])}}}
+  AR.pSpawns=ps;arFog.color.setHex(AR.fog[0]);arFog.near=AR.fog[1];arFog.far=AR.fog[2];arBg.setHex(AR.fog[0])}
+// switching to and from the map (called from setWorld)
+function huntWorld(lv){arGroup.visible=lv===7;if(lv!==7)return;scene.fog=arFog;scene.background=arBg;if(AR){hemi.color.setHex(AR.hemi[0]);hemi.groundColor.setHex(AR.hemi[1]);hemi.intensity=AR.hemi[2];renderer.toneMappingExposure=AR.exp}grainEl.classList.add('hide')}
+
+// ---- the monster everyone else sees when you're it: our own design, a hulking shadow with glowing eyes, horns and long claws
+function makeHunter(){const root=new THREE.Group(),skin=M({color:0x1a0c0c,roughness:.9}),bone=M({color:0xe8e0cc,roughness:.5}),eye=new THREE.MeshBasicMaterial({color:0xff2a1a,toneMapped:false});
+  const torso=new THREE.Group();root.add(torso);
+  const add=(geo,mat,x,y,z,sx,sy,sz,par=torso)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);par.add(m);return m};
+  const S=new THREE.SphereGeometry(1,14,10),Cn=new THREE.ConeGeometry(1,1,8);
+  add(S,skin,0,-.75,-.05,.55,.7,.42);add(S,skin,0,-.25,.02,.62,.38,.46); // body, shoulders
+  for(const s of[-1,1]){const sp=add(Cn,bone,s*.42,-.05,-.1,.07,.28,.07);sp.rotation.z=-s*.6;const sp2=add(Cn,bone,s*.25,.02,-.25,.05,.22,.05);sp2.rotation.x=-.6}
+  add(S,skin,0,.12,.08,.3,.32,.32); // head
+  for(const s of[-1,1]){add(S,eye,s*.12,.17,.36,.06,.04,.03);const h=add(Cn,bone,s*.2,.42,.02,.06,.3,.06);h.rotation.z=-s*.5}
+  add(S,M({color:0x3a0606,roughness:1}),0,0,.33,.18,.08,.06); // mouth
+  for(let i=0;i<6;i++){const t=add(Cn,bone,-.12+i*.048,.04,.37,.018,.07,.018);t.rotation.x=Math.PI}
+  const hands=[-1,1].map(s=>{const h=new THREE.Group();root.add(h);add(S,skin,0,0,0,.13,.11,.15,h);for(let i=0;i<3;i++){const c=add(Cn,bone,(i-1)*.06,-.02,.18,.025,.26,.025,h);c.rotation.x=Math.PI/2+.3}return h});
+  const arms=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,1,8),skin);root.add(a);return a});
+  return{root,torso,hands,arms}}
+const _hA=new THREE.Vector3(),_hB=new THREE.Vector3(),_hUp=new THREE.Vector3(0,1,0);
+function poseHunter(H,headP,yaw,hl,hr){H.torso.position.copy(headP);H.torso.position.y+=.18;H.torso.rotation.y=yaw;
+  [hl,hr].forEach((hp,i)=>{const h=H.hands[i];h.position.copy(hp);h.rotation.y=yaw;
+    _hA.set((i?1:-1)*.5,-.2,0).applyAxisAngle(_hUp,yaw).add(H.torso.position);_hB.copy(hp).sub(_hA);const L=_hB.length();const a=H.arms[i];a.position.copy(_hA).addScaledVector(_hB,.5);a.scale.set(1,Math.max(.05,L),1);a.quaternion.setFromUnitVectors(_hUp,_hB.normalize())})}
+
+// ---- the round
+const HR={on:false,roles:{},endAt:0};
+const HUNT={on:false,ended:false,map:'warehouse',roles:{},endAt:0,hideEnd:0,roarCD:0,tagCD:0,frozen:0,shakeT:0,revealT:0,hudT:0,resultT:0};
+let huntMap=(()=>{try{return localStorage.getItem('hollowHuntMap')||'warehouse'}catch(e){return'warehouse'}})(),roarLatch=false;
+function huntMe(){return MP.host?'host':(MP.peer&&MP.peer.id)||'me'}
+function huntInRoom(){return!!(MP.host||(MP.hostConn&&MP.hostConn.open))}
+function huntIsMon(){return HUNT.on&&level===7&&HUNT.roles[huntMe()]==='m'}
+function huntSend(d){if(MP.host)huntHost('host',d);else try{MP.hostConn.send(d)}catch(e){}}
+function huntLobbyCount(){let n=0;MP.players.forEach(p=>{if(p.lv===7)n++});return n}
+function huntRequest(){if(!huntInRoom()){hint('Be the Monster needs friends. Join a multiplayer room first: the green computer in the lab, or the Multiplayer button on the start screen.',5000);return}
+  if(huntLobbyCount()<1){hint('You need at least one more player here in the lobby to start. Get a friend to come in.',4000);return}
+  hint(`Starting Be the Monster in the ${AR_MAPS[huntMap].name}...`,2000);huntSend({t:'hreq',map:huntMap})}
+// host side
+function huntHost(id,d){if(!MP.host)return;
+  const tell=(t)=>{if(id==='host')hint(t,3500);else{const c=MP.conns.get(id);try{(c.conn||c).send({t:'hmsg',m:t})}catch(e){}}};
+  if(d.t==='hreq'){if(HR.on){tell('A round is already running. Wait for it to finish.');return}
+    const ids=[];if(level===7&&!HUNT.on)ids.push('host');MP.conns.forEach((c,k)=>{const p=MP.players.get(k);if(p&&p.lv===7)ids.push(k)});if(!ids.includes(id)&&id!=='host')ids.push(id);
+    if(ids.length<2){tell('You need at least 2 players in the lobby to start.');return}
+    const mon=ids[(Math.random()*ids.length)|0],roles={};ids.forEach(i=>roles[i]=i===mon?'m':'p');
+    const map=AR_MAPS[d.map]&&d.map!=='lobby'?d.map:'warehouse',msg={t:'hunt',map,roles,dur:180,hide:10};Object.assign(HR,{on:true,roles:{...roles},endAt:performance.now()/1000+180+10});mpRelay(msg);huntBegin(msg)}
+  else if(d.t==='htag'){if(!HR.on||HR.roles[id]!=='p')return;HR.roles[id]='m';const m={t:'hroles',roles:{...HR.roles},caught:id};mpRelay(m);huntOnRoles(m)}
+  else if(d.t==='hout'){if(!HR.on||!(id in HR.roles))return;delete HR.roles[id];const m={t:'hroles',roles:{...HR.roles}};mpRelay(m);huntOnRoles(m)}
+  else if(d.t==='hroar'){const m={t:'hroar',id};mpRelay(m);huntOnRoar(id)}}
+function huntHostTick(){if(!MP.host||!HR.on)return;
+  let ch=false;for(const id of Object.keys(HR.roles))if(id!=='host'&&!MP.conns.has(id)){delete HR.roles[id];ch=true}
+  if(ch){const m={t:'hroles',roles:{...HR.roles}};mpRelay(m);huntOnRoles(m)}
+  const v=Object.values(HR.roles),people=v.filter(r=>r==='p').length,mons=v.filter(r=>r==='m').length;
+  let win=null;if(people===0)win='monsters';else if(mons===0||performance.now()/1000>HR.endAt)win='people';
+  if(win){HR.on=false;const m={t:'hend',win};mpRelay(m);huntOnEnd(m)}}
+// everyone
+function huntClient(d){if(d.t==='hmsg')hint(d.m,3500);else if(d.t==='hunt')huntBegin(d);else if(d.t==='hroles')huntOnRoles(d);else if(d.t==='hend')huntOnEnd(d);else if(d.t==='hroar')huntOnRoar(d.id)}
+function huntBegin(d){if(!(huntMe() in d.roles))return;const now=performance.now()/1000;Object.assign(HUNT,{on:true,ended:false,map:d.map,roles:d.roles,endAt:now+d.dur,hideEnd:now+d.hide,roarCD:0,tagCD:0,frozen:0,shakeT:0,revealT:0,resultT:0});
+  ownMenu?.(false);closetMenu?.(false);transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  setTimeout(()=>{transit=false;arBuild(d.map);mode='hunt';won=false;playing=true;setWorld(7);winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
+    const me=huntMe(),xr=renderer.xr.isPresenting;let sp=AR.mSpawn;if(d.roles[me]!=='m'){const ppl=Object.keys(d.roles).filter(i=>d.roles[i]==='p').sort();sp=AR.pSpawns[Math.max(0,ppl.indexOf(me))%AR.pSpawns.length]}
+    HUNT.spawn=sp;placeHead(sp.x,sp.z);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=d.roles[me]==='m'?Math.PI/2:-Math.PI/2;pitch=0}updateCount();
+    fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=0;
+    hint(d.roles[me]==='m'?`YOU ARE THE MONSTER. The others get a 10 second head start, then hunt them down. ${xr?'Press X':coarse?'Tap Roar':'Press R'} to roar.`:'RUN AND HIDE! One of you is the monster. Get caught and you become one. Survive 3 minutes to win.',7000);
+    huntHudDraw(true)},420)}
+function huntOnRoles(d){if(!HUNT.on)return;HUNT.roles=d.roles;const me=huntMe();
+  if(d.caught){if(d.caught===me){HUNT.frozen=3;hint(`You were caught! Now YOU are a monster. Hunt the rest. ${renderer.xr.isPresenting?'Press X':coarse?'Tap Roar':'Press R'} to roar.`,4500);nsfx.roar?.(0,.8);hands.forEach(h=>buzz(h,1,300))}
+    else{const p=MP.players.get(d.caught);hint(`${p?p.name:'Someone'} was caught and became a monster!`,2500)}}
+  huntHudDraw(true)}
+function huntOnEnd(d){if(!HUNT.on||HUNT.ended)return;HUNT.ended=true;HUNT.resultT=6;const me=HUNT.roles[huntMe()];
+  const txt=d.win==='monsters'?'THE MONSTERS WIN! Everyone was caught.':'THE PEOPLE WIN! Somebody survived.';
+  const mine=(d.win==='monsters'&&me==='m')||(d.win==='people'&&me==='p');hint(txt+(me?(mine?' You win!':' You lose.'):''),6000);if(mine){earn?.(50,'Be the Monster win',true)}
+  huntHudDraw(true)}
+function huntOnRoar(id){const me=huntMe();if(level!==7)return;
+  if(id===me){HUNT.revealT=3;nsfx.roar?.(0,1);return}
+  const p=MP.players.get(id);if(!p)return;const d=p.body.head.position.distanceTo(head);if(d>22)return;
+  nsfx.roar?.(panTo?panTo(p.body.head.position.x,p.body.head.position.z):0,Math.max(.35,1-d/22));
+  if(HUNT.roles[me]==='p'){HUNT.shakeT=.9*(1-d/30);hands.forEach(h=>buzz(h,.9,250));vigK=Math.max(vigK,.8)}}
+function huntRoar(){if(!huntIsMon()||HUNT.roarCD>0||HUNT.ended)return;if(performance.now()/1000<HUNT.hideEnd){hint('Wait for the head start to end.',1500);return}HUNT.roarCD=12;huntSend({t:'hroar'});if(!MP.host){HUNT.revealT=3;nsfx.roar?.(0,1)}}
+function huntLeave(){if(!HUNT.on)return;if(!HUNT.ended)huntSend({t:'hout'});HUNT.on=false;HUNT.ended=true;$('huntHud')?.classList.add('hide');huntRevealHide()}
+let lobbyPad='',lobbyT=0;
+function huntEnterLobby(){HUNT.on=false;ownMenu?.(false);closetMenu?.(false);transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  setTimeout(()=>{transit=false;arBuild('lobby');mode='hunt';won=false;playing=true;setWorld(7);winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
+    const xr=renderer.xr.isPresenting,sp=AR.mSpawn;placeHead(sp.x,sp.z+1.5);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=0;pitch=0}lobbyPad='E';updateCount();
+    fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=0;
+    const n=huntLobbyCount();hint(!huntInRoom()?'The Be the Monster lobby. You need a multiplayer room with friends to play: join one with the green computer in the lab.':n<1?'The Be the Monster lobby. Wait for a friend to come in, then walk into a door to pick the map.':`The Be the Monster lobby. ${n+1} players here. Walk into a door to start a round on that map.`,6000);
+    huntHudDraw(true)},420)}
+function lobbyTick(){lobbyT-=1/60;camera.getWorldPosition(_hA);const x=acx(_hA.x),z=acz(_hA.z);const ch=AR&&z>=0&&z<AR.hh&&x>=0&&x<AR.w?AR.grid[z][x]:'';
+  const pad=(ch in LOBBY_DOORS||ch==='E')?ch:'';if(pad===lobbyPad)return;lobbyPad=pad;if(!pad)return;
+  if(pad==='E'){goHub();return}
+  if(lobbyT>0)return;lobbyT=2;const mk=LOBBY_DOORS[pad];huntMap=mk;try{localStorage.setItem('hollowHuntMap',mk)}catch(e){}tone(700,1100,.18,'square',.05);huntRequest()}
+// ---- the HUD: your role, the time left, how many people are still running
+function fmtS(s){s=Math.max(0,Math.ceil(s));return`${(s/60)|0}:${String(s%60).padStart(2,'0')}`}
+function huntHudDraw(force){const el=$('huntHud');if(!el)return;const on=HUNT.on&&level===7;el.classList.toggle('hide',!on);if(!on)return;
+  const now=performance.now()/1000,me=HUNT.roles[huntMe()],ppl=Object.values(HUNT.roles).filter(r=>r==='p').length;
+  const left=HUNT.ended?'':now<HUNT.hideEnd?`Head start ${fmtS(HUNT.hideEnd-now)}`:fmtS(HUNT.endAt-now);
+  const role=me==='m'?'MONSTER':me==='p'?'PERSON':'WATCHING';const roar=me==='m'&&!HUNT.ended?(HUNT.roarCD>0?` · roar ${Math.ceil(HUNT.roarCD)}s`:' · ROAR READY'):'';
+  const t=`${role} · ${left} · ${ppl} ${ppl===1?'person':'people'} left${roar}`;if(t!==el.textContent)el.textContent=t;el.classList.toggle('mon',me==='m');
+  if(renderer.xr.isPresenting){HUNT.hudT-=.1;if(force||HUNT.hudT<=0){HUNT.hudT=1;wristDraw(`${role} ${left}`,me==='m'?'#ff5a4a':'#8ad0ff')}}
+  $('br')?.classList.toggle('hide',!(coarse&&me==='m'&&!renderer.xr.isPresenting))}
+// ---- markers: when you roar, every person glows through the walls for a few seconds
+const huntMarkTex=textTex(['●'],{bg:'rgba(0,0,0,0)',color:'#ff3a2a',font:'bold 120px Inter, sans-serif',w:128,h:128});
+function huntMarker(p){if(!p.hMark){p.hMark=new THREE.Sprite(new THREE.SpriteMaterial({map:huntMarkTex,depthTest:false,transparent:true}));p.hMark.scale.set(.5,.5,1);p.hMark.renderOrder=999;scene.add(p.hMark)}return p.hMark}
+function huntRevealHide(){MP.players.forEach(p=>{if(p.hMark)p.hMark.visible=false})}
+// ---- every frame (from the level loop)
+function huntTick(dt){const now=performance.now()/1000,me=HUNT.roles[huntMe()];
+  if(HUNT.on&&!huntInRoom()&&!HUNT.ended){HUNT.ended=true;HUNT.resultT=4;hint('Lost the connection to the room. Going back to the lab.',4000)}
+  huntHostTick();HUNT.roarCD=Math.max(0,HUNT.roarCD-dt);HUNT.tagCD=Math.max(0,HUNT.tagCD-dt);HUNT.frozen=Math.max(0,HUNT.frozen-dt);HUNT.shakeT=Math.max(0,HUNT.shakeT-dt);HUNT.revealT=Math.max(0,HUNT.revealT-dt);
+  if(HUNT.ended&&HUNT.on){HUNT.resultT-=dt;if(HUNT.resultT<=0){HUNT.on=false;huntEnterLobby()}}
+  if(!HUNT.on){huntHudDraw();if(arKey==='lobby')lobbyTick();return}
+  // the monster waits at its spawn during the head start; anyone just caught is stunned for a moment
+  if(HUNT.spawn&&((me==='m'&&now<HUNT.hideEnd)||HUNT.frozen>0)){camera.getWorldPosition(_hA);if(HUNT.frozen<=0&&Math.hypot(_hA.x-HUNT.spawn.x,_hA.z-HUNT.spawn.z)>.6){placeHead(HUNT.spawn.x,HUNT.spawn.z);resetHands()}walkV.set(0,0,0);vel.set(0,0,0)}
+  if(me==='m'&&now>=HUNT.hideEnd&&now-dt<HUNT.hideEnd){hint('GO! Hunt them down.',2000);nsfx.roar?.(0,.7)}
+  if(me==='p'&&now>=HUNT.hideEnd&&now-dt<HUNT.hideEnd)hint('The monster is coming...',2500);
+  // a person checks whether a monster has reached them
+  if(me==='p'&&!HUNT.ended&&HUNT.tagCD<=0&&now>=HUNT.hideEnd){camera.getWorldPosition(_hA);_hB.copy(_hA);_hB.y-=.45;
+    for(const[id,p]of MP.players){if(HUNT.roles[id]!=='m'||!p.body.g.visible)continue;const b=p.body;
+      if(b.head.position.distanceTo(_hA)<1.05||b.hl.position.distanceTo(_hA)<.5||b.hr.position.distanceTo(_hA)<.5||b.hl.position.distanceTo(_hB)<.5||b.hr.position.distanceTo(_hB)<.5){HUNT.tagCD=1.5;huntSend({t:'htag'});if(MP.host)break;break}}}
+  huntHudDraw()}
+// after the multiplayer update: draw monsters as monsters, markers, screen shake
+function huntVis(dt){const on=HUNT.on&&level===7,now=performance.now()/1000;
+  MP.players.forEach(p=>{const isM=on&&HUNT.roles[p.id]==='m'&&p.body.g.visible;
+    if(isM&&!p.hunter){p.hunter=makeHunter();p.body.g.add(p.hunter.root)}
+    if(p.hunter||isM)for(const c of p.body.g.children){if(c===p.tag||c===p.badge)continue;c.visible=p.hunter&&c===p.hunter.root?isM:!isM}
+    if(isM){const b=p.body;poseHunter(p.hunter,b.head.position,b._e.setFromQuaternion(b.head.quaternion,'YXZ').y+Math.PI,b.hl.position,b.hr.position);p.tag.position.y=b.head.position.y+.72;p.badge.position.y=p.tag.position.y+.15}
+    const mk=p.hMark||(on&&HUNT.revealT>0&&HUNT.roles[p.id]==='p'?huntMarker(p):null);if(mk){mk.visible=on&&HUNT.revealT>0&&HUNT.roles[p.id]==='p'&&p.body.g.visible;if(mk.visible){mk.position.copy(p.body.head.position);mk.position.y+=.5}}});
+  if(on&&HUNT.shakeT>0&&!renderer.xr.isPresenting){const k=HUNT.shakeT*.09;camera.position.x+=(Math.random()-.5)*k;camera.position.y+=(Math.random()-.5)*k}
+  // monster speed: faster hand launches in VR (walking speed on screen is in the movement code)
+  if(typeof GL_BASE!=='undefined'){const mon=huntIsMon();GL.maxJump=mods.speed?13:mon?10:GL_BASE.maxJump;GL.mult=mods.speed?1.7:mon?1.55:GL_BASE.mult}}
+// ---- the stand in the lab: on the right-hand wall, a big red button and three map buttons
+function buildHuntStand(){const x=HX+HW-.65,z=-6,col=0xff2a3a,white=M({color:0xf2f0ea,roughness:.6});
+  const b=(m,cx,cy,cz,sx,sy,sz)=>{const o=new THREE.Mesh(G.box,m);o.scale.set(sx,sy,sz);o.position.set(cx,cy,cz);hubGroup.add(o);return o};
+  b(white,x,.4,z,.8,.8,1.6);b(M({color:col,roughness:.5}),x,.805,z,.82,.012,1.62);hubBoxes.push([x-.4,x+.4,z-.8,z+.8,.8]);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.5),new THREE.MeshBasicMaterial({map:textTex(['BE THE MONSTER','multiplayer tag','','Press the red button to go to','the lobby, then pick a map:','Warehouse, Caves or School.'],{bg:'#180608',color:'#ff6a5a',font:'bold 56px "Special Elite", monospace',w:900,h:520}),toneMapped:false}));
+  scr.position.set(HX+HW-.04,2.55,z);scr.rotation.y=-Math.PI/2;hubGroup.add(scr);b(M({color:0x2a2d33}),HX+HW-.02,2.55,z,.02,1.64,2.74);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.7),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3}));fl.rotation.x=-Math.PI/2;fl.position.set(x-1.1,.006,z);hubGroup.add(fl);
+  const btn=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.1,24),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.6,roughness:.3}));btn.position.set(x+.05,.86,z-.25);hubGroup.add(btn);
+  hubButtons.push({kind:'hunt',mesh:btn,base:.86,pos:new THREE.Vector3(x+.05,.91,z-.25),r:.24,label:'go to the Be the Monster lobby',push:0});
+  if(0)['warehouse','caves','school'].forEach((k,i)=>{const mm=new THREE.MeshStandardMaterial({color:0xddd8cc,emissive:col,emissiveIntensity:k===huntMap?.7:0,roughness:.4});
+    const zz=z+.2+i*.27;const bb=new THREE.Mesh(new THREE.CylinderGeometry(.07,.075,.06,16),mm);bb.position.set(x-.12,.84,zz);hubGroup.add(bb);
+    const lab=new THREE.Mesh(new THREE.PlaneGeometry(.26,.08),new THREE.MeshBasicMaterial({map:textTex([AR_MAPS[k].name.toUpperCase()],{bg:'#f2f0ea',color:'#2a2d33',font:'bold 70px "Special Elite", monospace',w:420,h:120})}));
+    lab.rotation.set(-Math.PI/2,0,Math.PI/2);lab.position.set(x+.1,.813,zz);hubGroup.add(lab);
+    hubButtons.push({kind:'hmap',k,mesh:bb,mat:mm,base:.84,pos:new THREE.Vector3(x-.12,.87,zz),r:.1,label:`choose the ${AR_MAPS[k].name}`,push:0})})}
+
+buildHub();buildStaff();buildHuntStand();hubButtons.forEach(b=>b.pos.z+=HZ);
 /* ---------- the closet menu: pick what you wear ---------- */
 const CL_CATS=[['hat','Hats'],['face','Masks'],['body','Fur'],['hands','Hands'],['beam','Light'],['pick','Pickaxe']];
 let clCat='hat',clOpen=false;
@@ -3837,7 +4115,7 @@ renderer.xr.addEventListener('sessionend',()=>{
 
 /* ---------- desktop / touch input ---------- */
 const keys={};
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='KeyF'&&playing)setFlash(!flashOn);if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE'&&(level===3||level===6)&&playing)mineUseKey=true;if(e.code==='KeyE'&&level===4&&playing)shopUseKey=true;if(e.code==='KeyE'&&level===5&&playing)hubUseKey=true;if(e.code==='KeyM'&&playing&&!transit&&scareT<=0){if(level===4)leaveShop();else if(level!==5&&!won)goHub()}});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='KeyR'&&playing)huntRoar();if(e.code==='KeyF'&&playing)setFlash(!flashOn);if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE'&&(level===3||level===6)&&playing)mineUseKey=true;if(e.code==='KeyE'&&level===4&&playing)shopUseKey=true;if(e.code==='KeyE'&&level===5&&playing)hubUseKey=true;if(e.code==='KeyM'&&playing&&!transit&&scareT<=0){if(level===4)leaveShop();else if(level!==5&&!won)goHub()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousemove',e=>{
   if(!playing||renderer.xr.isPresenting)return;
@@ -3867,6 +4145,7 @@ function collide(p,q){
   if(level===4)return shopCollide(p,q);
   if(level===5)return hubCollide(p,q);
   if(level===6)return facCollide(p,q);
+  if(level===7)return arCollide(p,q);
   const rp=Math.hypot(p.x,p.z);let rq=Math.hypot(q.x,q.z);
   if(feetY<WALL_H-.5){
     const door=Math.abs(Math.atan2(q.x,q.z))<GAP-.07;
@@ -3929,7 +4208,7 @@ function surf0(p){
     const cx=cellX(px),cz=cellZ(pz);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Z=cz+dz;if(X<0||Z<0||X>=LW||Z>=LH||!blocking(X,Z))continue;const c=cc(X,Z);_box(px,py,pz,c.x,LAB_H/2,c.z,CS/2,LAB_H/2+.5,CS/2)}
     for(const o of labSolids)_cyl(px,py,pz,o.x,o.z,o.r,0,Math.min(o.top,LAB_H));
-  }else if(level===3){mineSurf(px,py,pz)}else if(level===4){shopSurf(px,py,pz)}else if(level===5){hubSurf(px,py,pz)}else if(level===6){facSurf(px,py,pz)}else{
+  }else if(level===3){mineSurf(px,py,pz)}else if(level===4){shopSurf(px,py,pz)}else if(level===5){hubSurf(px,py,pz)}else if(level===6){facSurf(px,py,pz)}else if(level===7){arSurf(px,py,pz)}else{
     _c(py,0,1,0); // the snow
     // the stump: a thick ring of wood with a doorway, and its roof
     const r=Math.hypot(px,pz)||1e-6;
@@ -4146,7 +4425,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-21k'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21m'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -4192,7 +4471,8 @@ function mpAccept(c){c.on('data',async d=>{if(!d||typeof d!=='object')return;
       mpRelay({t:'join',id:c.pid,name:mpSafeName(d.name),cos:d.cos,own},c.pid);hint(`${mpSafeName(d.name)} joined the room.`,2500);mpSetStatus(`In room ${MP.code}. You're the host.`)}
     else if(!c.pid)return;
     else if(d.t==='s'){d.id=c.pid;mpOnState(d);mpRelay(d,c.pid)}
-    else if(d.t==='info'){d.id=c.pid;d.name=mpSafeName(d.name);delete d.own;mpOnInfo(d);mpRelay(d,c.pid)}});
+    else if(d.t==='info'){d.id=c.pid;d.name=mpSafeName(d.name);delete d.own;mpOnInfo(d);mpRelay(d,c.pid)}
+    else if(typeof d.t==='string'&&d.t[0]==='h')huntHost(c.pid,d)});
   c.on('close',()=>{if(!c.pid)return;MP.conns.delete(c.pid);const p=MP.players.get(c.pid);if(p)hint(`${p.name} left.`,2000);mpRemovePlayer(c.pid);mpRelay({t:'leave',id:c.pid});mpSetStatus(`In room ${MP.code}. You're the host.`)})}
 function mpRelay(d,except){MP.conns.forEach((c,id)=>{if(id!==except&&c.open)try{c.send(d)}catch(e){}})}
 function mpSafeName(n){return String(n||'APE').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,10)||'APE'}
@@ -4203,7 +4483,7 @@ function mpClientData(d){if(!d||typeof d!=='object')return;
   else if(d.t==='full'){mpSetStatus('The room is full (10 players).');MP.want=''}
   else if(d.t==='join'){mpAddPlayer(d.id,d.name,d.cos,d.own);hint(`${d.name} joined the room.`,2500);mpDraw()}
   else if(d.t==='leave'){const p=MP.players.get(d.id);if(p)hint(`${p.name} left.`,2000);mpRemovePlayer(d.id)}
-  else if(d.t==='s')mpOnState(d);else if(d.t==='info')mpOnInfo(d);else if(d.t==='mon')MP.mon={lv:d.lv,at:performance.now()/1000,m:d.m}}
+  else if(d.t==='s')mpOnState(d);else if(d.t==='info')mpOnInfo(d);else if(d.t==='mon')MP.mon={lv:d.lv,at:performance.now()/1000,m:d.m};else if(typeof d.t==='string'&&d.t[0]==='h')huntClient(d)}
 // ---- other players' creatures
 function mpAddPlayer(id,name,cos,own){if(MP.players.has(id)){mpOnInfo({id,name,cos});return}
   const body=new RemoteBody();body.g.visible=false;scene.add(body.g);
@@ -4426,6 +4706,7 @@ renderer.setAnimationLoop(()=>{
           const tr=!!gp.buttons[0]?.pressed;if(tr&&!trigLatch)setFlash(!flashOn);trigLatch=tr;
           const ob=!!gp.buttons[5]?.pressed;if(ob&&!ownLatch&&staffOK()&&playing)ownMenu(!ownOpen);ownLatch=ob;flyHold=!!gp.buttons[4]?.pressed;
         }
+        if(src.handedness==='left'){const rb=!!gp.buttons[4]?.pressed;if(rb&&!roarLatch)huntRoar();roarLatch=rb}
         if(src.handedness==='left'){if(gp.buttons[5]?.pressed&&level!==5&&!won){yHold+=dt;if(yHold>1.5){yHold=-99;if(level===4)leaveShop();else goHub()}else if(yHold>.3&&yHold<.35)hint('Keep holding Y to go back to the lab...',1200)}else yHold=0}
       }
     }else{
@@ -4438,7 +4719,7 @@ renderer.setAnimationLoop(()=>{
     let tvx=0,tvz=0;
     if(len>0){
       if(len>1){f/=len;s/=len}
-      const fl=Math.hypot(fwd.x,fwd.z)||1,ux=fwd.x/fl,uz=fwd.z/fl,spd=(sneak?.9:run?3.6:1.9)*(mods.speed?2.4:1)*(mods.fly&&!xr?1.6:1);
+      const fl=Math.hypot(fwd.x,fwd.z)||1,ux=fwd.x/fl,uz=fwd.z/fl,spd=(sneak?.9:run?3.6:1.9)*(mods.speed?2.4:1)*(mods.fly&&!xr?1.6:1)*(huntIsMon()?1.45:1);
       tvx=(ux*f-uz*s)*spd;tvz=(uz*f+ux*s)*spd;
     }
     if(xr){walkV.set(tvx,0,tvz)}else{const k=1-Math.exp(-(len>0?(grounded?9:2.5):(grounded?11:1.2))*dt);walkV.x+=(tvx-walkV.x)*k;walkV.z+=(tvz-walkV.z)*k}
@@ -4461,6 +4742,7 @@ renderer.setAnimationLoop(()=>{
       if(level===3){const X=mcx(head.x),Z=mcz(head.z);if(mch(X,Z)!=='G'&&feetY+1.75>mCeil(X,Z)-.1){feetY=mCeil(X,Z)-1.85;if(vy>0)vy=0}} // mine ceilings
       if(level===4&&feetY+1.75>shopCeil(head.x,head.z)-.1){feetY=shopCeil(head.x,head.z)-1.85;if(vy>0)vy=0} // shop ceilings
       if(level===5){const top=head.z<HZ-HD&&Math.abs(head.x-SX)<OPW+.4?OPH:head.z>HZ+HD-.4&&Math.abs(head.x-SR.dx)<SR.dw+.4&&head.z<HZ+HD+.4?SR.dh:head.z>HZ+HD?SR.h:HH;if(feetY+1.75>top-.1){feetY=top-1.85;if(vy>0)vy=0}} // lab hub ceiling
+      if(level===7&&AR&&feetY+1.75>AR.h-.1){feetY=AR.h-1.85;if(vy>0)vy=0}
       if(feetY>12&&level!==3){feetY=12;if(vy>0)vy=0}
       if(Math.abs(feetY-smoothY)>1.2||feetY<smoothY)smoothY=feetY;else smoothY+=(feetY-smoothY)*(1-Math.exp(-14*dt));
       rig.position.y=smoothY;
@@ -4469,7 +4751,7 @@ renderer.setAnimationLoop(()=>{
     }
 
     camera.getWorldPosition(head);
-    if(level===3)mineTick(dt);else if(level===2)labTick(dt);else if(level===4)shopTick(dt);else if(level===5)hubTick(dt);else if(level===6)facTick(dt);else{
+    if(level===3)mineTick(dt);else if(level===2)labTick(dt);else if(level===4)shopTick(dt);else if(level===5)hubTick(dt);else if(level===6)facTick(dt);else if(level===7)huntTick(dt);else{
     const nowInside=Math.hypot(head.x,head.z)<R&&feetY<1;
     if(!nowInside&&!wasOutside){wasOutside=true;activeDelay=4;hint(flashOn?'Find the five presents. Don’t let it out of your sight.':'It’s dark. '+(xr?'Pull the trigger':coarse?'Tap the Light button':'Press F')+' for your flashlight.',6000)}
     if(nowInside!==lastInside&&windGain)windGain.gain.setTargetAtTime(nowInside?.06:.15,ac.currentTime,.8);
@@ -4539,7 +4821,7 @@ renderer.setAnimationLoop(()=>{
     if(scareT<=0)endScare();
   }
   if(level===4)renderMirror();else if(level===5&&inStaffView())renderMirror(staffMir,staffMirMat,staffMirRT);
-  mpTick(dt);ownTick(dt);modTick(dt);clTick(dt);
+  mpTick(dt);huntVis(dt);ownTick(dt);modTick(dt);clTick(dt);
   renderer.render(scene,camera);
 });
 
