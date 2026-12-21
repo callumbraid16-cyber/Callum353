@@ -2039,9 +2039,9 @@ function setWorld(lv){
   level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub||shop;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop||hub;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
   LIGHTS.forEach(l=>l.g.visible=!under&&!l.got);exitHalo.visible=!under&&exitOpen;
-  scene.fog=fac?facFog:hub||shop?hubFog:lab?labFog:mine?mineFog:forestFog;scene.background=fac?facBg:hub||shop?hubBg:lab?labBg:mine?mineBg:forestBg;
-  hemi.color.set(fac?0x4a5670:hub||shop?0xffffff:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(fac?0x0e0c0a:hub||shop?0xb8b2a8:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=fac?.42:hub||shop?1.0:lab?.3:mine?.32:.9;
-  renderer.toneMappingExposure=fac?1.3:hub||shop?1.05:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
+  scene.fog=fac?facFog:hub?hubFog:shop?shopFog:lab?labFog:mine?mineFog:forestFog;scene.background=fac?facBg:hub?hubBg:shop?shopBg:lab?labBg:mine?mineBg:forestBg;
+  hemi.color.set(fac?0x4a5670:hub?0xffffff:shop?0x5a4030:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(fac?0x0e0c0a:hub?0xb8b2a8:shop?0x140c06:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=fac?.42:hub?1.0:shop?.95:lab?.3:mine?.32:.9;
+  renderer.toneMappingExposure=fac?1.3:hub?1.05:shop?1.3:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
   grainEl.classList.toggle('hide',!under||shop||hub);
   if(facGroup){facGroup.visible=fac;if(fac){facGroup.add(mutant);facGroup.add(miner);facGroup.add(mourner);mutant.visible=miner.visible=mourner.visible=stalker.visible=true}else if(mutant.parent===facGroup){labGroup.add(mutant);mineGroup.add(miner);mineGroup.add(mourner);mutant.visible=lab;miner.visible=mourner.visible=true}}
   if(ac){windGain?.gain.setTargetAtTime(under?0:.06,ac.currentTime,.5);labAudio(lab);mineAudio(mine||fac)}
@@ -2083,11 +2083,12 @@ function shopSurf(px,py,pz){const f=shopFloor(px,pz);_c((py-f)*(pz>-14&&pz<-1?.9
   for(const o of shopSolids)_cyl(px,py,pz,o.x,o.z,o.r,RM.y-1,o.top)}
 // ---- building it
 const rep=(t,x,y)=>{const c=t.clone();c.needsUpdate=true;c.repeat.set(x,y);return c};
-const SM={dirt:M({color:0xf4f3ef,roughness:.85}),wall:M({color:0xebe8e1,roughness:.9}),plank:M({color:0xffffff,roughness:.6}),
-  floor:M({color:0xe4e1da,roughness:.45,metalness:.05}),rwall:M({color:0xebe8e1,roughness:.9}),
-  dark:M({color:0xd8d6d0}),glowLamp:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),root:M({color:0xdedad2,roughness:1}),
+const SM={dirt:M({map:dirtTex,color:0x8a6a50}),wall:M({map:mRockTex,color:0x7a5c44}),plank:M({map:mPlankTex,roughness:.85,color:0xb08a62}),
+  floor:M({map:rep(mPlankTex,5,5),roughness:.85,color:0xa07a54}),rwall:M({map:rep(mRockTex,4,1.1),color:0x7a5c44}),
+  dark:M({color:0x2a1c12}),glowLamp:new THREE.MeshBasicMaterial({color:0xffc070,toneMapped:false}),root:M({color:0x4a3322,roughness:1}),
   flame:new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false}),wax:M({color:0xf0e6cc,roughness:.7}),iron:M({color:0x1e1c1a,metalness:.7,roughness:.5}),
   gold:M({color:0xd9a43a,metalness:.85,roughness:.3}),velvet:M({color:0x6a1420,roughness:1}),white:M({color:0xffffff,roughness:.5})};
+const TW={floor:M({color:0xf2f0ea,roughness:.6}),wall:M({color:0xf4f2ec,roughness:.9}),frame:M({color:0xffffff,roughness:.5}),root:M({color:0xe2ded6,roughness:1})};
 const sAdd=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);shopGroup.add(m);return m};
 const UB=new THREE.BoxGeometry(1,1,1),UP=new THREE.PlaneGeometry(1,1),UC=new THREE.CylinderGeometry(1,1,1,10),US=new THREE.SphereGeometry(1,14,10),UCone=new THREE.ConeGeometry(1,1,10);
 // many small things of one kind are drawn as one InstancedMesh (one draw call each)
@@ -2109,18 +2110,18 @@ function mergeByMaterial(root,skip,space){root.updateMatrixWorld(true);const byM
     list.forEach(o=>o.parent.remove(o));root.add(new THREE.Mesh(mg,mat))}}
 { // tunnel: sloped floor, dirt walls, timber frames, hanging roots, lanterns
   const L=Math.hypot(13,3),ang=Math.atan2(3,13);
-  sAdd(UP,SM.dirt,SX,-1.5+.005,-7.5,-Math.PI/2-ang,0,0,2.2,L);
-  sAdd(UP,SM.dirt,SX,.0,.05,-Math.PI/2,0,0,2.2,2.1);
-  for(const s of[-1,1])sAdd(UP,SM.wall,SX+s*1.1,-.4,-6.45,0,-s*Math.PI/2,0,15.1,6.4);
-  sAdd(UP,SM.dirt,SX,-1.5+2.7,-7.5,Math.PI/2-ang,0,0,2.2,L);
-  sAdd(UP,SM.dirt,SX,2.7,.05,Math.PI/2,0,0,2.2,2.1);
+  sAdd(UP,TW.floor,SX,-1.5+.005,-7.5,-Math.PI/2-ang,0,0,2.2,L);
+  sAdd(UP,TW.floor,SX,.0,.05,-Math.PI/2,0,0,2.2,2.1);
+  for(const s of[-1,1])sAdd(UP,TW.wall,SX+s*1.1,-.4,-6.45,0,-s*Math.PI/2,0,15.1,6.4);
+  sAdd(UP,TW.floor,SX,-1.5+2.7,-7.5,Math.PI/2-ang,0,0,2.2,L);
+  sAdd(UP,TW.floor,SX,2.7,.05,Math.PI/2,0,0,2.2,2.1);
   for(let z=-.5;z>-14;z-=2.6){const f=shopFloor(SX,z),c=f+2.65;
-    for(const s of[-1,1])sAdd(UB,SM.plank,SX+s*1.0,(f+c)/2,z,0,0,0,.16,c-f,.16);
-    sAdd(UB,SM.plank,SX,c-.08,z,0,0,0,2.1,.16,.18);
+    for(const s of[-1,1])sAdd(UB,TW.frame,SX+s*1.0,(f+c)/2,z,0,0,0,.16,c-f,.16);
+    sAdd(UB,TW.frame,SX,c-.08,z,0,0,0,2.1,.16,.18);
     // a little lantern hanging from every other frame
     if(z<-2&&Math.round(z*10)%2===0){sAdd(UC,SM.iron,SX+.55,c-.35,z,0,0,0,.005,.3,.005);sAdd(UB,SM.iron,SX+.55,c-.55,z,0,0,0,.09,.13,.09);sAdd(US,SM.glowLamp,SX+.55,c-.55,z,0,0,0,.035,.05,.035)}}
   const rl=[];for(let i=0;i<30;i++){const z=1-Math.random()*15,x=SX+(Math.random()-.5)*1.9,l=.2+Math.random()*.6;rl.push({x,y:shopCeil(x,z)-l/2,z,rx:(Math.random()-.5)*.4,rz:(Math.random()-.5)*.4,sx:.012,sy:l,sz:.012})}
-  inst(UC,SM.root,rl);
+  inst(UC,TW.root,rl);
   sAdd(UP,M({map:textTex(['SHOP ->'],{bg:'#3b2a1a',color:'#ffd58a',font:'bold 110px "Special Elite", monospace',w:512,h:200})}),SX-1.08,1.4,-.6,0,Math.PI/2,0,.6,.24);
 }
 { // the hall
@@ -2503,6 +2504,8 @@ function holeTick(dt){return;
 const _hw=new THREE.Vector3();
 const _sc1=new THREE.Color(),_sc2=new THREE.Color();
 function shopTick(dt){shopCD-=dt;
+  {const k=Math.max(0,Math.min(1,(head.z+14)/15));hemi.color.copy(_sc1.setHex(0x5a4030)).lerp(_sc2.setHex(0xffffff),k);hemi.groundColor.copy(_sc1.setHex(0x140c06)).lerp(_sc2.setHex(0xb8b2a8),k);hemi.intensity=.95+.05*k;renderer.toneMappingExposure=1.3-.25*k;
+   scene.fog=k>.5?hubFog:shopFog;scene.background=k>.5?hubBg:shopBg}
   // light from the lab spills down the top of the tunnel
 shopDecorTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)shopArm=null}
   for(const it of shopItems){it.cd=Math.max(0,it.cd-dt);it.m.rotation.y=it.face+Math.sin(t*.8+it.pos.x)*.25;if(it.c.cat==='halo'||it.c.id==='halo')it.m.position.y=it.base+Math.sin(t*2)*.02}
