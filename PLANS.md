@@ -33,4 +33,5 @@
 ## Multiplayer status (added)
 - Done: room codes over PeerJS (free public server, no account), host keeps the room, another player takes over if the host leaves, up to 10 players, players see each other's creature, hands, name and cosmetics, version check, lab computer with pokeable keys, Multiplayer panel on screen.
 - Each update: bump GAME_VER in index.html (a hash also blocks mismatched games automatically).
-- Next: shared monsters (host runs them), shared presents/fuses/cogs/doors, Quick play, proximity voice chat.
+- Done: shared monsters (the host's game runs them, others follow; anyone looking at the beast freezes it), owner badge (code checked against a hash).
+- Next: monsters hunting the nearest player instead of only the host, shared presents/fuses/cogs/doors, Quick play, proximity voice chat.

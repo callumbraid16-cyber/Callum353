@@ -25,9 +25,10 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 #coinpop.show{animation:cpop 2.6s ease-out}
 @keyframes cpop{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 #mpTag{position:fixed;left:50%;top:12px;transform:translateX(-50%);font:16px "Special Elite",monospace;color:#6dff9a;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:6px;pointer-events:none;z-index:7}
-#mpPanel{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.6);z-index:20;padding:16px}
+#mpPanel{position:fixed;inset:0;display:block;overflow-y:auto;background:rgba(0,0,0,.6);z-index:20;padding:16px;box-sizing:border-box}
+@media (max-height:520px){.mpBox>p:first-of-type{display:none}.mpBox label{margin:4px 0}.mpBox h2{font-size:22px;margin:0 0 4px}.mpBox input{font-size:18px;padding:5px 8px}.mpBox button{min-height:38px}}
 #mpPanel.hide,#mpTag.hide{display:none}
-.mpBox{background:#0b1410;border:1px solid #2f6b45;border-radius:10px;padding:20px 22px;max-width:440px;width:100%;color:#dff5e4;font:15px Inter,sans-serif}
+.mpBox{margin:4vh auto;box-sizing:border-box;background:#0b1410;border:1px solid #2f6b45;border-radius:10px;padding:20px 22px;max-width:440px;width:100%;color:#dff5e4;font:15px Inter,sans-serif}
 .mpBox h2{margin:0 0 8px;font:28px "Special Elite",monospace;color:#6dff9a}.mpBox label{display:block;margin:10px 0}.mpBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:22px "Special Elite",monospace;text-transform:uppercase;padding:8px 10px;background:#06100a;color:#6dff9a;border:1px solid #2f6b45;border-radius:6px}
 #mpStatus{color:#ffd58a;min-height:1.4em}
 #count{position:fixed;left:16px;top:14px;font:18px "Special Elite",monospace;color:#ffd58a;text-shadow:0 0 8px #000;pointer-events:none}
@@ -147,7 +148,7 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 <small id="endN"></small>
 </div></div>
 <div id="mpTag" class="hide"></div>
-<div id="mpPanel" class="hide"><div class="mpBox"><h2>Multiplayer</h2><p>Type a room code. Friends who type the same code join the same room. In VR, use the green computer in the lab.</p><label>Room code <input id="mpCode" maxlength="8" autocomplete="off" spellcheck="false"></label><label>Your name <input id="mpNameIn" maxlength="10" autocomplete="off" spellcheck="false"></label><div><button id="mpJoin">Join</button><button id="mpRand" class="ghost">Random code</button><button id="mpLeave" class="ghost">Leave</button><button id="mpClose" class="ghost">Close</button></div><p id="mpStatus">Not in a room.</p></div></div>
+<div id="mpPanel" class="hide"><div class="mpBox"><h2>Multiplayer</h2><p>Type a room code. Friends who type the same code join the same room. In VR, use the green computer in the lab.</p><label>Room code <input id="mpCode" maxlength="8" autocomplete="off" spellcheck="false"></label><label>Your name <input id="mpNameIn" maxlength="10" autocomplete="off" spellcheck="false"></label><label>Owner code (only if you have one) <input id="mpOwnIn" type="password" maxlength="12" autocomplete="off" spellcheck="false"></label><div><button id="mpJoin">Join</button><button id="mpRand" class="ghost">Random code</button><button id="mpLeave" class="ghost">Leave</button><button id="mpClose" class="ghost">Close</button></div><p id="mpStatus">Not in a room.</p></div></div>
 <div id="count" class="hide">Presents 0 / 5</div><div id="coins" class="hide">● 0</div><div id="coinpop"></div>
 <div id="hint"></div><div id="flash"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3459,15 +3460,15 @@ function facBuild(){const g=facGroup,mid=new THREE.Vector3(FOX+FW*FCS/2,0,FOZ+FH
     const ttl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.55),new THREE.MeshBasicMaterial({map:textTex(['THE FACILITY · map'],{bg:'#10141a',color:'#ffd58a',font:'bold 80px "Special Elite", monospace',w:1100,h:180}),toneMapped:false}));ttl.position.set(gc.x,3.45,mz);g.add(ttl)}
 }
 // the facility's own lighting and ground
-function facGround(x,z,maxY){let h=0;const X=fcx(x),Z=fcz(z);if(fin(X,Z)&&!FG[X+Z*FW]&&FWH[X+Z*FW]<=maxY)h=FWH[X+Z*FW];
+function facGround(x,z,maxY){let h=0;const X=fcx(x),Z=fcz(z);
   for(const o of facSolids)if(o.top>0&&o.top<=maxY&&Math.hypot(x-o.x,z-o.z)<o.r&&o.top>h)h=o.top;return h}
 function facCollide(p,q){const r=.3,X=fcx(q.x),Z=fcz(q.z);
-  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;const top=fin(x,z)?FWH[x+z*FW]:99;if(feetY>=top-.05)continue;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;
     const x0=FOX+x*FCS,z0=FOZ+z*FCS,nx=Math.max(x0,Math.min(q.x,x0+FCS)),nz=Math.max(z0,Math.min(q.z,z0+FCS)),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
     if(d<r){if(d<1e-6){q.x=p.x;q.z=p.z}else{q.x=nx+dx/d*r;q.z=nz+dz/d*r}}}
   for(const o of facSolids){if(o.top<=0||feetY>=o.top-.05)continue;const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>1e-6){q.x=o.x+dx/d*m;q.z=o.z+dz/d*m}}}
 function facSurf(px,py,pz){_c(py,0,1,0);const X=fcx(px),Z=fcz(pz);
-  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;const h=fin(x,z)?FWH[x+z*FW]:8,c=fcc(x,z);_box(px,py,pz,c.x,h/2,c.z,FCS/2,h/2,FCS/2)}
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;const c=fcc(x,z);_box(px,py,pz,c.x,20,c.z,FCS/2,20,FCS/2)}_c(6-py,0,-1,0);
   for(const o of facSolids)if(o.top>0&&Math.abs(px-o.x)<2&&Math.abs(pz-o.z)<2)_cyl(px,py,pz,o.x,o.z,o.r,0,o.top)}
 /* ---- the facility: the four things that live in it ---- */
 function fbfs(D,sx,sz){D.fill(-1);if(!fopen(sx,sz))return D;const q=[sx+sz*FW];D[q[0]]=0;for(let i=0;i<q.length;i++){const c=q[i],x=c%FW,z=(c-x)/FW;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz;if(!fopen(X,Z))continue;const k=X+Z*FW;if(D[k]>=0)continue;D[k]=D[c]+1;q.push(k)}}return D}
@@ -3493,7 +3494,7 @@ function facHear(r){if(level!==6||!active)return;const P=mutant.position,d=Math.
   const Q=miner.position,dm=Math.hypot(head.x-Q.x,head.z-Q.z);if(r>=9&&dm<r*1.2&&mnr.state==='patrol'){mnr.state='search';mnr.lastSeen.set(head.x,0,head.z);mnr.searchT=0;mnr.digT=0}}
 function fBeast(dt,dist){const o=FM.beast,P=stalker.position;
   tmp.set(P.x,1.6,P.z).sub(head);const dd=tmp.length()||1;tmp.divideScalar(dd);
-  const seen=dd<30&&tmp.dot(fwd)>.5&&flos(head.x,head.z,P.x,P.z)&&(dd<10||flashOn);
+  const seen=dd<30&&tmp.dot(fwd)>.5&&flos(head.x,head.z,P.x,P.z)&&(dd<10||flashOn)||mpAnySee();
   if(seen&&!o.seen){newPose();if(dd<18)sfx.sting()}o.seen=seen;
   let mv=false;beast.wantCrawl=dist>7;
   if(!seen){const sp=dist>20?3.2:4.1;if(dist<FCS*1.3&&flos(P.x,P.z,head.x,head.z))fDirect(stalker,sp,dt);else fStep(stalker,facDist,sp,dt,head.x,head.z);mv=true;
@@ -3938,9 +3939,12 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=1,GAME_VER='2026-12-21b'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-21c'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
-const MP={peer:null,host:false,code:'',conns:new Map(),hostConn:null,players:new Map(),status:'Not in a room.',sendT:0,tries:0,want:'',lib:null,gen:0};
+const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
+async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+let mpIsOwner=false;mpSha(mpOwnerCode).then(h=>{mpIsOwner=!!mpOwnerCode&&h===OWNER_HASH});
+const MP={peer:null,monT:0,mon:null,host:false,code:'',conns:new Map(),hostConn:null,players:new Map(),status:'Not in a room.',sendT:0,tries:0,want:'',lib:null,gen:0};
 let mpName='';try{mpName=localStorage.getItem('hollowName')||''}catch(e){}
 if(!mpName){mpName='APE'+(1000+Math.random()*9000|0);try{localStorage.setItem('hollowName',mpName)}catch(e){}}
 function mpCos(){return{hat:cosEq.hat,face:cosEq.face,hands:cosEq.hands,body:cosEq.body}}
@@ -3961,7 +3965,7 @@ function mpTryHost(code,gen){let p;try{p=new Peer(mpHostId(code),mpOpts())}catch
 function mpJoinClient(code,gen){const p=new Peer(mpOpts());MP.peer=p;
   p.on('open',()=>{if(gen!==MP.gen){p.destroy();return}const c=p.connect(mpHostId(code),{serialization:'json',reliable:false});MP.hostConn=c;
     const to=setTimeout(()=>{if(gen===MP.gen&&!c.open)mpSetStatus(`Can't reach room ${code}. Try again.`)},12000);
-    c.on('open',()=>{clearTimeout(to);c.send({t:'hi',ver:MP_VER,game:GAME_VER,hash:GAME_HASH,name:mpName,cos:mpCos()});mpSetStatus(`Joining room ${code}...`)});
+    c.on('open',()=>{clearTimeout(to);c.send({t:'hi',ver:MP_VER,game:GAME_VER,hash:GAME_HASH,name:mpName,cos:mpCos(),own:mpOwnerCode||undefined});mpSetStatus(`Joining room ${code}...`)});
     c.on('data',d=>mpClientData(d));
     c.on('close',()=>{if(gen!==MP.gen)return;mpClearPlayers();if(MP.status.startsWith('Your game')||MP.status.startsWith('The room'))return;
       mpSetStatus(`The host left room ${code}. Reconnecting...`);setTimeout(()=>{if(gen===MP.gen&&MP.want===code)mpJoin(code)},600+Math.random()*1800)})});
@@ -3970,31 +3974,32 @@ function mpNetErr(e){const k=e&&e.type;mpSetStatus(k==='network'||k==='server-er
 function mpLeave(quiet){MP.gen++;MP.want='';try{MP.hostConn?.close()}catch(e){}MP.conns.forEach(c=>{try{c.close()}catch(e){}});MP.conns.clear();MP.hostConn=null;
   try{MP.peer?.destroy()}catch(e){}MP.peer=null;MP.host=false;MP.code='';mpClearPlayers();if(!quiet)mpSetStatus('Not in a room.')}
 // ---- the host: checks versions, keeps the player list, passes everyone's moves on
-function mpAccept(c){c.on('data',d=>{if(!d||typeof d!=='object')return;
+function mpAccept(c){c.on('data',async d=>{if(!d||typeof d!=='object')return;
     if(d.t==='hi'){if(d.ver!==MP_VER||d.hash!==GAME_HASH){c.send({t:'old',game:GAME_VER});setTimeout(()=>c.close(),500);return}
       if(MP.conns.size>=9){c.send({t:'full'});setTimeout(()=>c.close(),500);return}
-      c.pid=c.peer;MP.conns.set(c.pid,c);mpAddPlayer(c.pid,mpSafeName(d.name),d.cos);
-      c.send({t:'welcome',code:MP.code,players:[{id:'host',name:mpName,cos:mpCos()},...[...MP.players].filter(([id])=>id!==c.pid).map(([id,p])=>({id,name:p.name,cos:p.cos}))]});
-      mpRelay({t:'join',id:c.pid,name:mpSafeName(d.name),cos:d.cos},c.pid);hint(`${mpSafeName(d.name)} joined the room.`,2500);mpSetStatus(`In room ${MP.code}. You're the host.`)}
+      const own=!!d.own&&(await mpSha(d.own))===OWNER_HASH;c.pid=c.peer;MP.conns.set(c.pid,c);mpAddPlayer(c.pid,mpSafeName(d.name),d.cos,own);
+      c.send({t:'welcome',code:MP.code,players:[{id:'host',name:mpName,cos:mpCos(),own:mpIsOwner},...[...MP.players].filter(([id])=>id!==c.pid).map(([id,p])=>({id,name:p.name,cos:p.cos,own:p.owner}))]});
+      mpRelay({t:'join',id:c.pid,name:mpSafeName(d.name),cos:d.cos,own},c.pid);hint(`${mpSafeName(d.name)} joined the room.`,2500);mpSetStatus(`In room ${MP.code}. You're the host.`)}
     else if(!c.pid)return;
     else if(d.t==='s'){d.id=c.pid;mpOnState(d);mpRelay(d,c.pid)}
-    else if(d.t==='info'){d.id=c.pid;d.name=mpSafeName(d.name);mpOnInfo(d);mpRelay(d,c.pid)}});
+    else if(d.t==='info'){d.id=c.pid;d.name=mpSafeName(d.name);delete d.own;mpOnInfo(d);mpRelay(d,c.pid)}});
   c.on('close',()=>{if(!c.pid)return;MP.conns.delete(c.pid);const p=MP.players.get(c.pid);if(p)hint(`${p.name} left.`,2000);mpRemovePlayer(c.pid);mpRelay({t:'leave',id:c.pid});mpSetStatus(`In room ${MP.code}. You're the host.`)})}
 function mpRelay(d,except){MP.conns.forEach((c,id)=>{if(id!==except&&c.open)try{c.send(d)}catch(e){}})}
 function mpSafeName(n){return String(n||'APE').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,10)||'APE'}
 // ---- a player who joined
 function mpClientData(d){if(!d||typeof d!=='object')return;
-  if(d.t==='welcome'){mpClearPlayers();d.players.forEach(p=>mpAddPlayer(p.id,p.name,p.cos));mpSetStatus(`In room ${d.code}.`);hint(`Joined room ${d.code}.`,2500)}
+  if(d.t==='welcome'){mpClearPlayers();d.players.forEach(p=>mpAddPlayer(p.id,p.name,p.cos,p.own));mpSetStatus(`In room ${d.code}.`);hint(`Joined room ${d.code}.`,2500)}
   else if(d.t==='old'){mpSetStatus(GAME_VER<d.game?'Your game is out of date. Refresh the page, then join again.':GAME_VER>d.game?'The room is on an older version. Ask the host to refresh the page.':'You and the host have different versions. Both refresh the page.');MP.want=''}
   else if(d.t==='full'){mpSetStatus('The room is full (10 players).');MP.want=''}
-  else if(d.t==='join'){mpAddPlayer(d.id,d.name,d.cos);hint(`${d.name} joined the room.`,2500);mpDraw()}
+  else if(d.t==='join'){mpAddPlayer(d.id,d.name,d.cos,d.own);hint(`${d.name} joined the room.`,2500);mpDraw()}
   else if(d.t==='leave'){const p=MP.players.get(d.id);if(p)hint(`${p.name} left.`,2000);mpRemovePlayer(d.id)}
-  else if(d.t==='s')mpOnState(d);else if(d.t==='info')mpOnInfo(d)}
+  else if(d.t==='s')mpOnState(d);else if(d.t==='info')mpOnInfo(d);else if(d.t==='mon')MP.mon={lv:d.lv,at:performance.now()/1000,m:d.m}}
 // ---- other players' creatures
-function mpAddPlayer(id,name,cos){if(MP.players.has(id)){mpOnInfo({id,name,cos});return}
+function mpAddPlayer(id,name,cos,own){if(MP.players.has(id)){mpOnInfo({id,name,cos});return}
   const body=new RemoteBody();body.g.visible=false;scene.add(body.g);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:mpNameTex(name),depthTest:true,transparent:true}));tag.scale.set(.7,.175,1);body.g.add(tag);
-  const p={id,name,cos:null,body,tag,off:null,lv:0,last:0};MP.players.set(id,p);mpApplyCos(p,cos);mpDraw();mpTagDraw()}
+  const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(['★ OWNER ★'],{bg:'rgba(70,45,0,.85)',color:'#ffd23a',font:'bold 64px Inter, sans-serif',w:512,h:110}),transparent:true}));badge.scale.set(.5,.11,1);badge.visible=!!own;body.g.add(badge);
+  const p={id,name,cos:null,body,tag,badge,owner:!!own,off:null,lv:0,last:0,sb:false};MP.players.set(id,p);mpApplyCos(p,cos);mpDraw();mpTagDraw()}
 function mpRemovePlayer(id){const p=MP.players.get(id);if(!p)return;scene.remove(p.body.g);MP.players.delete(id);mpDraw();mpTagDraw()}
 function mpClearPlayers(){[...MP.players.keys()].forEach(mpRemovePlayer)}
 function mpNameTex(n){return textTex([n],{bg:'rgba(10,14,20,.7)',color:'#fff3d6',font:'bold 72px "Special Elite", monospace',w:512,h:128})}
@@ -4007,7 +4012,7 @@ function mpApplyCos(p,cos){if(!cos)return;const k=JSON.stringify(cos);if(p.cosK=
   while(A.mask.children.length)A.mask.remove(A.mask.children[0]);if(cos.face&&cos.face!=='face_none'&&cosById[cos.face])A.mask.add(maskMesh(cos.face))}
 function mpOnState(d){const p=MP.players.get(d.id);if(!p||!Array.isArray(d.h)||typeof d.ck!=='number')return;const now=performance.now()/1000,off=now-d.ck;
   p.off=p.off===null?off:Math.min(p.off+.002,off); // the gap between their clock and ours
-  p.lv=d.lv;p.last=now;p.body.push({t:d.ck,h:d.h,q:d.q,l:d.l,r:d.r,v:d.v||[0,0,0]})}
+  p.lv=d.lv;p.last=now;p.sb=!!d.sb;p.body.push({t:d.ck,h:d.h,q:d.q,l:d.l,r:d.r,v:d.v||[0,0,0]})}
 function mpSameWorld(lv){return lv===level||(lv===4||lv===5)&&(level===4||level===5)}
 const _mpA=new THREE.Vector3(),_mpB=new THREE.Vector3(),_mpQ=new THREE.Quaternion();
 function mpMyState(){camera.getWorldPosition(_sv);camera.getWorldQuaternion(_sq);const xr=renderer.xr.isPresenting;camera.getWorldDirection(_mpA);const yw=Math.atan2(_mpA.x,_mpA.z),cy=Math.cos(yw),sy=Math.sin(yw);
@@ -4016,30 +4021,46 @@ function mpMyState(){camera.getWorldPosition(_sv);camera.getWorldQuaternion(_sq)
   return{t:'s',ts:0,h:r3(_sv),q:[_sq.x,_sq.y,_sq.z,_sq.w].map(v=>+v.toFixed(4)),l:r3(hp[0]),r:r3(hp[1]),v:r3(vel),lv:level,tm:+(performance.now()/1000).toFixed(3)}}
 let mpCosK='';
 function mpTick(dt){const inRoom=MP.host||(MP.hostConn&&MP.hostConn.open);
-  if(inRoom&&playing){MP.sendT-=dt;if(MP.sendT<=0){MP.sendT=1/15;const s=mpMyState(),msg={t:'s',h:s.h,q:s.q,l:s.l,r:s.r,v:s.v,lv:s.lv,ck:s.tm};
+  if(inRoom&&playing){MP.sendT-=dt;if(MP.sendT<=0){MP.sendT=1/15;const s=mpMyState(),msg={t:'s',h:s.h,q:s.q,l:s.l,r:s.r,v:s.v,lv:s.lv,ck:s.tm,sb:mpISeeBeast()?1:0};
       if(MP.host){msg.id='host';mpRelay(msg)}else try{MP.hostConn.send(msg)}catch(e){}}
     const k=JSON.stringify(mpCos())+mpName;if(k!==mpCosK){mpCosK=k;const m={t:'info',name:mpName,cos:mpCos()};if(MP.host){m.id='host';mpRelay(m)}else try{MP.hostConn.send(m)}catch(e){}}}
+  if(inRoom&&MP.host&&MP.conns.size&&MON_LV.includes(level)){MP.monT-=dt;if(MP.monT<=0){MP.monT=1/12;
+    mpRelay({t:'mon',lv:level,m:MON.map(([k,f])=>{const o=f();return[+o.position.x.toFixed(2),+o.position.y.toFixed(2),+o.position.z.toFixed(2),+o.rotation.x.toFixed(3),+o.rotation.y.toFixed(3),+o.rotation.z.toFixed(3),o.visible?1:0]})})}}
+  if(inRoom&&!MP.host)mpFollowMonsters(dt);
   const now=performance.now()/1000;
   MP.players.forEach(p=>{const vis=playing&&mpSameWorld(p.lv)&&now-p.last<5&&p.off!==null;p.body.g.visible=vis;if(!vis)return;
-    p.body.update(now-p.off);p.tag.position.copy(p.body.ape.head.position).y+=.36})}
+    p.body.update(now-p.off);p.tag.position.copy(p.body.ape.head.position).y+=.36;p.badge.position.copy(p.tag.position).y+=.15})}
 // ---- the room tag in the corner
 function mpTagDraw(){const el=$('mpTag');if(!el)return;const n=MP.players.size+1,inRoom=MP.code&&(MP.host||MP.hostConn?.open);
   el.classList.toggle('hide',!MP.code);el.textContent=inRoom?`Room ${MP.code} · ${n} player${n>1?'s':''}`:MP.code?`Room ${MP.code} · connecting...`:''}
+// ---- shared monsters: the host's game runs them, everyone else in the same place sees the host's monsters
+const MON=[['beast',()=>stalker,[1,6]],['mut',()=>mutant,[2,6]],['miner',()=>miner,[3,6]],['mourner',()=>mourner,[3,6]]],MON_LV=[1,2,3,6];
+const _mf=new THREE.Vector3();
+function mpAng(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
+function mpFollowMonsters(dt){const M=MP.mon;if(!M||M.lv!==level||performance.now()/1000-M.at>1.5||scareT>0||!playing)return;const k=1-Math.exp(-14*dt);
+  MON.forEach(([key,f,lvs],i)=>{if(!lvs.includes(level)||!M.m[i])return;const o=f(),m=M.m[i];_mf.set(m[0],m[1],m[2]);
+    if(o.position.distanceTo(_mf)>5)o.position.copy(_mf);else o.position.lerp(_mf,k);
+    o.rotation.x=mpAng(o.rotation.x,m[3],k);o.rotation.y=mpAng(o.rotation.y,m[4],k);o.rotation.z=mpAng(o.rotation.z,m[5],k);o.visible=!!m[6]})}
+// the beast only moves when nobody is looking at it, so everyone's eyes count
+function mpISeeBeast(){if(level!==1&&level!==6)return false;if(!stalker.visible)return false;stalker.getWorldPosition(_mf);const dx=_mf.x-head.x,dy=_mf.y+1.5-head.y,dz=_mf.z-head.z,d=Math.hypot(dx,dy,dz);return d<30&&(dx*fwd.x+dy*fwd.y+dz*fwd.z)/d>.6}
+function mpAnySee(){if(!MP.host)return false;const now=performance.now()/1000;for(const p of MP.players.values())if(p.sb&&p.lv===level&&now-p.last<1)return true;return false}
 /* ---- the computer in the lab: poke its keys in VR, press E at it on screen ---- */
 let pcPage='room',pcBuf='',pcTex=null,pcMat=null,pcKey='';const pcKeys=[];
 function mpDraw(){if(!pcMat)return;const names=[mpName+' (you)',...[...MP.players.values()].map(p=>p.name)];
   const k=[pcPage,pcBuf,MP.status,names.join(','),MP.code].join('|');if(k===pcKey)return;pcKey=k;
   const L=pcPage==='room'?['ROOM CODE:',`${pcBuf}_`,'Type a code, press ENTER.',...wrapText(MP.status,28),MP.code?`${names.length} here: ${names.slice(0,4).join(', ')}`:'Same code = same room.']
+    :pcPage==='owner'?['OWNER CODE:','*'.repeat(pcBuf.length)+'_','Type it, press ENTER.',mpIsOwner?'Owner badge: ON':'Owner badge: off']
     :['YOUR NAME:',`${pcBuf}_`,'Type it, press ENTER.',`Now: ${mpName}`];
   pcMat.map?.dispose();pcMat.map=textTex(L,{bg:'#06140c',color:'#6dff9a',font:'bold 54px "Special Elite", monospace',w:1024,h:680,lh:78});pcMat.needsUpdate=true}
 function pcPress(k){tone(900,700,.04,'square',.03);
   if(k==='ROOM'){pcPage='room';pcBuf=MP.code||''}
   else if(k==='NAME'){pcPage='name';pcBuf=''}
+  else if(k==='OWNER'){pcPage='owner';pcBuf=''}
   else if(k==='DEL')pcBuf=pcBuf.slice(0,-1);
   else if(k==='RAND'){pcPage='room';pcBuf=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('')}
   else if(k==='LEAVE'){mpLeave();pcBuf=''}
-  else if(k==='ENTER'){if(pcPage==='room')mpJoin(pcBuf);else{const n=mpSafeName(pcBuf);if(pcBuf){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}pcPage='room';pcBuf=MP.code||'';hint(`Your name is ${n}.`,2000)}}}
-  else if(pcBuf.length<(pcPage==='name'?10:8))pcBuf+=k;
+  else if(k==='ENTER'){if(pcPage==='owner'){mpTryOwner(pcBuf);pcPage='room';pcBuf=MP.code||''}else if(pcPage==='room')mpJoin(pcBuf);else{const n=mpSafeName(pcBuf);if(pcBuf){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}pcPage='room';pcBuf=MP.code||'';hint(`Your name is ${n}.`,2000)}}}
+  else if(pcBuf.length<(pcPage==='room'?8:10))pcBuf+=k;
   mpDraw()}
 function buildPC(){const g=new THREE.Group();g.position.set(HX-HW+.85,0,6.5);g.rotation.y=Math.PI/2;hubGroup.add(g);
   const desk=M({color:0x6a6e74,roughness:.5,metalness:.3}),dark=M({color:0x1c1e22,roughness:.6}),beige=M({color:0xcfc6b0,roughness:.7});
@@ -4054,15 +4075,17 @@ function buildPC(){const g=new THREE.Group();g.position.set(HX-HW+.85,0,6.5);g.r
   // the keyboard: big keys you can poke
   bx(dark,1.5,.03,.62,0,.8,.14);
   const rows=[['1','2','3','4','5','6','7','8','9','0'],['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L','DEL'],['Z','X','C','V','B','N','M','ENTER']],
-    top=[['ROOM',-.6],['NAME',-.3],['RAND',0],['LEAVE',.3]];
+    top=[['ROOM',-.6],['NAME',-.3],['RAND',0],['LEAVE',.3],['OWNER',.6]];
   const mk=(lab,x,z,w,col)=>{const key=bx(M({color:col,roughness:.6}),w,.035,.1,x,.83,z);
     const tx=new THREE.Mesh(new THREE.PlaneGeometry(w*.92,.085),new THREE.MeshBasicMaterial({map:textTex([lab],{bg:'#'+new THREE.Color(col).getHexString(),color:'#111',font:`bold ${lab.length>2?44:80}px Inter, sans-serif`,w:lab.length>2?256:128,h:96}),toneMapped:false}));
     tx.rotation.x=-Math.PI/2;tx.position.set(x,.849,z);g.add(tx);pcKeys.push({k:lab,mesh:key,pos:new THREE.Vector3(),push:0})};
   rows.forEach((r,ri)=>{let x=-.63+(ri===2?.04:ri===3?.1:0);r.forEach(lab=>{const w=lab.length>1?(lab==='ENTER'?.27:.17):.12;mk(lab,x+w/2-.06,ri*.115-.1,w,lab.length>1?0xffd27a:0xf2efe6);x+=w+.02})});
-  top.forEach(([lab,x])=>mk(lab,x,.385,.26,lab==='LEAVE'?0xff8a7a:0x8ad0ff));
+  top.forEach(([lab,x])=>mk(lab,x,.385,.26,lab==='LEAVE'?0xff8a7a:lab==='OWNER'?0xffd23a:0x8ad0ff));
   hubGroup.updateMatrixWorld(true);pcKeys.forEach(k=>k.mesh.getWorldPosition(k.pos));
   const sp=new THREE.Vector3();scr.getWorldPosition(sp);hubButtons.push({kind:'pc',mesh:scr,base:scr.position.y,pos:sp,r:.5,label:'use the computer (multiplayer)',push:0,pc:true});
   mpDraw()}
+async function mpTryOwner(code){code=String(code||'').toUpperCase().trim();if(!code)return;const ok=(await mpSha(code))===OWNER_HASH;
+  if(ok){mpOwnerCode=code;mpIsOwner=true;try{localStorage.setItem('hollowOwner',code)}catch(e){}hint('Owner badge on. Everyone in your room sees it.',3000);if(MP.code)mpJoin(MP.code)}else hint('That owner code is wrong.',2500);mpDraw()}
 function pcTick(dt){for(const k of pcKeys){k.push=Math.max(0,k.push-dt);k.mesh.position.y=.83-(k.push>0?.015:0)}
   if(!renderer.xr.isPresenting)return;
   hands.forEach(h=>{if(!h.g.userData.src)return;h.g.getWorldPosition(_hw);let near=null;
@@ -4070,7 +4093,7 @@ function pcTick(dt){for(const k of pcKeys){k.push=Math.max(0,k.push-dt);k.mesh.p
     if(near&&near!==h.pcOn){near.push=.15;pcPress(near.k);buzz(h,.5,30)}h.pcOn=near})}
 /* ---- on a computer or phone: a small panel ---- */
 function mpPanel(open){const el=$('mpPanel');if(!el)return;el.classList.toggle('hide',!open);if(open){try{document.exitPointerLock?.()}catch(e){}$('mpCode').value=MP.code||pcBuf||'';$('mpNameIn').value=mpName;$('mpStatus').textContent=MP.status;setTimeout(()=>$('mpCode').focus(),50)}else if(playing)reqLock()}
-$('mpJoin').onclick=()=>{const n=mpSafeName($('mpNameIn').value);if($('mpNameIn').value.trim()){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}}mpJoin($('mpCode').value)};
+$('mpJoin').onclick=async()=>{if($('mpOwnIn').value.trim()&&!mpIsOwner){await mpTryOwner($('mpOwnIn').value);if(mpIsOwner&&MP.code)return}const n=mpSafeName($('mpNameIn').value);if($('mpNameIn').value.trim()){mpName=n;try{localStorage.setItem('hollowName',n)}catch(e){}}mpJoin($('mpCode').value)};
 $('mpLeave').onclick=()=>mpLeave();$('mpClose').onclick=()=>mpPanel(false);$('mpOpen').onclick=()=>mpPanel(true);
 $('mpRand').onclick=()=>{$('mpCode').value=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('')};
 $('mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpJoin').click()});
@@ -4175,7 +4198,7 @@ renderer.setAnimationLoop(()=>{
     // the beast
     tmp.set(stalker.position.x,stalker.position.y+2.6,stalker.position.z).sub(head);
     const dist=Math.hypot(tmp.x,tmp.z);tmp.normalize();
-    const seen=tmp.dot(fwd)>.8&&dist<30;
+    const seen=tmp.dot(fwd)>.8&&dist<30||mpAnySee();
     stingCD-=dt;
     if(seen&&!wasSeen&&dist<20&&stingCD<=0&&active){sfx.sting();stingCD=12}
     wasSeen=seen;
