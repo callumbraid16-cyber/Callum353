@@ -343,6 +343,7 @@ function groundAt(x,z,maxY){
   if(level===3)return mFloorAt(mcx(x),mcz(z));
   if(level===4)return shopFloor(x,z);
   if(level===5)return hubGround(x,z,maxY);
+  if(level===6)return facGround(x,z,maxY);
   let h=0;const c=v=>{if(v<=maxY&&v>h)h=v};
   if(Math.hypot(x,z)<R+.42)c(WALL_H);
   for(const p of plats)if(Math.abs(x-p.x)<p.s/2&&Math.abs(z-p.z)<p.s/2)c(p.y);
@@ -1365,6 +1366,7 @@ function mutLimbs(dt){const m=mut;mutant.updateMatrixWorld(true);
 }
 // noises the player makes: if it can hear them, it comes
 function mutHear(radius){
+  if(level===6){facHear(radius);return}
   if(level===3){mineHear(radius);return}
   if(level!==2||!active||pendingEnd)return;
   const P=mutant.position,straight=Math.hypot(head.x-P.x,head.z-P.z),pd=distF[cellX(P.x)+cellZ(P.z)*LW],path=pd>=0?pd*CS:999;
@@ -1866,7 +1868,7 @@ function mineAudio(on){if(!ac)return;
 
 /* ---------- mine state ---------- */
 let cogs=0,mineT=0,mActiveDelay=0,mIntroT=0,mPending=null,mEndT=0,mHintCD=0,mLightAcc=0,mDripT=2,mBubT=1,mRumbleT=20,mEvT=25,mDeadT=0,mScareBy='miner',mChase=0,mHeardHint=false,mMournHint=false,mMinerHint=false;
-function mineHear(radius){ // a noise you make: if the miner is close enough (by tunnel), it comes to look
+function mineHear(radius){if(level===6){facHear(radius);return} // a noise you make: if the miner is close enough (by tunnel), it comes to look
   if(level!==3||!active||mPending)return;const P=miner.position,pd=mDist[mcx(P.x)+mcz(P.z)*MW],path=pd>=0?pd*MCS:999,straight=Math.hypot(head.x-P.x,head.z-P.z);
   if((path<=radius||straight<=radius*.4)&&mnr.state!=='hunt'){mnr.state='search';mnr.lastSeen.set(head.x,0,head.z);mnr.searchT=0;mnr.lostT=0;if(Math.random()<.5)nsfx.grunt(panTo(P.x,P.z),.8)}}
 function mineNoiseAt(x,z){ // the hooded one's scream: the miner always hears it
@@ -2034,14 +2036,15 @@ const forestFog=scene.fog,forestBg=scene.background;
 const labFog=new THREE.FogExp2(0x0d0203,.07),labBg=new THREE.Color(0x020001);
 const mineFog=new THREE.FogExp2(0x080504,.055),mineBg=new THREE.Color(0x020101);
 function setWorld(lv){
-  level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5;if(hubGroup)hubGroup.visible=hub;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop;
+  level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
   LIGHTS.forEach(l=>l.g.visible=!under&&!l.got);exitHalo.visible=!under&&exitOpen;
-  scene.fog=hub?hubFog:shop?shopFog:lab?labFog:mine?mineFog:forestFog;scene.background=hub?hubBg:shop?shopBg:lab?labBg:mine?mineBg:forestBg;
-  hemi.color.set(hub?0xffffff:shop?0x5a4030:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(hub?0xb8b2a8:shop?0x140c06:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=hub?1.0:shop?.95:lab?.3:mine?.32:.9;
-  renderer.toneMappingExposure=hub?1.05:shop?1.3:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
+  scene.fog=fac?facFog:hub?hubFog:shop?shopFog:lab?labFog:mine?mineFog:forestFog;scene.background=fac?facBg:hub?hubBg:shop?shopBg:lab?labBg:mine?mineBg:forestBg;
+  hemi.color.set(fac?0x4a5670:hub?0xffffff:shop?0x5a4030:lab?0x3a161b:mine?0x3a2a1e:0x5570ad);hemi.groundColor.set(fac?0x0e0c0a:hub?0xb8b2a8:shop?0x140c06:lab?0x0a0407:mine?0x0a0604:0x242d42);hemi.intensity=fac?.42:hub?1.0:shop?.95:lab?.3:mine?.32:.9;
+  renderer.toneMappingExposure=fac?1.3:hub?1.05:shop?1.3:lab?1.2:mine?1.3:1.25;stalker.visible=!under;mutant.visible=lab;phantom.visible=false;
   grainEl.classList.toggle('hide',!under||shop||hub);
-  if(ac){windGain?.gain.setTargetAtTime(under?0:.06,ac.currentTime,.5);labAudio(lab);mineAudio(mine)}
+  if(facGroup){facGroup.visible=fac;if(fac){facGroup.add(mutant);facGroup.add(miner);facGroup.add(mourner);mutant.visible=miner.visible=mourner.visible=stalker.visible=true}else if(mutant.parent===facGroup){labGroup.add(mutant);mineGroup.add(miner);mineGroup.add(mourner);mutant.visible=lab;miner.visible=mourner.visible=true}}
+  if(ac){windGain?.gain.setTargetAtTime(under?0:.06,ac.currentTime,.5);labAudio(lab);mineAudio(mine||fac)}
 }
 
 /* ---------- THE ROOT CELLAR: the cosmetics shop. Drop down the hole in the stump floor, follow the root tunnel down.
@@ -2791,7 +2794,7 @@ const wrist=new THREE.Mesh(new THREE.PlaneGeometry(.12,.045),new THREE.MeshBasic
 wrist.position.set(0,.05,.05);wrist.rotation.x=-1;
 function updateCount(){
   let isMining=false;try{isMining=mode==='mining'}catch(e){}
-  if(isMining&&level===3){hud();return}
+  if(isMining&&(level===3||level===6)){hud();return}
   if(level===4){countEl.textContent=`The Root Cellar  ·  ${coins} coins`;wristDraw('Root Cellar');return}
   if(level===5){countEl.textContent=`The Lab  ·  ${coins} coins`;wristDraw('The Lab');return}
   const lab=level===2,mn=level===3,n=mn?cogs:lab?fuses:got(),tot=mn?4:lab?3:5;countEl.textContent=`${mn?'Cogs':lab?'Fuses':'Presents'} ${n} / ${tot}`;
@@ -2801,7 +2804,7 @@ updateCount();
 
 function begin(){playing=true;won=false;tb.classList.toggle('hide',!coarse||renderer.xr.isPresenting);ui.classList.add('hide');winEl.classList.add('hide');countEl.classList.remove('hide');audioStart()}
 $('play').onclick=()=>{wantVR=false;enterHub();begin();reqLock();
-  hint(coarse?'Welcome to the lab. The wooden door is the shop. Walk up to a big button and tap Use to play a mode.':'Welcome to the lab. The wooden door is the shop. Look at a big button and press E to play a mode.',7000)};
+  hint(coarse?'Welcome to the lab. The wooden door is the shop, the dark doorway leads into the facility (and the mine). Walk up to a big button and tap Use to play a mode.':'Welcome to the lab. The wooden door is the shop, the dark doorway leads into the facility (and the mine). Look at a big button and press E to play a mode.',7000)};
 /* the loading screen between picking a mode and playing: mode, map, a tip, and a bar while the world is set up */
 const TIPS=['Rarer ore glows, and it lies deeper in the mine.','Mining mode has no monsters. Take your time and dig.','Bank your ore often. Fall in the green water and you drop your bag.','The beast only moves when you look away. Keep it in sight.','Subject 9 is blind. It hunts by sound. Walk, don\'t run.',
   'The Miner sees your flashlight from far away. Sometimes the dark is safer.','Shine your light at the hooded one and it runs. Something else hears it scream.',
@@ -2859,7 +2862,7 @@ function setupMode(){
     if(survMap===2){enterLab(true);labActiveDelay=5}
     else if(survMap===3){enterMines(true);mActiveDelay=5}
     else{resetGame();LIGHTS.forEach(l=>{l.got=true;l.g.visible=false});wasOutside=true;activeDelay=6}
-  }else if(mode==='mining'){enterMines(true);mActiveDelay=8;COGS.forEach(c=>{c.got=true;c.g.visible=false});resetOres()}
+  }else if(mode==='mining'){facEnter()}
   else if(mode==='nightmare'||level!==1||won)resetGame();
   updateCount();hud();
   setTimeout(()=>{if(!playing)return;
@@ -2940,22 +2943,65 @@ const ORES=[
   {k:'void',n:'Void crystal',v:200,hp:7,c:0xa040ff,style:'gem',halo:true}];
 // how likely each ore is, by how deep (far from the lift) the spot is: r goes 0..1
 const oreWeights=r=>[40*(1-r)+6,28,r>.15?22:0,r>.3?15:0,r>.4?11:0,r>.5?8:0,r>.62?5:0,r>.75?2.5:0];
-const oreGroup=new THREE.Group();oreGroup.visible=false;mineGroup.add(oreGroup);
+/* =====================================================================
+   THE FACILITY: a huge ruined complex through the dark doorway in the lab.
+   Laid out once from a fixed seed so it's the same map every time:
+   labs (Subject 9), an overgrown atrium (the beast), crumbling ruins (the hooded one)
+   and the mine wing (the Miner), where the ore is.
+   ===================================================================== */
+const FW=44,FH=44,FCS=3,FOX=3000-FW*FCS/2,FOZ=-FH*FCS/2;
+const FG=new Uint8Array(FW*FH),FZ=new Uint8Array(FW*FH),FWH=new Float32Array(FW*FH);
+const fcc=(x,z)=>new THREE.Vector3(FOX+x*FCS+FCS/2,0,FOZ+z*FCS+FCS/2);
+const fcx=x=>Math.floor((x-FOX)/FCS),fcz=z=>Math.floor((z-FOZ)/FCS);
+const fin=(x,z)=>x>=0&&z>=0&&x<FW&&z<FH;
+const fopen=(x,z)=>fin(x,z)&&FG[x+z*FW]===1;
+var facGroup=new THREE.Group();facGroup.visible=false;scene.add(facGroup);
+const facRooms=[],FGATE={x:2,z:36,w:6,h:5};let facD0,facPickC=-1,facCartC=-1,facCaves=[];
+{let sd=90210;const R=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},RI=(a,b)=>a+Math.floor(R()*(b-a+1));
+  const zoneOf=(x,z)=>x<FW/2?(z<FH/2?1:0):(z<FH/2?2:3);
+  const carve=(x,z)=>{if(x>0&&z>0&&x<FW-1&&z<FH-1)FG[x+z*FW]=1};
+  const room=(x,z,w,h)=>{for(let j=z;j<z+h;j++)for(let i=x;i<x+w;i++)carve(i,j);facRooms.push({x,z,w,h,cx:x+(w>>1),cz:z+(h>>1)})};
+  const free=(x,z,w,h)=>{if(x<1||z<1||x+w>FW-1||z+h>FH-1)return false;for(let j=z-1;j<=z+h;j++)for(let i=x-1;i<=x+w;i++)if(FG[i+j*FW])return false;return true};
+  room(FGATE.x,FGATE.z,FGATE.w,FGATE.h); // the gate room you arrive in
+  room(25,4,14,12);                       // the atrium: one huge open hall
+  for(let k=0;k<200&&facRooms.length<26;k++){const w=RI(3,7),h=RI(3,7),x=RI(1,FW-1-w),z=RI(1,FH-1-h);if(zoneOf(x+(w>>1),z+(h>>1))===3)continue;if(free(x,z,w,h))room(x,z,w,h)}
+  // the mine wing: twisting caves instead of rooms
+  for(let k=0;k<7;k++){let x=RI(25,40),z=RI(25,40);facCaves.push({cx:x,cz:z});
+    for(let s=0;s<85;s++){carve(x,z);if(R()<.35)carve(x+1,z);if(R()<.35)carve(x,z+1);const d=MD[RI(0,3)];x=Math.max(23,Math.min(41,x+d[0]));z=Math.max(23,Math.min(41,z+d[1]))}}
+  for(const c of facCaves){const r=RI(1,2);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)carve(c.cx+i,c.cz+j)}
+  const nodes=[...facRooms,...facCaves];
+  const corr=(a,b)=>{let x=a.cx,z=a.cz;const hf=R()<.5,wide=R()<.3;
+    const sx=()=>{while(x!==b.cx){carve(x,z);if(wide)carve(x,z+1);x+=Math.sign(b.cx-x)}},sz=()=>{while(z!==b.cz){carve(x,z);if(wide)carve(x+1,z);z+=Math.sign(b.cz-z)}};
+    if(hf){sx();sz()}else{sz();sx()}carve(x,z)};
+  for(let i=1;i<nodes.length;i++){let best=0,bd=1e9;for(let j=0;j<i;j++){const d=Math.hypot(nodes[i].cx-nodes[j].cx,nodes[i].cz-nodes[j].cz);if(d<bd){bd=d;best=j}}corr(nodes[i],nodes[best])}
+  for(let k=0;k<12;k++){const a=nodes[RI(0,nodes.length-1)],b=nodes[RI(0,nodes.length-1)];if(a!==b&&Math.hypot(a.cx-b.cx,a.cz-b.cz)<18)corr(a,b)}
+  // keep only what you can reach from the gate
+  const k0=(FGATE.x+3)+(FGATE.z+2)*FW,D=new Int16Array(FW*FH).fill(-1),q=[k0];D[k0]=0;
+  for(let i=0;i<q.length;i++){const c=q[i],x=c%FW,z=(c-x)/FW;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz;if(!fopen(X,Z))continue;const k=X+Z*FW;if(D[k]>=0)continue;D[k]=D[c]+1;q.push(k)}}
+  for(let k=0;k<FW*FH;k++)if(FG[k]&&D[k]<0)FG[k]=0;
+  facD0=D;
+  for(let z=0;z<FH;z++)for(let x=0;x<FW;x++){const k=x+z*FW;FZ[k]=zoneOf(x,z);
+    if(x>=FGATE.x&&x<FGATE.x+FGATE.w&&z>=FGATE.z&&z<FGATE.z+FGATE.h)FZ[k]=4;
+    FWH[k]=FZ[k]===3?6.5:(x===0||z===0||x===FW-1||z===FH-1)?6:R()<.3?2.9+R()*1.8:5.5}
+  // the way into the mine wing: the mine cell nearest the gate with rock to its west (for the pickaxe) and room beside it for the ore cart
+  let bd=1e9;for(let k=0;k<FW*FH;k++){if(!FG[k]||FZ[k]!==3||D[k]<0||D[k]>=bd)continue;const x=k%FW,z=(k-x)/FW;if(fopen(x-1,z))continue;
+    const nb=[[1,0],[0,1],[0,-1]].map(([dx,dz])=>[x+dx,z+dz]).find(([X,Z])=>fopen(X,Z)&&FZ[X+Z*FW]===3);if(!nb)continue;bd=D[k];facPickC=k;facCartC=nb[0]+nb[1]*FW}
+}
+const oreGroup=new THREE.Group();facGroup.add(oreGroup);
 const oreNodes=[];let pickOn=null,bag={n:0,v:0},runBanked=0,miningDone=false,mineUseKey=false,mineCD=0,oreAim=null;
 const NUGS=8,GEMS=7,CHIPS=48,chipList=[];
 let oreRock,oreNug,oreGem,oreChips;
 const oreHaloTex=_haloTex();function _haloTex(){return _haloT||(_haloT=tex(128,128,(g,w)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.3,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)}))}
 var _haloT;
-{ // pick spots against the tunnel walls, spread out, rarer the deeper they are
-  const sx=2,sz=21,dist=new Int16Array(MW*MH).fill(-1),q=[sx+sz*MW];dist[q[0]]=0;
-  for(let i=0;i<q.length;i++){const c=q[i],x=c%MW,z=(c-x)/MW;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz,ch=mch(X,Z);if(ch==='#'||ch==='T'||dist[X+Z*MW]>=0)continue;dist[X+Z*MW]=dist[c]+1;q.push(X+Z*MW)}}
-  const cand=[];let maxD=1;
-  for(let z=0;z<MH;z++)for(let x=0;x<MW;x++){const ch=mch(x,z),d=dist[x+z*MW];if(!'.oc'.includes(ch)||d<3||MTOWER.has(x+z*MW))continue;
-    const walls=MD.filter(([dx,dz])=>mWall(x+dx,z+dz));if(!walls.length)continue;cand.push({x,z,d,walls});maxD=Math.max(maxD,d)}
+{ // ore spots against the rock walls of the facility's mine wing, rarer the deeper they are
+  const cand=[];let maxD=1,minD=1e9;
+  for(let z=0;z<FH;z++)for(let x=0;x<FW;x++){const k=x+z*FW,d=facD0[k];if(!FG[k]||FZ[k]!==3||d<0||k===facPickC||k===facCartC)continue;
+    const walls=MD.filter(([dx,dz])=>!fopen(x+dx,z+dz));if(!walls.length)continue;cand.push({x,z,d,walls});maxD=Math.max(maxD,d);minD=Math.min(minD,d)}
+  cand.forEach(c=>c.d=c.d-minD);maxD=Math.max(1,maxD-minD);
   for(let i=cand.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
   const taken=new Set();
-  for(const c of cand){if(oreNodes.length>=46)break;let near=false;for(const[dx,dz]of[[0,0],...MD])if(taken.has((c.x+dx)+(c.z+dz)*MW))near=true;if(near)continue;taken.add(c.x+c.z*MW);
-    const w=c.walls[Math.floor(Math.random()*c.walls.length)],p=mcc(c.x,c.z),off=MCS/2-.3,y=.35+Math.random()*1.05;
+  for(const c of cand){if(oreNodes.length>=56)break;let near=false;for(const[dx,dz]of[[0,0],...MD])if(taken.has((c.x+dx)+(c.z+dz)*FW))near=true;if(near)continue;taken.add(c.x+c.z*FW);
+    const w=c.walls[Math.floor(Math.random()*c.walls.length)],p=fcc(c.x,c.z),off=FCS/2-.3,y=.35+Math.random()*1.05;
     const ws=oreWeights(c.d/maxD),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot,t=0;while(r>ws[t]){r-=ws[t];t++}
     const n={x:p.x+w[0]*off,y,z:p.z+w[1]*off,nx:-w[0],nz:-w[1],t,hp:ORES[t].hp,alive:true,respawn:0,shake:0,i:oreNodes.length,chunks:[]};
     n.pos=new THREE.Vector3(n.x+n.nx*.18,y,n.z+n.nz*.18);
@@ -3017,7 +3063,7 @@ function chipTick(dt){let any=false;for(let i=0;i<CHIPS;i++){const c=chipList[i]
     oreChips.setMatrixAt(i,c.life>0?_om.compose(c.p,_oq.setFromAxisAngle(_op.set(.6,.8,0),c.r),_os.setScalar(Math.min(1,c.life*3))):_zero)}
   if(any)oreChips.instanceMatrix.needsUpdate=true}
 // the ore cart, beside the tunnel just up from the wrecked lift
-const cartP=mcc(2,19);cartP.x+=.68;
+const cartP=fcc(facCartC%FW,(facCartC/FW)|0);
 const cartSolid={x:cartP.x,z:cartP.z,r:.55,top:-99};mineSolids.push(cartSolid);
 {const g=new THREE.Group();g.position.set(cartP.x,0,cartP.z);oreGroup.add(g);
   const wood=M({map:mPlankTex,color:0x9a7650,roughness:.9}),iron=M({color:0x3a3430,roughness:.6,metalness:.5});
@@ -3067,7 +3113,7 @@ function makePick(c){c=c||{};const g=new THREE.Group(),hc=new THREE.Color(c.head
   if(c.glow){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:_haloTex(),color:hc,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));sp.position.y=.74;sp.scale.setScalar(.8);g.add(sp)}
   g.userData.tip=new THREE.Object3D();g.userData.tip.position.set(.33,.7,0);g.add(g.userData.tip);return g}
 let hasPick=false,pickSwing=0;
-const pickSpot=mcc(2,20);pickSpot.x-=MCS/2-.3;pickSpot.z+=.75;
+const pickSpot=fcc(facPickC%FW,(facPickC/FW)|0);pickSpot.x-=FCS/2-.3;
 const pickRack=new THREE.Group();{const pk=makePick();pk.rotation.y=Math.PI/2;pk.scale.setScalar(1.3);pickRack.add(pk)}pickRack.position.set(pickSpot.x,.02,pickSpot.z);pickRack.rotation.z=.22;oreGroup.add(pickRack);
 const pickHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:oreHaloTex,color:0xfff0b0,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
 pickHalo.position.set(pickSpot.x-.05,.85,pickSpot.z);pickHalo.scale.setScalar(1.1);oreGroup.add(pickHalo);
@@ -3087,29 +3133,29 @@ function pickRestyle(){const c=cosById[cosEq.pick]||cosById.p_old;if(pickStyle==
   const par=pickHeld.parent,p=pickHeld.position.clone(),r=pickHeld.rotation.clone(),sc=pickHeld.scale.x,v=pickHeld.visible;par?.remove(pickHeld);
   pickHeld=makePick(c);pickHeld.position.copy(p);pickHeld.rotation.copy(r);pickHeld.scale.setScalar(sc);pickHeld.visible=v;(par||scene).add(pickHeld);
   pickRack.clear();const pk=makePick(c);pk.rotation.y=Math.PI/2;pk.scale.setScalar(1.3);pickRack.add(pk)}
-function pickTick(dt){pickRestyle();const show=hasPick&&level===3&&mode==='mining'&&playing&&!won;pickHeld.visible=show;
+function pickTick(dt){pickRestyle();const show=hasPick&&level===6&&playing&&!won;pickHeld.visible=show;
   pickRack.visible=!hasPick;pickHalo.visible=!hasPick;pickSign.visible=!hasPick;if(!hasPick)pickHalo.material.opacity=.35+Math.sin(t*3)*.2;
   if(!show){pickTipOk=false;return}mountPick();
   if(pickParent===camera){pickSwing=Math.max(0,pickSwing-dt);const k=pickSwing>0?Math.sin((1-pickSwing/.28)*Math.PI):0,bob=Math.sin(t*1.6)*.006;pickHeld.rotation.set(-.1-k*1.2,-.35,.5+k*.35);pickHeld.position.set(.4-k*.14,-.62+k*.06+bob,-.75-k*.22)}
   pickHeld.userData.tip.getWorldPosition(_pt);if(pickTipOk)pickTipV=_pt.distanceTo(_ptPrev)/Math.max(dt,1e-3);_ptPrev.copy(_pt);pickTipOk=true}
 function pickTryGrab(){if(hasPick||Math.hypot(head.x-pickSpot.x,head.z-pickSpot.z)>1.3)return;hasPick=true;sfx.chime();
   hint(renderer.xr.isPresenting?'You picked up the pickaxe. Swing it at the ore with your right hand.':`You picked up the pickaxe. Aim at ore and ${coarse?'tap Use':'press E or click'} to swing.`,4500)}
-function needPick(){if(mHintCD>0)return;mHintCD=3;tone(300,240,.12,'square',.04);hint('You need a pickaxe to dig. It\'s leaning against the wall by the lift.',3500)}
+function needPick(){if(mHintCD>0)return;mHintCD=3;tone(300,240,.12,'square',.04);hint('You need a pickaxe to dig. It\'s leaning against the rock by the ore cart, where the mine starts.',3500)}
 
 function resetOres(){hasPick=false;pickSwing=0;oreNodes.forEach(n=>{n.alive=true;n.hp=ORES[n.t].hp;n.respawn=0;n.shake=0;setNode(n)});bag={n:0,v:0};runBanked=0;miningDone=false;oreAim=null;mineCD=0}
-function bagLostMsg(start){const v=bag.v,k=bag.n;bag={n:0,v:0};hud();
-  return v?`${start} You dropped your bag: ${k} ore worth ${v} coins, gone. You wake up in the wrecked lift.`:`${start} You wake up in the wrecked lift.`}
+function bagLostMsg(start,where='the wrecked lift'){const v=bag.v,k=bag.n;bag={n:0,v:0};hud();
+  return v?`${start} You dropped your bag: ${k} ore worth ${v} coins, gone. You wake up in ${where}.`:`${start} You wake up in ${where}.`}
 function hitOre(n){const o=ORES[n.t],pk=cosById[cosEq.pick]||cosById.p_old;n.hp-=pk.power;n.shake=.18;mineCD=pk.cd;oreBurst(n,n.hp>0?6:16);
   tone(1700+Math.random()*300,1300,.08,'triangle',.1);tone(3000,2500,.05,'sine',.05);noiseHit();mineHear(7);
   if(n.hp>0){setNode(n);return}
   n.alive=false;n.respawn=60+Math.random()*30;setNode(n);bag.n++;bag.v+=o.v;mineHear(9);
   if(o.v>=35)sfx.chime();else tone(520,780,.18,'sine',.08);
   popTxt=`+${o.n} (${o.v})`;popT=2.2;hud();
-  hint(`${o.n}! Worth ${o.v} coins. Your bag: ${bag.n} ore, ${bag.v} coins. Bank it at the ore cart by the lift.`,3000)}
+  hint(`${o.n}! Worth ${o.v} coins. Your bag: ${bag.n} ore, ${bag.v} coins. Bank it at the ore cart.`,3000)}
 function noiseHit(){if(!ac)return;const s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;const g=ac.createGain();
   g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);s.connect(f).connect(g).connect(master);s.start();s.stop(ac.currentTime+.15)}
 function miningTick(dt){
-  oreGroup.visible=true;cartSolid.top=1;happyMine(true,dt);chipTick(dt);pickTryGrab();
+  oreGroup.visible=true;cartSolid.top=1;chipTick(dt);pickTryGrab();
   for(const n of oreNodes)if(n.halo&&n.alive)n.halo.material.opacity=(ORES[n.t].style==='gem'?.6:.4)+Math.sin(t*2.2+n.i)*.18;
   shopCD-=dt;if(false){
     if(bag.v>0){const n=bag.n,v=bag.v;bag={n:0,v:0};runBanked+=v;earn(v,'ore banked',true);hud();hint(`Old Bones weighs your bag: ${n} ore for ${v} coins.`,3500)}enterShop()}mineCD-=dt;const xr=renderer.xr.isPresenting;
@@ -3217,7 +3263,7 @@ function buildHub(){
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.62),new THREE.MeshBasicMaterial({map:textTex(['ROOT CELLAR','the shop · walk in'],{bg:'#2a1a0e',color:'#ffd58a',font:'bold 54px "Special Elite", monospace',w:640,h:220}),toneMapped:false}));sign.position.set(0,3.35,.08);g.add(sign);
     const mat=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),M({color:0x7a2a20,roughness:.9}));mat.rotation.x=-Math.PI/2;mat.position.set(0,.005,.65);g.add(mat)}
   // the mode stations: a pedestal with a big button each, a screen on the wall above
-  const stations=[['story',-2.2],['survival',.9],['nightmare',4.0],['mining',7.1]];
+  const stations=[['story',-2.2],['survival',.9],['nightmare',4.0]];
   for(const[m,dx]of stations){const x=HX+dx,z=-HD+.65,col=MODE_COL[m];
     box(white,x,.4,z,1.3,.8,.8,true);box(M({color:col,roughness:.5}),x,.805,z,1.32,.012,.82);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.44),new THREE.MeshBasicMaterial({map:hubScreenTex(m),toneMapped:false}));scr.position.set(x,2.55,-HD+.04);hubGroup.add(scr);hubScreens[m]=scr;
@@ -3270,6 +3316,7 @@ function hubTick(dt){hubCD-=dt;drawHubBoard();happyTune(dt);
   if(transit)return;
   // the shop door
   if(Math.hypot(head.x-SHOPDOOR.x,head.z-(SHOPDOOR.z+.5))<.9&&hubCD<=0){hubCD=3;enterShop();return}
+  if(Math.abs(head.x-FACDOOR.x)<1&&head.z<FACDOOR.z+.75&&hubCD<=0){hubCD=3;enterFacility();return}
   // on screen: look at a button and press E / click / tap Use
   let best=null;if(!renderer.xr.isPresenting){let bd=.965;for(const b of hubButtons){_hb.subVectors(b.pos,head);const d=_hb.length();if(d>3.2)continue;const k=_hb.divideScalar(d).dot(fwd);if(k>bd){bd=k;best=b}}}
   if(best!==hubTarget){hubTarget=best;if(best)hint(`${coarse?'Tap Use':'Press E or click'} to ${best.label}${best.kind==='mode'&&best.m==='survival'?' ('+MAPN[survMap]+')':''}`,2200)}
@@ -3304,10 +3351,212 @@ function pvTick(){requestAnimationFrame(pvTick);if(!pvR||ui.classList.contains('
   pvApe.update(_pvH,yw,_pvL,_pvRr,null);pvR.render(pvScene,pvCam);
   const ce=$('avCoins');if(ce&&ce.textContent!==coins+' coins')ce.textContent=coins+' coins'}
 pvTick();
+/* ---- the facility: building it ---- */
+const facFog=new THREE.FogExp2(0x070a0e,.042),facBg=new THREE.Color(0x070a0e);
+const facLamps=[],facSolids=[cartSolid];let facDoorP=null,facSpawnP=null,facBy='beast',facDelay=0,facT=0,facBad=0,facBfsT=0,facAmbT=20;
+const facGood=new THREE.Vector3(),facDist=new Int16Array(FW*FH).fill(-1);
+function facBuild(){const g=facGroup,mid=new THREE.Vector3(FOX+FW*FCS/2,0,FOZ+FH*FCS/2),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3(),col=new THREE.Color();
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  // floors: cracked concrete, dirt in the mine wing, moss in the atrium
+  const conc=tex(512,512,(c,w,h)=>{c.fillStyle='#55534e';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const k=60+Math.random()*50|0;c.fillStyle=`rgba(${k},${k-2},${k-6},.4)`;c.fillRect(Math.random()*w,Math.random()*h,3,3)}
+    c.strokeStyle='rgba(20,18,16,.55)';c.lineWidth=2;for(let i=0;i<14;i++){c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*90;y+=(Math.random()-.5)*90;c.lineTo(x,y)}c.stroke()}
+    for(let i=0;i<10;i++){const gr=c.createRadialGradient(0,0,0,0,0,60);gr.addColorStop(0,'rgba(30,24,16,.35)');gr.addColorStop(1,'rgba(30,24,16,0)');c.save();c.translate(Math.random()*w,Math.random()*h);c.fillStyle=gr;c.fillRect(-60,-60,120,120);c.restore()}
+    c.strokeStyle='rgba(30,30,30,.4)';for(let i=0;i<=w;i+=128){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke()}});
+  conc.wrapS=conc.wrapT=THREE.RepeatWrapping;conc.repeat.set(FW*FCS/6,FH*FCS/6);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(FW*FCS,FH*FCS),M({map:conc,roughness:.92}));fl.rotation.x=-Math.PI/2;fl.position.copy(mid);g.add(fl);
+  const dirt=tex(256,256,(c,w,h)=>{c.fillStyle='#3a2c20';c.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const k=40+Math.random()*40|0;c.fillStyle=`rgba(${k+10},${k},${k-10},.5)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}});
+  dirt.wrapS=dirt.wrapT=THREE.RepeatWrapping;dirt.repeat.set(FW*FCS/2/4,FH*FCS/2/4);
+  const df=new THREE.Mesh(new THREE.PlaneGeometry(FW*FCS/2,FH*FCS/2),M({map:dirt,roughness:1}));df.rotation.x=-Math.PI/2;df.position.set(FOX+FW*FCS*.75,.004,FOZ+FH*FCS*.75);g.add(df);
+  // the walls: concrete blocks (some broken off short), rough rock in the mine wing
+  const cw=[],rw=[];for(let z=0;z<FH;z++)for(let x=0;x<FW;x++){const k=x+z*FW;if(FG[k])continue;let edge=false;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(fopen(x+i,z+j))edge=true;if(!edge)continue;(FZ[k]===3?rw:cw).push(k)}
+  const wallTex=tex(256,256,(c,w,h)=>{c.fillStyle='#8a8780';c.fillRect(0,0,w,h);for(let i=0;i<4000;i++){const k=110+Math.random()*50|0;c.fillStyle=`rgba(${k},${k-3},${k-8},.35)`;c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+    for(let i=0;i<7;i++){c.fillStyle=`rgba(40,34,24,${.12+Math.random()*.2})`;const x=Math.random()*w;c.fillRect(x,0,4+Math.random()*10,h*(.4+Math.random()*.6))}
+    c.fillStyle='rgba(30,50,20,.35)';c.fillRect(0,h*.82,w,h*.18);c.strokeStyle='rgba(0,0,0,.3)';c.strokeRect(0,0,w,h)});
+  const cwm=new THREE.InstancedMesh(G.box,M({map:wallTex,roughness:.95}),cw.length);
+  cw.forEach((k,i)=>{const c=fcc(k%FW,(k/FW)|0),h=FWH[k];cwm.setMatrixAt(i,m4.compose(v.set(c.x,h/2,c.z),q.identity(),s.set(FCS,h,FCS)));const t=.7+Math.random()*.35;cwm.setColorAt(i,col.setRGB(t,t*(Math.random()<.25?1.08:.98),t*.92))});g.add(cwm);
+  const rockTex=tex(256,256,(c,w,h)=>{c.fillStyle='#4a3a2c';c.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const k=50+Math.random()*60|0;c.fillStyle=`rgba(${k+12},${k},${k-12},.5)`;c.fillRect(Math.random()*w,Math.random()*h,3,3)}});
+  const rwm=new THREE.InstancedMesh(G.box,M({map:rockTex,roughness:1}),rw.length),lump=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),M({map:rockTex,roughness:1,flatShading:true}),rw.length*2);
+  rw.forEach((k,i)=>{const c=fcc(k%FW,(k/FW)|0),h=FWH[k];rwm.setMatrixAt(i,m4.compose(v.set(c.x,h/2,c.z),q.identity(),s.set(FCS,h,FCS)));
+    for(let j=0;j<2;j++){q.setFromEuler(new THREE.Euler(rnd(0,6),rnd(0,6),rnd(0,6)));lump.setMatrixAt(i*2+j,m4.compose(v.set(c.x+rnd(-.4,.4),rnd(.8,h-.8),c.z+rnd(-.4,.4)),q,s.set(rnd(1.5,1.62),rnd(1.2,2),rnd(1.5,1.62))))}});
+  q.identity();g.add(rwm);g.add(lump);
+  // rubble: on broken walls and scattered along the floors
+  const rub=[];for(const k of cw){const c=fcc(k%FW,(k/FW)|0);if(FWH[k]<5)for(let j=0;j<3;j++)rub.push([c.x+rnd(-1.3,1.3),FWH[k]+rnd(-.1,.1),c.z+rnd(-1.3,1.3),rnd(.3,.7)])}
+  for(let k=0;k<FW*FH;k++){if(!FG[k]||FZ[k]===4)continue;if(Math.random()<.45){const c=fcc(k%FW,(k/FW)|0);rub.push([c.x+rnd(-1.4,1.4),.08,c.z+rnd(-1.4,1.4),rnd(.12,.35),FZ[k]])}}
+  const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),M({color:0x77746e,roughness:1,flatShading:true}),rub.length);
+  rub.forEach((r,i)=>{q.setFromEuler(new THREE.Euler(rnd(0,6),rnd(0,6),rnd(0,6)));rm.setMatrixAt(i,m4.compose(v.set(r[0],r[1],r[2]),q,s.set(r[3],r[3]*.6,r[3]*.8)));const t=rnd(.35,.6);rm.setColorAt(i,r[4]===3?col.setRGB(t*.75,t*.55,t*.4):col.setRGB(t,t,t*.95))});g.add(rm);
+  // hanging vines and moss on the walls of the ruins and the atrium
+  const vin=[];for(const k of cw){if(FZ[k]!==0&&FZ[k]!==2)continue;const x=k%FW,z=(k/FW)|0,c=fcc(x,z);for(const[dx,dz]of MD){if(!fopen(x+dx,z+dz)||Math.random()<.6)continue;
+    for(let j=0;j<4;j++){const L=rnd(1,FWH[k]*.8);vin.push([c.x+dx*(FCS/2+.03)+(dz?rnd(-1.3,1.3):0),FWH[k]-L/2,c.z+dz*(FCS/2+.03)+(dx?rnd(-1.3,1.3):0),L,Math.atan2(dx,dz)])}}}
+  const vm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.12,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,side:THREE.DoubleSide}),vin.length);
+  vin.forEach((a,i)=>{q.setFromEuler(new THREE.Euler(0,a[4],0));vm.setMatrixAt(i,m4.compose(v.set(a[0],a[1],a[2]),q,s.set(1,a[3],1)));vm.setColorAt(i,col.setHSL(.25+Math.random()*.08,.4,.07+Math.random()*.07))});q.identity();g.add(vm);
+  // puddles and moss patches on the floor
+  const pud=[];for(let k=0;k<FW*FH;k++)if(FG[k]&&FZ[k]!==4&&Math.random()<.08){const c=fcc(k%FW,(k/FW)|0);pud.push([c.x+rnd(-.8,.8),c.z+rnd(-.8,.8),rnd(.5,1.3),FZ[k]])}
+  const pm=new THREE.InstancedMesh(new THREE.CircleGeometry(1,16),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.15,metalness:.3}),pud.length);
+  pud.forEach((p,i)=>{q.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));pm.setMatrixAt(i,m4.compose(v.set(p[0],.01,p[1]),q,s.set(p[2],p[2]*rnd(.6,1),1)));pm.setColorAt(i,col.setHex(p[3]===2?0x2a4a20:p[3]===1?0x3a0c0a:0x16191c))});q.identity();g.add(pm);
+  // the atrium: dead trees growing up through the floor
+  const tr=[];for(let k=0;k<FW*FH;k++)if(FG[k]&&FZ[k]===2&&Math.random()<.12){const c=fcc(k%FW,(k/FW)|0);tr.push([c.x+rnd(-.6,.6),c.z+rnd(-.6,.6),rnd(5,8)])}
+  const bark=M({color:0x3a3028,roughness:1});
+  const tm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.4,1,7),bark,tr.length),bm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.04,.12,1,5),bark,tr.length*5);
+  tr.forEach((t,i)=>{tm.setMatrixAt(i,m4.compose(v.set(t[0],t[2]/2,t[1]),q.identity(),s.set(1,t[2],1)));facSolids.push({x:t[0],z:t[1],r:.45,top:t[2]});
+    for(let j=0;j<5;j++){const a=rnd(0,6.28),y=t[2]*rnd(.45,.95),L=rnd(1,2.2);q.setFromEuler(new THREE.Euler(rnd(.6,1.2),a,0,'YXZ'));v.set(Math.sin(a)*L*.4,L*.35,Math.cos(a)*L*.4);
+      bm.setMatrixAt(i*5+j,m4.compose(v.set(t[0]+v.x,y+v.y,t[1]+v.z),q,s.set(1,L,1)))}});q.identity();g.add(tm);g.add(bm);
+  // the labs: toppled desks and cabinets, broken screens
+  const fur=[];for(let k=0;k<FW*FH;k++)if(FG[k]&&FZ[k]===1&&Math.random()<.22){const c=fcc(k%FW,(k/FW)|0),desk=Math.random()<.6;fur.push([c.x+rnd(-.8,.8),c.z+rnd(-.8,.8),desk])}
+  const fm=new THREE.InstancedMesh(G.box,M({color:0x5a5f66,roughness:.6,metalness:.3}),fur.length);
+  fur.forEach((f,i)=>{const tip=Math.random()<.35;q.setFromEuler(new THREE.Euler(tip?Math.PI/2:0,rnd(0,6),0));const sz=f[2]?[1.4,.75,.7]:[.6,1.7,.5];fm.setMatrixAt(i,m4.compose(v.set(f[0],tip?sz[2]/2:sz[1]/2,f[1]),q,s.set(...sz)));fm.setColorAt(i,col.setRGB(rnd(.5,.9),rnd(.5,.9),rnd(.55,.95)))});q.identity();g.add(fm);
+  // the mine wing: timber props holding up the rock
+  const props=[];for(let k=0;k<FW*FH;k++)if(FG[k]&&FZ[k]===3&&Math.random()<.1&&k!==facPickC&&k!==facCartC){const c=fcc(k%FW,(k/FW)|0);props.push([c.x+rnd(-1,1),c.z+rnd(-1,1)])}
+  const pr=new THREE.InstancedMesh(G.box,M({map:mPlankTex,color:0x8a6a48,roughness:.9}),props.length);
+  props.forEach((p,i)=>{pr.setMatrixAt(i,m4.compose(v.set(p[0],2.2,p[1]),q.identity(),s.set(.22,4.4,.22)));facSolids.push({x:p[0],z:p[1],r:.25,top:4.4})});g.add(pr);
+  // writing on the walls, in the labs and the ruins
+  const words=['IT HEARS YOU','DON\'T RUN','KEEP YOUR LIGHT OFF','DON\'T LOOK AWAY','IT ONLY MOVES WHEN YOU BLINK','THE LAMP SEES YOU','FOUR OF THEM','NOT ALONE'];
+  let wi=0;for(let n=0;n<400&&wi<14;n++){const k=cw[Math.floor(Math.random()*cw.length)];if(FZ[k]!==1&&FZ[k]!==0)continue;const x=k%FW,z=(k/FW)|0,c=fcc(x,z);
+    const d=MD.find(([dx,dz])=>fopen(x+dx,z+dz));if(!d)continue;const w=words[wi%words.length];wi++;
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.8),new THREE.MeshBasicMaterial({map:textTex([w],{color:'#8a0d08',font:'bold 92px "Special Elite", monospace',w:1024,h:300}),transparent:true,depthWrite:false}));
+    p.position.set(c.x+d[0]*(FCS/2+.02),rnd(1.3,2.2),c.z+d[1]*(FCS/2+.02));p.rotation.set(0,Math.atan2(d[0],d[1]),rnd(-.1,.1));g.add(p)}
+  // lamps: a few that still work (badly)
+  const lampRooms=facRooms.filter(r=>!(r.x===FGATE.x&&r.z===FGATE.z)).sort(()=>Math.random()-.5).slice(0,6);
+  const lampAt=(x,z,colr,inten,dist)=>{const L=new THREE.PointLight(colr,inten,dist,1.6);L.position.set(x,3.4,z);g.add(L);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:colr,toneMapped:false}));b.position.copy(L.position);g.add(b);facLamps.push({L,b,base:inten,ph:Math.random()*9,bad:Math.random()<.6})};
+  lampRooms.forEach(r=>{const c=fcc(r.cx,r.cz),z=FZ[r.cx+r.cz*FW];lampAt(c.x,c.z,z===1?0xff3420:z===2?0x9ae0b0:0xc8d4ff,1.3,16)});
+  facCaves.slice(0,2).forEach(cv=>{const c=fcc(cv.cx,cv.cz);lampAt(c.x,c.z,0xffa050,1.2,13)});
+  // the gate room: a warm light, the way back to the lab, and a map
+  const gc=fcc(FGATE.x+3,FGATE.z+2);{const L=new THREE.PointLight(0xffd8a8,1.4,16,1.6);L.position.set(gc.x,3.6,gc.z);g.add(L)}
+  facSpawnP=fcc(FGATE.x+1,FGATE.z+2);facDoorP=new THREE.Vector3(FOX+FGATE.x*FCS+.05,0,fcc(0,FGATE.z+2).z);
+  {const dg=new THREE.Group();dg.position.copy(facDoorP);dg.rotation.y=Math.PI/2;g.add(dg);
+    const wh=M({color:0xe8e6e0,roughness:.5}),bx=(m,w,h,d,x,y,z)=>{const b=new THREE.Mesh(G.box,m);b.scale.set(w,h,d);b.position.set(x,y,z);dg.add(b)};
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2.5),new THREE.MeshBasicMaterial({color:0xf4f2ea,toneMapped:false}));glow.position.set(0,1.25,.02);dg.add(glow);
+    bx(wh,.14,2.7,.14,-.87,1.35,.06);bx(wh,.14,2.7,.14,.87,1.35,.06);bx(wh,1.88,.16,.14,0,2.7,.06);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.5),new THREE.MeshBasicMaterial({map:textTex(['BACK TO THE LAB'],{bg:'#0e1a22',color:'#bfe6ff',font:'bold 70px "Special Elite", monospace',w:760,h:200}),toneMapped:false}));sg.position.set(0,3.1,.05);dg.add(sg);
+    const L=new THREE.PointLight(0xe8f4ff,.8,6,2);L.position.set(0,2,.8);dg.add(L)}
+  {const mc=tex(512,512,(c,w,h)=>{c.fillStyle='#10141a';c.fillRect(0,0,w,h);const sc=(w-40)/FW,ox=20,oy=20;const zc=['#6a6a72','#a04038','#4a8a52','#b08040','#e0d8c0'];
+      for(let z=0;z<FH;z++)for(let x=0;x<FW;x++){const k=x+z*FW;if(!FG[k])continue;c.fillStyle=zc[FZ[k]];c.fillRect(ox+x*sc,oy+z*sc,sc+.5,sc+.5)}
+      c.font='bold 22px monospace';c.textAlign='center';c.fillStyle='#fff';
+      const lab=(t,x,z)=>{c.fillText(t,ox+x*sc,oy+z*sc)};lab('LABS',11,6);lab('ATRIUM',32,17);lab('RUINS',9,26);lab('MINE',33,30);lab('YOU ARE HERE',8,43.3);
+      const pc=fcc(facPickC%FW,(facPickC/FW)|0);c.fillStyle='#ffd58a';c.beginPath();c.arc(ox+(facPickC%FW+.5)*sc,oy+(((facPickC/FW)|0)+.5)*sc,7,0,7);c.fill();c.fillText('ORE CART',ox+(facPickC%FW+.5)*sc,oy+(((facPickC/FW)|0)-1)*sc)});
+    const mp=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:mc,toneMapped:false}));const mz=FOZ+FGATE.z*FCS+.04;mp.position.set(gc.x,1.9,mz);g.add(mp);
+    const ttl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.55),new THREE.MeshBasicMaterial({map:textTex(['THE FACILITY · map'],{bg:'#10141a',color:'#ffd58a',font:'bold 80px "Special Elite", monospace',w:1100,h:180}),toneMapped:false}));ttl.position.set(gc.x,3.45,mz);g.add(ttl)}
+}
+// the facility's own lighting and ground
+function facGround(x,z,maxY){let h=0;const X=fcx(x),Z=fcz(z);if(fin(X,Z)&&!FG[X+Z*FW]&&FWH[X+Z*FW]<=maxY)h=FWH[X+Z*FW];
+  for(const o of facSolids)if(o.top>0&&o.top<=maxY&&Math.hypot(x-o.x,z-o.z)<o.r&&o.top>h)h=o.top;return h}
+function facCollide(p,q){const r=.3,X=fcx(q.x),Z=fcz(q.z);
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;const top=fin(x,z)?FWH[x+z*FW]:99;if(feetY>=top-.05)continue;
+    const x0=FOX+x*FCS,z0=FOZ+z*FCS,nx=Math.max(x0,Math.min(q.x,x0+FCS)),nz=Math.max(z0,Math.min(q.z,z0+FCS)),dx=q.x-nx,dz=q.z-nz,d=Math.hypot(dx,dz);
+    if(d<r){if(d<1e-6){q.x=p.x;q.z=p.z}else{q.x=nx+dx/d*r;q.z=nz+dz/d*r}}}
+  for(const o of facSolids){if(o.top<=0||feetY>=o.top-.05)continue;const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>1e-6){q.x=o.x+dx/d*m;q.z=o.z+dz/d*m}}}
+function facSurf(px,py,pz){_c(py,0,1,0);const X=fcx(px),Z=fcz(pz);
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=X+i,z=Z+j;if(fopen(x,z))continue;const h=fin(x,z)?FWH[x+z*FW]:8,c=fcc(x,z);_box(px,py,pz,c.x,h/2,c.z,FCS/2,h/2,FCS/2)}
+  for(const o of facSolids)if(o.top>0&&Math.abs(px-o.x)<2&&Math.abs(pz-o.z)<2)_cyl(px,py,pz,o.x,o.z,o.r,0,o.top)}
+/* ---- the facility: the four things that live in it ---- */
+function fbfs(D,sx,sz){D.fill(-1);if(!fopen(sx,sz))return D;const q=[sx+sz*FW];D[q[0]]=0;for(let i=0;i<q.length;i++){const c=q[i],x=c%FW,z=(c-x)/FW;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz;if(!fopen(X,Z))continue;const k=X+Z*FW;if(D[k]>=0)continue;D[k]=D[c]+1;q.push(k)}}return D}
+function flos(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.5);for(let i=1;i<n;i++){const t=i/n;if(!fopen(fcx(ax+(bx-ax)*t),fcz(az+(bz-az)*t)))return false}return true}
+const FM={beast:{g:stalker,D:new Int16Array(FW*FH),tk:-1},mut:{g:mutant,D:new Int16Array(FW*FH),tk:-1},miner:{g:miner,D:new Int16Array(FW*FH),tk:-1},mourner:{g:mourner,D:new Int16Array(FW*FH),tk:-1}};
+// walk one step along a distance map toward (tx,tz); false if it can't get there
+function fStep(g,D,sp,dt,tx,tz){const P=g.position,x=fcx(P.x),z=fcz(P.z);if(!fin(x,z))return false;const here=D[x+z*FW];if(here<0)return false;let gx=tx,gz=tz;
+  if(here>0){let best=here,bk=-1;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz;if(!fopen(X,Z))continue;const v=D[X+Z*FW];if(v>=0&&v<best){best=v;bk=X+Z*FW}}
+    if(bk>=0){const c=fcc(bk%FW,(bk/FW)|0);gx=c.x;gz=c.z;if(Math.hypot(tx-P.x,tz-P.z)<FCS*2.5&&flos(P.x,P.z,tx,tz)){gx=tx;gz=tz}}}
+  const dx=gx-P.x,dz=gz-P.z,l=Math.hypot(dx,dz);if(l<.05)return false;const m=Math.min(l,sp*dt);P.x+=dx/l*m;P.z+=dz/l*m;mTurn(g,Math.atan2(dx,dz),dt,9);return true}
+function fGo(o,tx,tz,sp,dt){const X=fcx(tx),Z=fcz(tz),k=X+Z*FW;if(o.tk!==k){o.tk=k;fbfs(o.D,X,Z)}return fStep(o.g,o.D,sp,dt,tx,tz)}
+function fRandCell(zone,minD){for(let i=0;i<400;i++){const k=Math.floor(Math.random()*FW*FH);if(!FG[k]||FZ[k]===4)continue;if(zone>=0&&FZ[k]!==zone)continue;if(minD&&!(facDist[k]>=minD))continue;return fcc(k%FW,(k/FW)|0)}
+  return minD?fRandCell(zone,0):fcc(FGATE.x+3,FGATE.z+2)}
+function fDirect(g,sp,dt){const P=g.position,dx=head.x-P.x,dz=head.z-P.z,l=Math.hypot(dx,dz)||1;P.x+=dx/l*Math.min(l,sp*dt);P.z+=dz/l*Math.min(l,sp*dt);mTurn(g,Math.atan2(dx,dz),dt,12)}
+function facReset(){fbfs(facDist,fcx(head.x),fcz(head.z));
+  stalker.position.copy(fRandCell(2,14));stalker.position.y=0;beast.air=null;beast.crawl=0;restPose();animateBeast(0,false);FM.beast.seen=false;
+  mutant.position.copy(fRandCell(1,14));mutant.rotation.z=0;mut.ceil=false;mut.flip=0;mut.leap=null;mut.state='roam';mut.wander=null;mut.rearT=0;mut.lunge=0;if(!mut.heard)mut.heard=new THREE.Vector3();mut.legs.forEach(L=>L.init=false);
+  miner.position.copy(fRandCell(3,10));mnr.state='patrol';mnr.digT=2;mnr.target.copy(fRandCell(3,0));mnr.limbs.forEach(L=>L.init=false);
+  mourner.position.copy(fRandCell(0,14));mrn.state='wait';mrn.waitT=25;mrn.burnT=0;mrn.limbs.forEach(L=>L.init=false);
+  for(const k in FM)FM[k].tk=-1}
+function facHear(r){if(level!==6||!active)return;const P=mutant.position,d=Math.hypot(head.x-P.x,head.z-P.z);
+  if(d<r*1.5){if(mut.state!=='hunt'){mut.rearT=.7;msfx.shriek(panTo(P.x,P.z),Math.max(.3,1-d/30))}mut.state='hunt';mut.heard.set(head.x,0,head.z);mut.huntT=3.5}
+  const Q=miner.position,dm=Math.hypot(head.x-Q.x,head.z-Q.z);if(r>=9&&dm<r*1.2&&mnr.state==='patrol'){mnr.state='search';mnr.lastSeen.set(head.x,0,head.z);mnr.searchT=0;mnr.digT=0}}
+function fBeast(dt,dist){const o=FM.beast,P=stalker.position;
+  tmp.set(P.x,1.6,P.z).sub(head);const dd=tmp.length()||1;tmp.divideScalar(dd);
+  const seen=dd<30&&tmp.dot(fwd)>.5&&flos(head.x,head.z,P.x,P.z)&&(dd<10||flashOn);
+  if(seen&&!o.seen){newPose();if(dd<18)sfx.sting()}o.seen=seen;
+  let mv=false;beast.wantCrawl=dist>7;
+  if(!seen){const sp=dist>20?3.2:4.1;if(dist<FCS*1.3&&flos(P.x,P.z,head.x,head.z))fDirect(stalker,sp,dt);else fStep(stalker,facDist,sp,dt,head.x,head.z);mv=true;
+    o.stomp=(o.stomp||0)+sp*dt;if(o.stomp>1.1){o.stomp=0;if(dist<20)sfx.stomp(1-dist/20);if(dist<26)sfx.jingle(1-dist/26)}}
+  stalker.position.y=0;animateBeast(dt,mv);
+  if(seen&&dist<14&&Math.random()<dt*.35){const a=beast.arms[Math.floor(Math.random()*5)];a.twitch=(Math.random()<.5?-1:1)*.35;sfx.click();sfx.jingle(.25)}
+  if(dist<1.5&&feetY<2.6){facBy='beast';jumpscare()}}
+function fMut(dt,dist){const m=mut,o=FM.mut,P=mutant.position;let sp=0;m.rearT-=dt;m.lunge=Math.max(-1,(m.lunge||0)-dt);
+  if(dist<2.4&&m.state!=='hunt'){m.state='hunt';m.heard.set(head.x,0,head.z);m.huntT=3;m.rearT=.6;msfx.shriek(panTo(P.x,P.z),1)}
+  if(m.state==='hunt'){m.huntT-=dt;sp=m.rearT>0?0:3.9;if(dist<2.4)m.heard.set(head.x,0,head.z);
+    if(sp>0){if(dist<FCS*1.3&&m.huntT>0&&flos(P.x,P.z,head.x,head.z))fDirect(mutant,sp,dt);else if(!fGo(o,m.heard.x,m.heard.z,sp,dt)||Math.hypot(m.heard.x-P.x,m.heard.z-P.z)<.8){if(m.huntT<=0){m.state='search';m.searchT=5}}}}
+  else if(m.state==='search'){m.searchT-=dt;mutant.rotation.y+=Math.sin(facT*2)*dt*2;if(m.searchT<=0){m.state='roam';m.wander=null}}
+  else{sp=1.4;if(!m.wander||Math.hypot(m.wander.x-P.x,m.wander.z-P.z)<.8)m.wander=fRandCell(Math.random()<.6?1:-1,0);if(!fGo(o,m.wander.x,m.wander.z,sp,dt))m.wander=null}
+  mutant.position.y=0;animateMutant(dt,sp);
+  m.spT=(m.spT||3)-dt;if(m.spT<=0){m.spT=4+Math.random()*6;m.spasm=.35;if(dist<20)msfx.crack(panTo(P.x,P.z),1-dist/20)}
+  if(dist<1.25&&feetY<2.4){facBy='mut';jumpscare()}}
+function fMiner(dt,dist){const m=mnr,o=FM.miner,P=miner.position;
+  const fwx=Math.sin(miner.rotation.y),fwz=Math.cos(miner.rotation.y),dl=dist||1,cosA=((head.x-P.x)*fwx+(head.z-P.z)*fwz)/dl;
+  const range=flashOn?24:8,cone=flashOn?.42:.72,sees=feetY<3&&(dist<1.8||(dist<range&&cosA>cone&&flos(P.x,P.z,head.x,head.z)));
+  let speed=0;m.roarCD-=dt;
+  if(sees){if(m.state!=='hunt'){if(m.roarCD<=0){nsfx.roar(panTo(P.x,P.z),Math.max(.4,1-dist/24));m.roarCD=8}sfx.sting();m.digT=0}m.state='hunt';m.lastSeen.set(head.x,0,head.z);m.lostT=0}
+  if(m.state==='hunt'){if(!sees){m.lostT+=dt;if(m.lostT>3.5){m.state='search';m.searchT=0}}speed=3.4;
+    if(sees&&dist<FCS*1.5)fDirect(miner,speed,dt);else if(sees)fStep(miner,facDist,speed,dt,head.x,head.z);else fGo(o,m.lastSeen.x,m.lastSeen.z,speed,dt)}
+  else if(m.state==='search'){speed=2.1;if(Math.hypot(m.lastSeen.x-P.x,m.lastSeen.z-P.z)>.8){if(!fGo(o,m.lastSeen.x,m.lastSeen.z,speed,dt))m.searchT=99}else{speed=0;m.searchT+=dt;miner.rotation.y+=Math.sin(facT*1.1)*dt*1.4}
+    if(m.searchT>4.5){m.state='patrol';m.target.copy(fRandCell(Math.random()<.7?3:-1,0))}}
+  else{if(m.digT>0){m.digT-=dt;if(m.digT<=0)m.target.copy(fRandCell(Math.random()<.7?3:-1,0))}
+    else{speed=1.3;if(Math.hypot(m.target.x-P.x,m.target.z-P.z)<.8){m.digT=3+Math.random()*4;speed=0}else if(!fGo(o,m.target.x,m.target.z,speed,dt))m.target.copy(fRandCell(3,0))}}
+  miner.position.y=0;animateMiner(dt,speed);
+  m.stepAcc+=speed*dt;if(m.stepAcc>.7){m.stepAcc=0;if(dist<22)nsfx.thud(panTo(P.x,P.z),1-dist/22)}
+  m.gruntT-=dt;if(m.gruntT<=0){m.gruntT=m.state==='hunt'?1.2+Math.random():4+Math.random()*5;if(dist<18)nsfx.grunt(panTo(P.x,P.z),1-dist/18)}
+  if(dist<1.45&&feetY<2.4){facBy='miner';mScareBy='miner';jumpscare()}}
+function fMourner(dt,dist){const m=mrn,o=FM.mourner,P=mourner.position;let speed=0;
+  tmp.set(P.x,1.4,P.z).sub(head);const dd=tmp.length()||1;tmp.divideScalar(dd);const look=tmp.dot(fwd),sight=dd<24&&flos(head.x,head.z,P.x,P.z);
+  const inBeam=flashOn&&flashK>.6&&flashBase>1&&dd<15&&look>.9&&sight;
+  if(m.state==='wait'){m.waitT-=dt;if(m.waitT<=0)m.state='stalk'}
+  else if(m.state==='stalk'){
+    if(inBeam){m.burnT+=dt;if(m.burnT>.22){m.state='flee';m.burnT=0;nsfx.wail(panTo(P.x,P.z),Math.max(.5,1-dd/20));flashEl.style.transition='none';flashEl.style.opacity=.12;setTimeout(()=>{flashEl.style.transition='opacity .6s';flashEl.style.opacity=0},90);
+      if(mnr.state!=='hunt'){mnr.state='search';mnr.lastSeen.set(P.x,0,P.z);mnr.searchT=0;mnr.digT=0}
+      let f=null;for(let i=0;i<30&&!f;i++){const c=fRandCell(-1,9);if(!flos(head.x,head.z,c.x,c.z))f=c}m.flee.copy(f||fRandCell(-1,9))}}
+    else m.burnT=Math.max(0,m.burnT-dt);
+    if(m.state==='stalk'){const watched=sight&&look>.75;speed=flashOn?(watched?.45:1.5):2.4;
+      if(sight&&dist<FCS*1.5)fDirect(mourner,speed,dt);else fStep(mourner,facDist,speed,dt,head.x,head.z)}}
+  else if(m.state==='flee'){speed=5;if(Math.hypot(m.flee.x-P.x,m.flee.z-P.z)<.8||!fGo(o,m.flee.x,m.flee.z,speed,dt)){m.state='wait';m.waitT=12+Math.random()*10}}
+  mourner.position.y=0;animateMourner(dt,speed);
+  m.stepAcc+=speed*dt;if(m.stepAcc>.9){m.stepAcc=0;if(dist<14)msfx.step(panTo(P.x,P.z),(1-dist/14)*.6)}
+  m.sobT-=dt;if(m.sobT<=0){m.sobT=3+Math.random()*4;if(m.state!=='flee'&&dist<16)nsfx.sob(panTo(P.x,P.z),1-dist/16)}
+  m.breathT-=dt;if(m.breathT<=0){m.breathT=2+Math.random()*1.5;if(m.state==='stalk'&&dist<6)nsfx.rasp(panTo(P.x,P.z),1-dist/6)}
+  if(m.state==='stalk'&&dist<1.35&&feetY<2.4){facBy='mourner';mScareBy='mourner';jumpscare()}}
+/* ---- the facility: getting in, staying alive, getting caught ---- */
+function facSpawn(){placeHead(facSpawnP.x,facSpawnP.z);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=0}facGood.set(facSpawnP.x,0,facSpawnP.z);flashBase=2.3}
+function facEnter(){setWorld(6);resetOres();facSpawn();facReset();active=false;facDelay=10;facT=0;scareT=0;updateCount()}
+const FAC_INTRO='The facility. Four things live in here: the beast, Subject 9, the Miner and the hooded one. The mine is down the corridor to the east: grab the pickaxe by the ore cart, dig ore and bank it in the cart. Walk back through the white door (or press M) to go back to the lab.';
+function enterFacility(){if(transit)return;transit=true;fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  setTimeout(()=>{transit=false;mode='mining';won=false;facEnter();playing=true;winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
+    fadeEl.style.transition='opacity 1.2s';fadeEl.style.opacity=0;hint(FAC_INTRO,10000)},480)}
+function facEndScare(){const by={beast:'The beast got you.',mut:'Subject 9 got you.',miner:'The Miner got you.',mourner:'The hooded one got you.'}[facBy]||'It got you.';
+  facSpawn();facReset();active=false;facDelay=7;flashEl.style.transition='opacity 1.4s';flashEl.style.opacity=0;hint(bagLostMsg(by,'the gate room'),5500)}
+function facTick(dt){facT+=dt;labT+=dt;mineT+=dt;
+  {const x=fcx(head.x),z=fcz(head.z),k=x+z*FW,inWall=!fopen(x,z)&&(!fin(x,z)||feetY<FWH[k]-.4);if(inWall){facBad+=dt;if(facBad>.4){facBad=0;placeHead(facGood.x,facGood.z);feetY=0;resetHands()}}else{facBad=0;if(fopen(x,z))facGood.set(head.x,0,head.z)}}
+  miningTick(dt);
+  if(!transit&&scareT<=0&&Math.hypot(head.x-facDoorP.x,head.z-facDoorP.z)<1.1){goHub();return}
+  facBfsT-=dt;if(facBfsT<=0){facBfsT=.25;fbfs(facDist,fcx(head.x),fcz(head.z))}
+  for(const L of facLamps){let k=1;if(L.bad){const s=Math.sin(facT*7+L.ph)+Math.sin(facT*13.3+L.ph*2);k=s>1.3?.1:s<-1.6?.4:1;if(Math.random()<.004)k=0}L.L.intensity=L.base*k;L.b.visible=k>.3}
+  if(facDelay>0&&scareT<=0){facDelay-=dt;if(facDelay<=0){active=true;sfx.jingle(.3);hint('Somewhere in the dark, something heard the door.',3500)}}
+  const dS=Math.hypot(head.x-stalker.position.x,head.z-stalker.position.z),dM=Math.hypot(head.x-mutant.position.x,head.z-mutant.position.z),
+    dN=Math.hypot(head.x-miner.position.x,head.z-miner.position.z),dH=Math.hypot(head.x-mourner.position.x,head.z-mourner.position.z);
+  if(active&&scareT<=0&&!won){fBeast(dt,dS);if(scareT<=0)fMut(dt,dM);if(scareT<=0)fMiner(dt,dN);if(scareT<=0)fMourner(dt,dH)}
+  else if(scareT<=0){animateBeast(dt,false);animateMutant(dt,0);animateMiner(dt,0);animateMourner(dt,0)}
+  facAmbT-=dt;if(facAmbT<=0){facAmbT=18+Math.random()*25;const r=Math.random(),p=(Math.random()-.5)*1.8;if(r<.3)lsfx.scream(p);else if(r<.6)nsfx.clink(p,.3);else if(r<.8)lsfx.whisper(p);else sfx.jingle(.08)}}
+facBuild();
+// the dark doorway in the lab that leads into the facility
+const FACDOOR={x:HX+7.2,z:-HD+.05};
+{const g=new THREE.Group();g.position.set(FACDOOR.x,0,FACDOOR.z);hubGroup.add(g);
+  const hz=tex(256,64,(c,w,h)=>{c.fillStyle='#f0c020';c.fillRect(0,0,w,h);c.fillStyle='#1a1a1a';for(let i=-2;i<10;i++){c.beginPath();c.moveTo(i*32,0);c.lineTo(i*32+16,0);c.lineTo(i*32-16,h);c.lineTo(i*32-32,h);c.fill()}});
+  const hm=M({map:hz,roughness:.6}),bx=(w,h,d,x,y,z)=>{const b=new THREE.Mesh(G.box,hm);b.scale.set(w,h,d);b.position.set(x,y,z);g.add(b)};
+  const hole=new THREE.Mesh(new THREE.PlaneGeometry(2.2,3),new THREE.MeshBasicMaterial({color:0x000000}));hole.position.set(0,1.5,.02);g.add(hole);
+  bx(.2,3.2,.16,-1.2,1.6,.06);bx(.2,3.2,.16,1.2,1.6,.06);bx(2.6,.22,.16,0,3.15,.06);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.9),new THREE.MeshBasicMaterial({map:textTex(['THE FACILITY','4 things live in here · the mine is inside'],{bg:'#140606',color:'#ff5a3c',font:'bold 56px "Special Elite", monospace',w:900,h:300}),toneMapped:false}));sg.position.set(0,3.75,.05);g.add(sg);
+  const L=new THREE.PointLight(0xff3020,.9,7,2);L.position.set(0,3,.9);g.add(L);
+  const fm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({color:0x7a1a10,transparent:true,opacity:.45}));fm.rotation.x=-Math.PI/2;fm.position.set(0,.006,.7);g.add(fm)}
 
 renderer.domElement.addEventListener('click',()=>{
   if(playing&&level===4&&document.pointerLockElement===renderer.domElement)shopUseKey=true;
-  if(playing&&level===3&&document.pointerLockElement===renderer.domElement)mineUseKey=true;
+  if(playing&&(level===3||level===6)&&document.pointerLockElement===renderer.domElement)mineUseKey=true;
   if(playing&&level===5&&document.pointerLockElement===renderer.domElement)hubUseKey=true;
   if(playing&&!renderer.xr.isPresenting&&document.pointerLockElement!==renderer.domElement){
     try{const p=renderer.domElement.requestPointerLock?.();p?.catch?.(()=>{})}catch(e){}
@@ -3361,7 +3610,7 @@ renderer.xr.addEventListener('sessionend',()=>{
 
 /* ---------- desktop / touch input ---------- */
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&playing)setFlash(!flashOn);if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE'&&level===3&&playing)mineUseKey=true;if(e.code==='KeyE'&&level===4&&playing)shopUseKey=true;if(e.code==='KeyE'&&level===5&&playing)hubUseKey=true;if(e.code==='KeyM'&&playing&&!transit&&scareT<=0){if(level===4)leaveShop();else if(level!==5&&!won)goHub()}});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&playing)setFlash(!flashOn);if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyE'&&(level===3||level===6)&&playing)mineUseKey=true;if(e.code==='KeyE'&&level===4&&playing)shopUseKey=true;if(e.code==='KeyE'&&level===5&&playing)hubUseKey=true;if(e.code==='KeyM'&&playing&&!transit&&scareT<=0){if(level===4)leaveShop();else if(level!==5&&!won)goHub()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousemove',e=>{
   if(!playing||renderer.xr.isPresenting)return;
@@ -3390,6 +3639,7 @@ function collide(p,q){
   if(level===3)return mineCollide(p,q);
   if(level===4)return shopCollide(p,q);
   if(level===5)return hubCollide(p,q);
+  if(level===6)return facCollide(p,q);
   const rp=Math.hypot(p.x,p.z);let rq=Math.hypot(q.x,q.z);
   if(feetY<WALL_H-.5){
     const door=Math.abs(Math.atan2(q.x,q.z))<GAP-.07;
@@ -3450,7 +3700,7 @@ function surf(p){
     const cx=cellX(px),cz=cellZ(pz);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const X=cx+dx,Z=cz+dz;if(X<0||Z<0||X>=LW||Z>=LH||!blocking(X,Z))continue;const c=cc(X,Z);_box(px,py,pz,c.x,LAB_H/2,c.z,CS/2,LAB_H/2+.5,CS/2)}
     for(const o of labSolids)_cyl(px,py,pz,o.x,o.z,o.r,0,Math.min(o.top,LAB_H));
-  }else if(level===3){mineSurf(px,py,pz)}else if(level===4){shopSurf(px,py,pz)}else if(level===5){hubSurf(px,py,pz)}else{
+  }else if(level===3){mineSurf(px,py,pz)}else if(level===4){shopSurf(px,py,pz)}else if(level===5){hubSurf(px,py,pz)}else if(level===6){facSurf(px,py,pz)}else{
     _c(py,0,1,0); // the snow
     // the stump: a thick ring of wood with a doorway, and its roof
     const r=Math.hypot(px,pz)||1e-6;
@@ -3563,7 +3813,7 @@ function gorilla(dt){
       if(h.was)h.first.copy(h.final).sub(h.cur);else{h.first.copy(_out).sub(h.cur);h.n=(h.n||new THREE.Vector3()).copy(glHitN);
         const hard=Math.min(1,(vel.length()+_mvv.length()/dt*.2)/5+.2);buzz(h,hard*.8,30);const kind=surfKind(_out,glHitN);
         if(kind==='floor'&&level===1)noise(.07,.05+hard*.08,700+Math.random()*300);else sfx.step(true);
-        if((level===2||level===3)&&kind==='floor'){if(level===2)echoStep();mutHear(3+hard*12)}}
+        if((level===2||level===3||level===6)&&kind==='floor'){if(level===2)echoStep();mutHear(3+hard*12)}}
       vel.set(0,0,0);coll[i]=true}});
   const both=(coll[0]||hands[0].was)&&(coll[1]||hands[1].was);
   _mvv.copy(hands[0].first).add(hands[1].first);if(both)_mvv.multiplyScalar(.5);
@@ -3626,8 +3876,9 @@ try{snapMode=localStorage.getItem('hollowSnap')!=='0'}catch(e){}
 let t=0,stepAcc=0,beatT=0,creakT=6,turnLatch=false,trigLatch=false,jumpLatch=false,wasOutside=false,active=false,activeDelay=0,
     unseenT=0,wasSeen=false,wasSeenPose=false,growlT=4,stompAcc=0,breathT=0,stingCD=0,scareT=0,lastInside=true,exitOpen=false;
 
-function jumpscare(){scareT=1.15;scared=true;sfx.scream();if(level===2)msfx.shriek(0,1);if(level===3){if(mScareBy==='miner'){nsfx.roar(0,1);nsfx.clink(0,1)}else nsfx.wail(0,1)}flashEl.style.transition='none';flashEl.style.opacity=.4}
+function jumpscare(){scareT=1.15;scared=true;sfx.scream();if(level===6){if(facBy==='mut')msfx.shriek(0,1);else if(facBy==='miner'){nsfx.roar(0,1);nsfx.clink(0,1)}else if(facBy==='mourner')nsfx.wail(0,1)}if(level===2)msfx.shriek(0,1);if(level===3){if(mScareBy==='miner'){nsfx.roar(0,1);nsfx.clink(0,1)}else nsfx.wail(0,1)}flashEl.style.transition='none';flashEl.style.opacity=.4}
 function endScare(){
+  if(level===6){facEndScare();return}
   if(mode==='survival'){survivalOver();return}
   if(mode==='nightmare'&&!(level===2&&pendingEnd==='bad')){nightmareOver();return}
   if(level===2){labEndScare();return}
@@ -3721,7 +3972,7 @@ renderer.setAnimationLoop(()=>{
     if(walkV.x*walkV.x+walkV.z*walkV.z>1e-4){
       const moved=moveHead(walkV.x*dt,walkV.z*dt);stepAcc+=moved;if(!xr&&grounded)bobPh+=moved*5.2;
       if(moved<Math.hypot(walkV.x,walkV.z)*dt*.3)walkV.multiplyScalar(.5); // walked into a wall
-      if(stepAcc>(run?.85:.7)&&grounded){stepAcc=0;sfx.step(feetY>.3);if(level===2||level===3){if(level===2)echoStep();mutHear(sneak?2.5:run?16:8)}}
+      if(stepAcc>(run?.85:.7)&&grounded){stepAcc=0;sfx.step(feetY>.3);if(level===2||level===3||level===6){if(level===2)echoStep();mutHear(sneak?2.5:run?16:8)}}
     }
     comfort(dt,xr);
     if(xr)gorilla(dt);
@@ -3744,7 +3995,7 @@ renderer.setAnimationLoop(()=>{
     }
 
     camera.getWorldPosition(head);
-    if(level===3)mineTick(dt);else if(level===2)labTick(dt);else if(level===4)shopTick(dt);else if(level===5)hubTick(dt);else{
+    if(level===3)mineTick(dt);else if(level===2)labTick(dt);else if(level===4)shopTick(dt);else if(level===5)hubTick(dt);else if(level===6)facTick(dt);else{
     const nowInside=Math.hypot(head.x,head.z)<R&&feetY<1;
     if(!nowInside&&!wasOutside){wasOutside=true;activeDelay=4;hint(flashOn?'Find the five presents. Don’t let it out of your sight.':'It’s dark. '+(xr?'Pull the trigger':coarse?'Tap the Light button':'Press F')+' for your flashlight.',6000)}
     if(nowInside!==lastInside&&windGain)windGain.gain.setTargetAtTime(nowInside?.06:.15,ac.currentTime,.8);
@@ -3805,7 +4056,7 @@ renderer.setAnimationLoop(()=>{
     scareT-=dt;
     // put its face right in front of yours, arms reaching
     const fl=Math.hypot(fwd.x,fwd.z)||1,ux=fwd.x/fl,uz=fwd.z/fl;
-    if(level===3)mineScare();else if(level===2)mutScare();else{
+    if(level===3||(level===6&&(facBy==='miner'||facBy==='mourner')))mineScare();else if(level===2||(level===6&&facBy==='mut'))mutScare();else{
     stalker.rotation.y=Math.atan2(-ux,-uz);reachPose();
     stalker.position.set(0,0,0);stalker.updateMatrixWorld(true);beast.head.getWorldPosition(tmp2);
     const sh=(Math.random()-.5)*.14;
@@ -3824,7 +4075,7 @@ const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({x:rig.position.x,z:rig.position.z,y:feetY,yaw,flash:flashOn,scared,changed,lights:LIGHTS.map(l=>l.got),level,fuses:FUSES.map(f=>f.got),secret:secretOpen,cogs:COGS.map(c=>c.got)}));
 setWorld(5);placeHead(HUBSPAWN.x,HUBSPAWN.z);yaw=0;
 const start=d=>{
-  if(!d||typeof d.x!=='number'||d.level===4||d.level===5)return;if(!d.level||d.level===1)setWorld(1);
+  if(!d||typeof d.x!=='number'||d.level>=4)return;if(!d.level||d.level===1)setWorld(1);
   rig.position.x=d.x;rig.position.z=d.z;feetY=+d.y||0;rig.position.y=feetY;yaw=+d.yaw||0;scared=!!d.scared;
   if(d.changed)changeNote();if(d.flash)setFlash(true);
   if(Array.isArray(d.lights))d.lights.forEach((v,i)=>{if(v&&LIGHTS[i]){LIGHTS[i].got=true;LIGHTS[i].g.visible=false}});
