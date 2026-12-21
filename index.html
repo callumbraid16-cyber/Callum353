@@ -2904,20 +2904,21 @@ function coinTick(dt){const ce=$('coins');ce.classList.toggle('hide',!playing||w
    MINING MODE: ore in the mine walls, an ore cart to bank it
    ===================================================================== */
 const ORES=[
-  {k:'coal',n:'Coal',v:5,hp:2,c:0x141418,glow:false},
-  {k:'copper',n:'Copper',v:8,hp:2,c:0xe0783a,glow:false},
-  {k:'iron',n:'Iron',v:12,hp:3,c:0xd8c0a8,glow:false},
-  {k:'silver',n:'Silver',v:20,hp:3,c:0xf2f6ff,glow:false},
-  {k:'gold',n:'Gold',v:35,hp:4,c:0xffc428,glow:true},
-  {k:'emerald',n:'Emerald',v:60,hp:5,c:0x2cff78,glow:true},
-  {k:'ruby',n:'Ruby',v:90,hp:5,c:0xff2244,glow:true},
-  {k:'void',n:'Void crystal',v:200,hp:7,c:0xb050ff,glow:true}];
+  {k:'coal',n:'Coal',v:5,hp:2,c:0x1c1c22,style:'nug'},
+  {k:'copper',n:'Copper',v:8,hp:2,c:0xff7a30,style:'nug'},
+  {k:'iron',n:'Iron',v:12,hp:3,c:0xe8b89a,style:'nug'},
+  {k:'silver',n:'Silver',v:20,hp:3,c:0xdfeaff,style:'nug',halo:true},
+  {k:'gold',n:'Gold',v:35,hp:4,c:0xffc020,style:'nug',halo:true},
+  {k:'emerald',n:'Emerald',v:60,hp:5,c:0x20ff70,style:'gem',halo:true},
+  {k:'ruby',n:'Ruby',v:90,hp:5,c:0xff1840,style:'gem',halo:true},
+  {k:'void',n:'Void crystal',v:200,hp:7,c:0xa040ff,style:'gem',halo:true}];
 // how likely each ore is, by how deep (far from the lift) the spot is: r goes 0..1
 const oreWeights=r=>[40*(1-r)+6,28,r>.15?22:0,r>.3?15:0,r>.4?11:0,r>.5?8:0,r>.62?5:0,r>.75?2.5:0];
 const oreGroup=new THREE.Group();oreGroup.visible=false;mineGroup.add(oreGroup);
 const oreNodes=[];let bag={n:0,v:0},runBanked=0,miningDone=false,mineUseKey=false,mineCD=0,oreAim=null;
-const CHUNKS=5;
-let oreRock,oreMetal,oreGlow;
+const NUGS=8,GEMS=7,CHIPS=48,chipList=[];
+let oreRock,oreNug,oreGem,oreChips;
+const oreHaloTex=tex(128,128,(g,w)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.3,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)});
 { // pick spots against the tunnel walls, spread out, rarer the deeper they are
   const sx=2,sz=21,dist=new Int16Array(MW*MH).fill(-1),q=[sx+sz*MW];dist[q[0]]=0;
   for(let i=0;i<q.length;i++){const c=q[i],x=c%MW,z=(c-x)/MW;for(const[dx,dz]of MD){const X=x+dx,Z=z+dz,ch=mch(X,Z);if(ch==='#'||ch==='T'||dist[X+Z*MW]>=0)continue;dist[X+Z*MW]=dist[c]+1;q.push(X+Z*MW)}}
@@ -2931,30 +2932,63 @@ let oreRock,oreMetal,oreGlow;
     const ws=oreWeights(c.d/maxD),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot,t=0;while(r>ws[t]){r-=ws[t];t++}
     const n={x:p.x+w[0]*off,y,z:p.z+w[1]*off,nx:-w[0],nz:-w[1],t,hp:ORES[t].hp,alive:true,respawn:0,shake:0,i:oreNodes.length,chunks:[]};
     n.pos=new THREE.Vector3(n.x+n.nx*.18,y,n.z+n.nz*.18);
-    // where its little chunks of ore sit, poking out of the rock
-    const tx=-n.nz,tz=n.nx;
-    for(let k=0;k<CHUNKS;k++){const a=(Math.random()-.5)*.42,b=(Math.random()-.5)*.36,o=.17+Math.random()*.1;
-      n.chunks.push({x:n.x+tx*a+n.nx*o,y:y+b,z:n.z+tz*a+n.nz*o,rx:Math.random()*6.28,ry:Math.random()*6.28,rz:Math.random()*6.28,s:.75+Math.random()*.6})}
-    n.rs=.85+Math.random()*.35;n.rry=Math.random()*6.28;n.d=c.d;oreNodes.push(n)}
+    n.d=c.d;oreNodes.push(n)}
   // make sure the deepest parts always hold at least one of each rare ore
   const deep=[...oreNodes].sort((a,b)=>b.d-a.d);
   [[7,3],[6,7],[5,11]].forEach(([t,top])=>{if(oreNodes.some(n=>n.t===t))return;const pool=deep.slice(0,top).filter(n=>n.t<5);if(pool.length)pool[Math.floor(Math.random()*pool.length)].t=t});
   oreNodes.forEach(n=>n.hp=ORES[n.t].hp);
   const N=oreNodes.length;
-  oreRock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.32,0),M({color:0x30261f,roughness:1,flatShading:true}),N);
-  oreMetal=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.55,flatShading:true}),N*CHUNKS);
-  oreGlow=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),N*CHUNKS);
-  [oreRock,oreMetal,oreGlow].forEach(m=>{m.frustumCulled=false;oreGroup.add(m)});
-  const col=new THREE.Color();
-  oreNodes.forEach(n=>{for(let k=0;k<CHUNKS;k++){col.setHex(ORES[n.t].c);oreMetal.setColorAt(n.i*CHUNKS+k,col);oreGlow.setColorAt(n.i*CHUNKS+k,col)}});
+  // a lumpy rock: a rough ball with every corner pushed in or out, darker and lighter patches
+  const rg=new THREE.IcosahedronGeometry(.3,1),rp=rg.attributes.position,rc=[],vmap=new Map(),v=new THREE.Vector3();
+  for(let i=0;i<rp.count;i++){v.fromBufferAttribute(rp,i);const key=v.x.toFixed(3)+','+v.y.toFixed(3)+','+v.z.toFixed(3);if(!vmap.has(key))vmap.set(key,[.8+Math.random()*.4,.75+Math.random()*.5]);const[k,sh]=vmap.get(key);
+    v.multiplyScalar(k);rp.setXYZ(i,v.x,v.y,v.z);rc.push(.085*sh,.068*sh,.056*sh)}
+  rg.setAttribute('color',new THREE.Float32BufferAttribute(rc,3));rg.computeVertexNormals();
+  oreRock=new THREE.InstancedMesh(rg,M({color:0xffffff,vertexColors:true,roughness:.95,flatShading:true}),N);
+  // ore materials pick up the instance colour as a faint glow too, so ore reads in the dark
+  const glowify=(mat,k)=>{mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance+=vColor*'+k.toFixed(2)+';\n#endif')};return mat};
+  // nuggets: little flattened lumps of metal pressed into the rock
+  oreNug=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.075,0),glowify(new THREE.MeshStandardMaterial({color:0x9a9a9a,roughness:.25,metalness:.45,flatShading:true}),.3),N*NUGS);
+  // crystals: six-sided spikes with a point on top
+  const cg=new THREE.LatheGeometry([new THREE.Vector2(0,-.02),new THREE.Vector2(.05,-.02),new THREE.Vector2(.055,.13),new THREE.Vector2(0,.22)],6);
+  oreGem=new THREE.InstancedMesh(cg,glowify(new THREE.MeshStandardMaterial({color:0x555555,roughness:.1,metalness:.2,flatShading:true}),1.1),N*GEMS);
+  [oreRock,oreNug,oreGem].forEach(m=>{m.frustumCulled=false;oreGroup.add(m)});
+  const col=new THREE.Color(),up=new THREE.Vector3(0,1,0),qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),d=new THREE.Vector3(),nrm=new THREE.Vector3(),tan=new THREE.Vector3();
+  oreNodes.forEach(n=>{const o=ORES[n.t];n.rs=.85+Math.random()*.35;nrm.set(n.nx,0,n.nz);tan.set(-n.nz,0,n.nx);
+    // the rock: its flat side against the wall, a random spin
+    qa.setFromUnitVectors(new THREE.Vector3(0,0,1),nrm);qb.setFromAxisAngle(nrm,Math.random()*6.28);n.rq=qb.clone().multiply(qa);
+    n.parts=[];const R=.3*n.rs;
+    if(o.style==='gem'){const base=new THREE.Vector3(n.x,n.y,n.z).addScaledVector(nrm,R*.35);
+      for(let k=0;k<GEMS;k++){d.copy(nrm).multiplyScalar(k===0?1.4:1).addScaledVector(tan,(Math.random()-.5)*1.6).addScaledVector(up,.7+(Math.random()-.4)*1.1).normalize();
+        const len=(k===0?2.6:1.3+Math.random()*1.1)*(n.t===7?1.25:1),w=1.2+Math.random()*.6;
+        n.parts.push({p:base.clone().addScaledVector(tan,(Math.random()-.5)*.12).addScaledVector(up,(Math.random()-.5)*.12),q:new THREE.Quaternion().setFromUnitVectors(up,d).multiply(new THREE.Quaternion().setFromAxisAngle(up,Math.random()*6)),s:new THREE.Vector3(w,len,w)})}}
+    else{const many=o.k==='coal'?NUGS:o.k==='gold'?6:NUGS-1;
+      for(let k=0;k<NUGS;k++){if(k>=many){n.parts.push(null);continue}
+        do{d.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().addScaledVector(nrm,.8).normalize()}while(d.dot(nrm)<.25);
+        const s=(o.k==='gold'?1.25:1)*(.7+Math.random()*.7);
+        n.parts.push({p:new THREE.Vector3(n.x,n.y,n.z).addScaledVector(d,R*.86),q:new THREE.Quaternion().setFromUnitVectors(up,d).multiply(new THREE.Quaternion().setFromAxisAngle(up,Math.random()*6)),s:new THREE.Vector3(1.3*s,.55*s,1.1*s)})}}
+    col.setHex(o.c);for(let k=0;k<NUGS;k++)oreNug.setColorAt(n.i*NUGS+k,col);for(let k=0;k<GEMS;k++)oreGem.setColorAt(n.i*GEMS+k,col);
+    // rare ore gets a soft glow around it
+    if(o.halo){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:oreHaloTex,color:o.c,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+      sp.position.set(n.x+n.nx*.25,n.y,n.z+n.nz*.25);sp.scale.setScalar(o.style==='gem'?1.4:.9);oreGroup.add(sp);n.halo=sp}});
+  // chips that fly off when you hit ore
+  oreChips=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.035,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,flatShading:true}),CHIPS);oreChips.frustumCulled=false;oreGroup.add(oreChips);
+  for(let i=0;i<CHIPS;i++){oreChips.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0));oreChips.setColorAt(i,col.setHex(0x887766));chipList.push({life:0,p:new THREE.Vector3(),v:new THREE.Vector3(),r:Math.random()*6})}
 }
-const _om=new THREE.Matrix4(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler(),_op=new THREE.Vector3(),_os=new THREE.Vector3(),_z0=new THREE.Vector3(0,0,0);
-function setNode(n){const o=ORES[n.t],sh=n.shake>0?Math.sin(n.shake*90)*.025*(n.shake/.18):0,vis=n.alive;
-  _op.set(n.x+n.nx*sh,n.y,n.z+n.nz*sh);_oq.setFromEuler(_oe.set(.4,n.rry,.2));_os.set(vis?n.rs:0,vis?n.rs*.85:0,vis?n.rs:0);oreRock.setMatrixAt(n.i,_om.compose(_op,_oq,_os));
-  n.chunks.forEach((c,k)=>{const idx=n.i*CHUNKS+k,sc=vis?c.s*(o.glow?1.15:1):0;_op.set(c.x+n.nx*sh,c.y,c.z+n.nz*sh);_oq.setFromEuler(_oe.set(c.rx,c.ry,c.rz));
-    _os.set(sc,sc*(o.glow?1.7:1),sc);_om.compose(_op,_oq,_os);
-    oreMetal.setMatrixAt(idx,o.glow?_om.makeScale(0,0,0):_om);if(o.glow){_om.compose(_op,_oq,_os)}oreGlow.setMatrixAt(idx,o.glow?_om:_om.makeScale(0,0,0))});
-  oreRock.instanceMatrix.needsUpdate=oreMetal.instanceMatrix.needsUpdate=oreGlow.instanceMatrix.needsUpdate=true}
+const _om=new THREE.Matrix4(),_oq=new THREE.Quaternion(),_op=new THREE.Vector3(),_os=new THREE.Vector3(),_zero=new THREE.Matrix4().makeScale(0,0,0);
+function setNode(n){const o=ORES[n.t],sh=n.shake>0?Math.sin(n.shake*90)*.03*(n.shake/.18):0,vis=n.alive,ox=n.nx*sh,oz=n.nz*sh;
+  if(vis){_op.set(n.x+ox,n.y,n.z+oz);_os.set(n.rs,n.rs*.9,n.rs*.62);oreRock.setMatrixAt(n.i,_om.compose(_op,n.rq,_os))}else oreRock.setMatrixAt(n.i,_zero);
+  for(let k=0;k<NUGS;k++){const pt=o.style==='gem'?null:n.parts[k];oreNug.setMatrixAt(n.i*NUGS+k,vis&&pt?_om.compose(_op.copy(pt.p).set(pt.p.x+ox,pt.p.y,pt.p.z+oz),pt.q,pt.s):_zero)}
+  for(let k=0;k<GEMS;k++){const pt=o.style==='gem'?n.parts[k]:null;oreGem.setMatrixAt(n.i*GEMS+k,vis&&pt?_om.compose(_op.set(pt.p.x+ox,pt.p.y,pt.p.z+oz),pt.q,pt.s):_zero)}
+  if(n.halo)n.halo.visible=vis;
+  oreRock.instanceMatrix.needsUpdate=oreNug.instanceMatrix.needsUpdate=oreGem.instanceMatrix.needsUpdate=true}
+// chips burst out of the rock when you hit it
+let chipI=0;const _cc=new THREE.Color();
+function oreBurst(n,count){const o=ORES[n.t];for(let i=0;i<count;i++){const c=chipList[chipI],idx=chipI;chipI=(chipI+1)%CHIPS;c.life=.6+Math.random()*.4;
+    c.p.set(n.x+n.nx*.3,n.y+(Math.random()-.5)*.2,n.z+n.nz*.3);c.v.set(n.nx*(1+Math.random()*1.5)+(Math.random()-.5)*1.6,1+Math.random()*2,n.nz*(1+Math.random()*1.5)+(Math.random()-.5)*1.6);
+    oreChips.setColorAt(idx,_cc.setHex(Math.random()<.5?o.c:0x6a5a4c))}oreChips.instanceColor.needsUpdate=true}
+function chipTick(dt){let any=false;for(let i=0;i<CHIPS;i++){const c=chipList[i];if(c.life<=0)continue;any=true;c.life-=dt;c.v.y-=6*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.03){c.p.y=.03;c.v.set(c.v.x*.4,-c.v.y*.3,c.v.z*.4)}c.r+=dt*12;
+    oreChips.setMatrixAt(i,c.life>0?_om.compose(c.p,_oq.setFromAxisAngle(_op.set(.6,.8,0),c.r),_os.setScalar(Math.min(1,c.life*3))):_zero)}
+  if(any)oreChips.instanceMatrix.needsUpdate=true}
 // the ore cart, beside the tunnel just up from the wrecked lift
 const cartP=mcc(2,19);cartP.x+=.68;
 const cartSolid={x:cartP.x,z:cartP.z,r:.55,top:-99};mineSolids.push(cartSolid);
@@ -2984,7 +3018,7 @@ const shopDoor=mcc(2,21);shopDoor.z+=MCS/2-.05;
 function resetOres(){oreNodes.forEach(n=>{n.alive=true;n.hp=ORES[n.t].hp;n.respawn=0;n.shake=0;setNode(n)});bag={n:0,v:0};runBanked=0;miningDone=false;oreAim=null;mineCD=0}
 function bagLostMsg(start){const v=bag.v,k=bag.n;bag={n:0,v:0};hud();
   return v?`${start} You dropped your bag: ${k} ore worth ${v} coins, gone. You wake up in the wrecked lift.`:`${start} You wake up in the wrecked lift.`}
-function hitOre(n){const o=ORES[n.t];n.hp--;n.shake=.18;mineCD=.3;
+function hitOre(n){const o=ORES[n.t];n.hp--;n.shake=.18;mineCD=.3;oreBurst(n,n.hp>0?6:16);
   tone(1700+Math.random()*300,1300,.08,'triangle',.1);tone(3000,2500,.05,'sine',.05);noiseHit();mineHear(7);
   if(n.hp>0){setNode(n);return}
   n.alive=false;n.respawn=60+Math.random()*30;setNode(n);bag.n++;bag.v+=o.v;mineHear(9);
@@ -2994,7 +3028,8 @@ function hitOre(n){const o=ORES[n.t];n.hp--;n.shake=.18;mineCD=.3;
 function noiseHit(){if(!ac)return;const s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;const g=ac.createGain();
   g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);s.connect(f).connect(g).connect(master);s.start();s.stop(ac.currentTime+.15)}
 function miningTick(dt){
-  oreGroup.visible=true;cartSolid.top=1;happyMine(true,dt);
+  oreGroup.visible=true;cartSolid.top=1;happyMine(true,dt);chipTick(dt);
+  for(const n of oreNodes)if(n.halo&&n.alive)n.halo.material.opacity=(ORES[n.t].style==='gem'?.6:.4)+Math.sin(t*2.2+n.i)*.18;
   shopCD-=dt;if(shopCD<=0&&!transit&&playing&&Math.hypot(head.x-shopDoor.x,head.z-shopDoor.z)<.85){shopCD=3;
     if(bag.v>0){const n=bag.n,v=bag.v;bag={n:0,v:0};runBanked+=v;earn(v,'ore banked',true);hud();hint(`Old Bones weighs your bag: ${n} ore for ${v} coins.`,3500)}enterShop()}mineCD-=dt;const xr=renderer.xr.isPresenting;
   for(const n of oreNodes){
