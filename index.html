@@ -184,9 +184,17 @@ const rig=new THREE.Group();rig.add(camera);scene.add(rig);
 camera.position.y=1.6;rig.position.set(SPAWN.x,0,SPAWN.z);
 
 /* ---------- procedural textures ---------- */
+// a picture that isn't painted until something on screen needs it, and whose canvas is let go again once it's on the graphics card
+let lzPeek=false;
+function lazyPic(t,make){let c=null;t.lz=true;t.lzKeep=false;
+  Object.defineProperty(t,'image',{configurable:true,get(){return c||(lzPeek?undefined:c=make())},set(v){c=v||null}});
+  t.lzFree=()=>{c=null};t.onUpdate=()=>{if(!t.lzKeep)c=null};
+  t.clone=()=>{const n=new THREE.Texture();lzPeek=true;try{n.copy(t)}finally{lzPeek=false}t.lzKeep=true;lazyPic(n,()=>t.image);n.needsUpdate=true;return n};
+  t.needsUpdate=true;return t}
 function tex(w,h,draw,rx=1,ry=1){
-  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+  const make=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c};
+  // pictures that use the fixed seed are painted now, so the world is laid out the same as always
+  const t=/\brnd\b/.test(draw.toString())?new THREE.CanvasTexture(make()):lazyPic(new THREE.Texture(),make);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;
 }
 const wallTex=tex(512,512,(g,w,h)=>{
@@ -273,6 +281,10 @@ function flush(parent=scene){
   }
   batches.clear();
 }
+// for maps you aren't in yet: keep the list of pieces and only merge them on the first visit
+function flushLater(parent){const mine=[...batches];batches.clear();
+  parent.userData.late=()=>{const n=parent.children.length,keep=[...batches];batches.clear();mine.forEach(([k,v])=>batches.set(k,v));flush(parent);keep.forEach(([k,v])=>batches.set(k,v));
+    parent.children.slice(n).forEach(o=>{o.updateMatrix();o.matrixAutoUpdate=false})}}
 const G={
   box:new THREE.BoxGeometry(1,1,1),
   cyl:new THREE.CylinderGeometry(.5,.5,1,7),
@@ -960,15 +972,15 @@ const smearTex=tex(256,128,(g,w,h)=>handDraw(g,w,h,true));
 const poolTex=tex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<9;i++){g.fillStyle=`rgba(${70+R_()*40|0},4,4,.85)`;g.beginPath();g.ellipse(w/2+(R_()-.5)*50,h/2+(R_()-.5)*50,14+R_()*30,10+R_()*24,R_()*3,0,6.283);g.fill()}});
 const paperTex=tex(64,80,(g,w,h)=>{g.fillStyle='#d8d4c8';g.fillRect(0,0,w,h);g.fillStyle='#555';for(let y=10;y<h-6;y+=6)g.fillRect(6,y,w-12-R_()*20,2)});
 function textTex(lines,o={}){
-  const W=o.w||1024,Hh=o.h||512,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
+  return textPic(()=>{const W=o.w||1024,Hh=o.h||512,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
   if(o.bg){g.fillStyle=o.bg;g.fillRect(0,0,W,Hh)}
   g.font=o.font||'bold 120px "Special Elite", monospace';g.textAlign=o.align||'center';g.textBaseline='middle';
   const lh=o.lh||Hh/(lines.length+1);
   lines.forEach((l,i)=>{const y=(o.top||lh)+i*lh,x=o.align==='left'?40:W/2;
     if(o.blood){g.fillStyle='rgba(120,6,6,.92)';g.fillText(l,x,y);for(let k=0;k<26;k++){const dx=x+(R_()-.5)*g.measureText(l).width;g.fillRect(dx,y+20,3+R_()*3,20+R_()*90)}}
-    else{g.fillStyle=o.color||'#ddd';g.fillText(l,x,y)}});
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+    else{g.fillStyle=o.color||'#ddd';g.fillText(l,x,y)}});return c});
 }
+function textPic(make){const t=lazyPic(new THREE.Texture(),make);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
 
 /* ---------- lab materials ---------- */
 const LM={
@@ -1265,7 +1277,7 @@ const shadowFig=new THREE.Group();
  const em=new THREE.MeshBasicMaterial({color:0xff2a12,fog:false});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),em);e.position.set(s*.06,2.24,.15);shadowFig.add(e)}
  shadowFig.visible=false;labGroup.add(shadowFig);}
 
-flush(labGroup);
+flushLater(labGroup);
 
 /* ---------- SUBJECT 9: the blind mutant that hunts the lab by sound ---------- */
 const mutant=new THREE.Group();
@@ -1759,7 +1771,7 @@ const COGS=[[2,2,.8,.15,1.0],[19,3,0,0,.75],[27,2,0,0,.75],[25,19,-.3,.3,.75]].m
   return{g,c,base:y,got:false}});
 // the cogs that appear in the machine as you fit them
 const cogFit=cogBox.slots.map(s=>{const c=COGS[0].c.clone();c.scale.setScalar(.75);c.position.copy(s.position);c.position.x-=.03;c.rotation.y=Math.PI/2;c.visible=false;mineGroup.add(c);return c});
-{const pre=mineGroup.children.length;flush(mineGroup);mineGroup.children.slice(pre).forEach(o=>{o.updateMatrix();o.matrixAutoUpdate=false})}
+flushLater(mineGroup);
 
 /* ---------- the two that live down here ---------- */
 const _mk=new THREE.Object3D();
@@ -2053,7 +2065,19 @@ const forestObjs=scene.children.filter(o=>o!==rig&&o!==stalker&&o!==phantom&&o!=
 const forestFog=scene.fog,forestBg=scene.background;
 const labFog=new THREE.FogExp2(0x0d0203,.07),labBg=new THREE.Color(0x020001);
 const mineFog=new THREE.FogExp2(0x080504,.055),mineBg=new THREE.Color(0x020101);
-function setWorld(lv){clearPlats();
+/* only the map you're in stays loaded: the others are taken out of the scene and off the graphics card, and come back when you go there */
+function worldLate(g){const f=g.userData.late;if(f){g.userData.late=null;f()}}
+function worldFree(list){const geo=new Set(),pic=new Set(),seen=(o,G,P)=>o.traverse(n=>{if(n.geometry)G.add(n.geometry);if(n.material)for(const m of[].concat(n.material))for(const k in m){const t=m[k];if(t&&t.isTexture)P.add(t)}});
+  list.forEach(o=>seen(o,geo,pic));const kg=new Set(),kp=new Set();seen(scene,kg,kp);
+  geo.forEach(g=>{if(!kg.has(g))g.dispose()});
+  pic.forEach(t=>{if(kp.has(t))return;if(t.lz){t.dispose();t.lzFree()}else if(t.image instanceof HTMLCanvasElement||t.image instanceof HTMLImageElement)t.dispose()})}
+let worldReady=false;
+function worldLoad(){if(!worldReady)return;const off=[],put=(o,on)=>{if(on){worldLate(o);if(o.parent!==scene)scene.add(o)}else if(o.parent===scene){scene.remove(o);off.push(o)}};
+  forestObjs.forEach(o=>put(o,level===1));
+  for(const g of[labGroup,mineGroup,shopGroup,hubGroup,facGroup,arGroup,sbGroup])if(g)put(g,g.visible);
+  for(const k in goreRem)put(goreRem[k],+k===level);
+  if(off.length)worldFree(off)}
+function setWorld(lv){if(lv===6)worldLate(facGroup);clearPlats();
   level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub||shop;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop||hub;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
   LIGHTS.forEach(l=>l.g.visible=!under&&!l.got);exitHalo.visible=!under&&exitOpen;
@@ -2067,6 +2091,7 @@ function setWorld(lv){clearPlats();
   try{sbWorld(lv)}catch(e){}
   try{looksWorld(lv)}catch(e){}
   try{goreCheck()}catch(e){}
+  worldLoad();
 }
 
 /* ---------- THE ROOT CELLAR: the cosmetics shop. Drop down the hole in the stump floor, follow the root tunnel down.
@@ -4554,7 +4579,7 @@ function fMourner(dt,dist){const m=mrn,o=FM.mourner,P=mourner.position;let speed
   m.breathT-=dt;if(m.breathT<=0){m.breathT=2+Math.random()*1.5;if(m.state==='stalk'&&dist<6)nsfx.rasp(panTo(P.x,P.z),1-dist/6)}
   if(m.state==='stalk'&&dist<1.35&&feetY<2.4){facBy='mourner';mScareBy='mourner';jumpscare()}}
 /* ---- the facility: getting in, staying alive, getting caught ---- */
-function facSpawn(){placeHead(facSpawnP.x,facSpawnP.z);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=0}facGood.set(facSpawnP.x,0,facSpawnP.z);flashBase=2.3}
+function facSpawn(){worldLate(facGroup);placeHead(facSpawnP.x,facSpawnP.z);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=0}facGood.set(facSpawnP.x,0,facSpawnP.z);flashBase=2.3}
 function facEnter(){setWorld(6);resetOres();facSpawn();facReset();active=false;facDelay=10;facT=0;scareT=0;updateCount()}
 const FAC_INTRO='The facility. Four things live in here: the beast, Subject 9, the Miner and the hooded one. The mine is down the corridor to the east: grab the pickaxe by the ore cart, dig ore and bank it in the cart. Walk back through the white door (or press M) to go back to the lab.';
 function enterFacility(){if(transit)return;transit=true;fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
@@ -4574,7 +4599,7 @@ function facTick(dt){facT+=dt;labT+=dt;mineT+=dt;
   if(active&&scareT<=0&&!won){const fk=dt*diffK();fBeast(fk,dS);if(scareT<=0)fMut(fk,dM);if(scareT<=0)fMiner(fk,dN);if(scareT<=0)fMourner(fk,dH)}
   else if(scareT<=0){animateBeast(dt,false);animateMutant(dt,0);animateMiner(dt,0);animateMourner(dt,0)}
   facAmbT-=dt;if(facAmbT<=0){facAmbT=18+Math.random()*25;const r=Math.random(),p=(Math.random()-.5)*1.8;if(r<.3)lsfx.scream(p);else if(r<.6)nsfx.clink(p,.3);else if(r<.8)lsfx.whisper(p);else sfx.jingle(.08)}}
-facBuild();
+facGroup.userData.late=facBuild; // built the first time you go in
 // the dark doorway in the lab that leads into the facility
 const FACDOOR={x:HX+7.2,z:-HD+.05};
 {const g=new THREE.Group();g.position.set(FACDOOR.x,0,FACDOOR.z);hubGroup.add(g);
@@ -4952,7 +4977,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-22c'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-22d'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5663,6 +5688,7 @@ let lkT=0;function looksTick(dt){if(!LOOK.dust||!LOOK.dust.visible)return;lkT+=d
   p.needsUpdate=true}
 const _lkV=new THREE.Vector3();
 
+worldReady=true;worldLoad(); // start with just the first map
 hot?.ready?hot.ready(start):start(hot?.data??{});
 applyCos();
 // the boot loading screen: get the shaders ready, fill the bar, fade into the menu
