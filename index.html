@@ -3594,7 +3594,7 @@ AR_MAPS.sandbox={name:'Sandbox',cs:3,h:14,grid:[
 "#..........................#",
 "#.........1.2.3.4.5........#",
 "#..........................#",
-"#T....c.a.s...P...f.b.....T#",
+"#T..w.c.a.s...P...f.b.z...T#",
 "#..........................#",
 "############################"]};
 const LOBBY_DOORS={'1':'warehouse','2':'caves','3':'school'};
@@ -4023,7 +4023,9 @@ const SB_WEAP=[
   {k:'axe',ch:'a',name:'Axe',col:0xc0c8d0},
   {k:'spear',ch:'s',name:'Spears',col:0xe0c080},
   {k:'flame',ch:'f',name:'Flamethrower',col:0xff8030},
-  {k:'bomb',ch:'b',name:'Bombs',col:0x9a9aa6}];
+  {k:'bomb',ch:'b',name:'Bombs',col:0x9a9aa6},
+  {k:'saw',ch:'w',name:'Chainsaw',col:0xffb020},
+  {k:'zap',ch:'z',name:'Lightning gun',col:0x60c8ff}];
 const SB_N=14;
 let sbMon='bone',sbWeap='claws',sbKills=0,sbThird=true,sbPadLatch='',sbTableLatch='',sbPress=false,sbPQ=0,sbHold=false,sbHoldVR=false,sbHoldTouch=false,
   sbCD=0,sbRoarCD=0,sbSwing=0,sbShake=0,sbBurnChk=0,sbFlameSndT=0,sbLtLatch=false,sbOffOn=false,sbHandInit=false;
@@ -4064,6 +4066,10 @@ function sbWeaponMesh(k){if(!SB_WT[k]){const g=new THREE.Group();const S=(geo,m,
     else if(k==='spear'){S(alongZ(new THREE.CylinderGeometry(.017,.017,1.5,7)),wood,0,0,-.4);const t=new THREE.ConeGeometry(.045,.24,8);t.rotateX(-Math.PI/2);S(t,metal,0,0,-1.27)}
     else if(k==='flame'){S(new THREE.CylinderGeometry(.075,.075,.32,14),M({color:0xa82a1a,metalness:.4,roughness:.5}),0,-.06,.06);S(alongZ(new THREE.CylinderGeometry(.026,.026,.46,10)),dark,0,0,-.24);
       S(alongZ(new THREE.CylinderGeometry(.04,.034,.07,10)),metal,0,0,-.5);S(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0x40a0ff,toneMapped:false}),0,0,-.55)}
+    else if(k==='saw'){const og=M({color:0xd86a10,metalness:.3,roughness:.45});S(new THREE.BoxGeometry(.12,.15,.26),og,0,0,.02);S(new THREE.BoxGeometry(.06,.05,.1),dark,0,.1,.02);S(alongZ(new THREE.CylinderGeometry(.018,.018,.2,8)),dark,0,.13,.03);S(new THREE.BoxGeometry(.02,.1,.6),metal,0,0,-.4);
+      const nose=new THREE.CylinderGeometry(.05,.05,.02,14);nose.rotateZ(Math.PI/2);S(nose,metal,0,0,-.7);for(let i=0;i<9;i++)for(const y of[-1,1])S(new THREE.BoxGeometry(.028,.022,.03),dark,0,y*.056,-.14-i*.066)}
+    else if(k==='zap'){const gl=new THREE.MeshBasicMaterial({color:0x60c8ff,toneMapped:false});S(new THREE.BoxGeometry(.09,.11,.26),dark,0,0,.02);S(new THREE.BoxGeometry(.045,.13,.06),dark,0,-.1,.08);S(alongZ(new THREE.CylinderGeometry(.02,.03,.36,10)),metal,0,.01,-.26);
+      for(let i=0;i<4;i++)S(new THREE.TorusGeometry(.046-i*.005,.009,6,16),gl,0,.01,-.15-i*.075);S(new THREE.SphereGeometry(.036,12,9),gl,0,.01,-.47)}
     else{S(new THREE.SphereGeometry(.09,16,12),dark,0,0,0);S(new THREE.CylinderGeometry(.03,.03,.04,10),metal,0,.09,0);S(new THREE.CylinderGeometry(.006,.006,.08,5),M({color:0xc8b890}),0,.14,0);
       S(new THREE.SphereGeometry(.018,6,5),new THREE.MeshBasicMaterial({color:0xffd040,toneMapped:false}),0,.185,0)}
     SB_WT[k]=g}
@@ -4201,6 +4207,27 @@ function sbAim(pos,dir,kind,xr){const R=kind==='flame'?7.5:kind==='bomb'?14:30,w
   if(hit){const c=hit.root.position,run=hit.state==='flee'?3.1:hit.state==='burn'?3.6:hit.state==='walk'&&!hit.idle?1.1:0,d=Math.hypot(c.x-pos.x,c.z-pos.z),t=kind==='spear'?d/27:0;_aB.set(c.x+Math.sin(hit.dir)*run*t,c.y+.85+(kind==='spear'?3.5*t*t:0),c.z+Math.cos(hit.dir)*run*t)}
   else{if(xr)return dir;let far=22;if(_aD.y<-.02)far=Math.min(far,(_aO.y-feetY)/-_aD.y);_aB.copy(_aO).addScaledVector(_aD,Math.max(4,far))}
   dir.copy(_aB).sub(pos).normalize();return dir}
+// chainsaw: cuts whatever it touches while you hold it
+let sbSawT=0;
+function sbSaw(pos,dir,xr,dt){sbSawT-=dt;if(sbSawT<=0){sbSawT=.09;const d=aOut(0);if(d){tn(d,95+Math.random()*30,80,.12,'sawtooth',.07);nz(d,.1,.05,1900,'bandpass',1)}}
+  if(xr)buzz(hands[1],.35,40);if(sbCD>0)return;let best=null,bd=9;camera.getWorldDirection(_aD);_aD.y=0;_aD.normalize();
+  for(const p of sbPeople){if(!sbAlive(p))continue;const c=p.root.position;let d;
+    if(xr){d=9;for(const k of[.15,.5,.8]){const y=pos.y+dir.y*k;if(y>c.y-.1&&y<c.y+2)d=Math.min(d,Math.hypot(pos.x+dir.x*k-c.x,pos.z+dir.z*k-c.z))}if(d>.75)continue}
+    else{const dx=c.x-head.x,dz=c.z-head.z;d=Math.hypot(dx,dz);if(d>2.7||d<.01||(dx*_aD.x+dz*_aD.z)/d<.5||Math.abs(c.y+1-head.y)>2.4)continue}
+    if(d<bd){bd=d;best=p}}
+  if(best){sbHit(best,_aD.x*3,2.6,_aD.z*3,'saw');sbCD=.18;sbShake=Math.max(sbShake,.12);if(xr)buzz(hands[1],1,120)}}
+// lightning: hits the first creature in line, then jumps to up to three more nearby
+const sbBolt=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x9ae0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),72);sbBolt.frustumCulled=false;sbBolt.count=0;sbBolt.visible=false;sbGroup.add(sbBolt);let sbBoltT=0;const _bo=new THREE.Object3D();
+function sbArc(a,b){let px=a.x,py=a.y,pz=a.z;const L=a.distanceTo(b),n=Math.min(12,Math.max(4,Math.ceil(L*1.3)));for(let i=1;i<=n&&sbBolt.count<72;i++){const k=i/n,j=i<n?.22:0,x=a.x+(b.x-a.x)*k+(Math.random()-.5)*2*j,y=a.y+(b.y-a.y)*k+(Math.random()-.5)*2*j,z=a.z+(b.z-a.z)*k+(Math.random()-.5)*2*j;
+    _bo.position.set((px+x)/2,(py+y)/2,(pz+z)/2);_bo.lookAt(x,y,z);_bo.scale.set(.035,.035,Math.hypot(x-px,y-py,z-pz)+.02);_bo.updateMatrix();sbBolt.setMatrixAt(sbBolt.count++,_bo.matrix);px=x;py=y;pz=z}sbBolt.instanceMatrix.needsUpdate=true}
+function sbClear(ax,ay,az,bx,by,bz){const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.25);for(let i=1;i<n;i++){const k=i/n;if(!sbFree(ax+(bx-ax)*k,az+(bz-az)*k,.03,ay+(by-ay)*k))return false}return true}
+function sbZap(pos,dir){sbBolt.count=0;sbBoltT=.22;const from=pos.clone();let hit=null,bd=17;
+  for(const p of sbPeople){if(!sbAlive(p))continue;const c=p.root.position,x=c.x-pos.x,y=c.y+.85-pos.y,z=c.z-pos.z,t=x*dir.x+y*dir.y+z*dir.z;if(t<0||t>bd||Math.hypot(x-dir.x*t,(y-dir.y*t)*.6,z-dir.z*t)>.6||!sbClear(pos.x,pos.y,pos.z,c.x,c.y+.85,c.z))continue;bd=t;hit=p}
+  if(!hit){let e=1;while(e<15&&sbFree(pos.x+dir.x*e,pos.z+dir.z*e,.03,pos.y+dir.y*e)&&pos.y+dir.y*e>.05)e+=.25;sbArc(from,from.clone().addScaledVector(dir,e))}
+  for(let n=0;hit&&n<4;n++){const c=hit.root.position,to=new THREE.Vector3(c.x,c.y+.85,c.z);sbArc(from,to);const l=Math.hypot(to.x-from.x,to.z-from.z)||1;sbHit(hit,(to.x-from.x)/l*4,3,(to.z-from.z)/l*4,'zap');hit.mat.color.setHex(0x2a2a30);for(let i=0;i<6;i++)sbEmit('fire2',to,_sbV.set(0,1.5,0),5,.4,.09);
+    sbFlashL.position.copy(to);sbFlashL.intensity=5;from.copy(to);let nx=null,nd=5.5;for(const p of sbPeople){if(!sbAlive(p))continue;const q=p.root.position,d=Math.hypot(q.x-from.x,q.z-from.z);if(d<nd&&sbClear(from.x,from.y,from.z,q.x,q.y+.85,q.z)){nd=d;nx=p}}hit=nx}
+  const d=aOut(0);if(d){nz(d,.16,.3,3200,'highpass');tn(d,1400,120,.18,'sawtooth',.09);nz(d,.5,.12,500,'lowpass')}}
+function sbBoltTick(dt){if(sbBoltT<=0){sbBolt.visible=false;return}sbBoltT-=dt;sbBolt.visible=true;sbBolt.material.opacity=Math.max(0,sbBoltT/.22)*(.6+Math.random()*.4)}
 // in VR you swing for real: claws on both hands, the axe in your right
 const sbHandPrev=[new THREE.Vector3(),new THREE.Vector3()],sbHandCD=[0,0];
 function sbVRMelee(dt){const w=sbWeap;grips.forEach((g,i)=>{const src=g.userData.src;if(!src||i>1)return;g.getWorldPosition(_sbA);g.getWorldQuaternion(_sbQ);_sbF.set(0,0,-1).applyQuaternion(_sbQ);
@@ -4236,7 +4263,9 @@ function sbHow(k){const xr=renderer.xr.isPresenting;return{claws:xr?'Swing your 
   axe:xr?'Swing your right hand, or pull the right trigger, to chop.':coarse?'Tap Attack to chop everyone in front of you.':'Click or press E to chop everyone in front of you.',
   spear:xr?'Pull the right trigger to throw a spear, or stab with it.':coarse?'Tap Attack to throw a spear.':'Click or press E to throw a spear.',
   flame:xr?'Hold the right trigger to burn.':coarse?'Hold Attack to burn.':'Hold the mouse button (or E) to burn.',
-  bomb:xr?'Pull the right trigger to throw a bomb.':coarse?'Tap Attack to throw a bomb.':'Click or press E to throw a bomb. It goes off after a moment.'}[k]}
+  bomb:xr?'Pull the right trigger to throw a bomb.':coarse?'Tap Attack to throw a bomb.':'Click or press E to throw a bomb. It goes off after a moment.',
+  saw:xr?'Hold the right trigger and push it into them.':coarse?'Hold Attack to saw.':'Hold the mouse button (or E) to saw.',
+  zap:xr?'Pull the right trigger. It jumps from one creature to the next.':coarse?'Tap Attack to zap. It jumps from one creature to the next.':'Click or press E to zap. It jumps from one creature to the next.'}[k]}
 function sbSetWeap(k,silent){sbWeap=k;try{localStorage.setItem('hollowSbWeap',k)}catch(e){}sbViewSet();updateCount();if(!silent){tone(900,1300,.07,'square',.04);hint(`${SB_W().name}. ${sbHow(k)}`,2800)}}
 function sbNextWeap(){const i=SB_WEAP.findIndex(w=>w.k===sbWeap);sbSetWeap(SB_WEAP[(i+1)%SB_WEAP.length].k)}
 function sbCountText(){return`Sandbox  ·  ${SB_MON().name}  ·  ${SB_W().name}  ·  ${sbKills} kill${sbKills===1?'':'s'}`}
@@ -4251,7 +4280,7 @@ function sbEnter(){ownMenu?.(false);closetMenu?.(false);transit=true;vlStart('Th
     fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=0;
     hint(xr?'SANDBOX. Step on a ring to become that monster, walk up to a table for a weapon. Trigger: use it. X: next weapon. Left trigger: roar. Hold Y to leave.'
       :coarse?'SANDBOX. Step on a ring to become that monster, walk up to a table for a weapon. Attack to use it, Weapon to switch, Roar to scare. Lab to leave.'
-      :'SANDBOX. Step on a ring to become that monster, walk up to a table for a weapon. Click or E: attack. 1-5 or Q: weapon. R: roar. V: camera. M: leave.',9000)},420)}
+      :'SANDBOX. Step on a ring to become that monster, walk up to a table for a weapon. Click or E: attack. 1-7 or Q: weapon. R: roar. V: camera. M: leave.',9000)},420)}
 function sbWorld(lv){const on=lv===8;sbGroup.visible=on;if(!on){sbView.visible=false;sbVRR.visible=sbVRL.visible=false;sbFlameL.intensity=0;sbFlashL.intensity=0;sbHold=sbHoldVR=sbHoldTouch=false;if(sbSelf)sbSelf.root.visible=false}
   const bu=$('bu'),br=$('br'),bw=$('bw');if(bu)bu.textContent=on?'Attack':'Use';if(coarse){bu?.classList.toggle('hide',!on);br?.classList.toggle('hide',!on);bw?.classList.toggle('hide',!on)}else bw?.classList.add('hide')}
 
@@ -4269,14 +4298,14 @@ function sbTick(dt){if(!AR||arKey!=='sandbox')return;const xr=renderer.xr.isPres
   else{camera.getWorldDirection(_sbF2);dir=_sbF2;pos=_sbP.copy(head).addScaledVector(dir,.55);pos.y-=.22}
   const hold=sbHold||sbHoldVR||sbHoldTouch;
   if(sbPress){sbPress=false;sbPQ=.35}sbPQ-=dt;
-  if(pos&&w!=='claws'&&w!=='axe')sbAim(pos,dir,w,xr);if(pos&&w==='flame'&&hold)sbFlame(dt,pos,dir);
-  if(pos&&(sbPQ>0||hold)&&sbCD<=0){sbPQ=0;if(w==='spear'){sbThrow('spear',pos,dir);sbCD=.45;sbSwing=1}else if(w==='bomb'){sbThrow('bomb',pos,dir);sbCD=1;sbSwing=1}else if(w!=='flame'){sbMelee();sbCD=w==='axe'?.55:.3}}
+  sbBoltTick(dt);if(pos&&w==='saw'&&(hold||sbPQ>0))sbSaw(pos,dir,xr,dt);if(pos&&w!=='claws'&&w!=='axe'&&w!=='saw')sbAim(pos,dir,w,xr);if(pos&&w==='flame'&&hold)sbFlame(dt,pos,dir);
+  if(pos&&(sbPQ>0||hold)&&sbCD<=0){sbPQ=0;if(w==='spear'){sbThrow('spear',pos,dir);sbCD=.45;sbSwing=1}else if(w==='bomb'){sbThrow('bomb',pos,dir);sbCD=1;sbSwing=1}else if(w==='zap'){sbZap(pos,dir);sbCD=.7;if(xr)buzz(hands[1],1,90)}else if(w!=='flame'&&w!=='saw'){sbMelee();sbCD=w==='axe'?.55:.3}}
   if(xr)sbVRMelee(dt);
   sbPeopleTick(dt);sbProjTick(dt);sbPartTick(dt);
   // what you're holding
   sbView.visible=!xr&&(!sbThird||sbClose);if(sbView.visible){sbView.rotation.set(-sbSwing*1.1,0,sbSwing*.45);sbView.position.set(0,-sbSwing*.06,sbSwing*.08)}
   const L=grips.find(g=>g.userData.src?.handedness==='left'),R=grips.find(g=>g.userData.src?.handedness==='right');
-  {const RR=(w==='spear'||w==='flame')&&ctrls.find(c=>c.userData.hand==='right')||R;if(xr&&RR&&sbVRR.parent!==RR)RR.add(sbVRR)}if(xr&&L&&sbVRL.parent!==L)L.add(sbVRL);sbVRR.visible=xr;sbVRL.visible=xr&&w==='claws';
+  {const RR=(w==='spear'||w==='flame'||w==='saw'||w==='zap')&&ctrls.find(c=>c.userData.hand==='right')||R;if(xr&&RR&&sbVRR.parent!==RR)RR.add(sbVRR)}if(xr&&L&&sbVRL.parent!==L)L.add(sbVRL);sbVRR.visible=xr;sbVRL.visible=xr&&w==='claws';
   if(coarse&&!xr){$('bu')?.classList.remove('hide');$('br')?.classList.remove('hide');$('bw')?.classList.remove('hide')}}
 // just before drawing: other players as their monsters, your own monster and the camera behind it (third person on a screen)
 function sbPre(dt){sbVis(dt);sbOffOn=false;if(level!==8||!AR||arKey!=='sandbox'){if(sbSelf)sbSelf.root.visible=false;sbTPW.visible=false;return}
@@ -4299,7 +4328,7 @@ function sbVis(dt){MP.players.forEach(p=>{const k=level===8&&p.body.g.visible&&p
   if(show){const b=p.body;b._e.setFromQuaternion(b.head.quaternion,'YXZ');sbPoseModel(p.sbM,b.head.position,b._e.y+Math.PI,b.hl.position,b.hr.position,dt);p.tag.position.y=b.head.position.y+.95;p.badge.position.y=p.tag.position.y+.15}})}
 // screen controls
 addEventListener('keydown',e=>{if(level!==8||!playing||(e.target&&e.target.tagName==='INPUT'))return;
-  if(e.code==='KeyE'){if(!e.repeat)sbPress=true;sbHold=true}else if(e.code==='KeyQ')sbNextWeap();else if(/^Digit[1-5]$/.test(e.code))sbSetWeap(SB_WEAP[+e.code.slice(5)-1].k);
+  if(e.code==='KeyE'){if(!e.repeat)sbPress=true;sbHold=true}else if(e.code==='KeyQ')sbNextWeap();else if(/^Digit[1-7]$/.test(e.code))sbSetWeap(SB_WEAP[+e.code.slice(5)-1].k);
   else if(e.code==='KeyV'){sbThird=!sbThird;hint(sbThird?'Third person: you can see your monster.':'First person.',1500)}});
 addEventListener('keyup',e=>{if(e.code==='KeyE')sbHold=false});
 addEventListener('mousedown',e=>{if(level!==8||!playing||e.button!==0||renderer.xr.isPresenting||coarse||ownOpen||clOpen)return;if(e.target&&e.target.closest&&e.target.closest('button,input,.panel'))return;sbPress=true;sbHold=true});
@@ -5019,7 +5048,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-23a'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-23b'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5604,16 +5633,17 @@ const gGashG=(()=>{const g=new THREE.Group(),a=new THREE.Mesh(gGash,GM.cut),b=ne
 function goreWound(p,cause){const W=p.wounds||(p.wounds=[]);if(W.length>8)return;const st=new THREE.Mesh(gStainG,gStainM);st.position.set(0,.74,0);if(!W.length){p.body.add(st);W.push(st)}
   const gash=(x,y,w,h,r)=>{const g=new THREE.Mesh(gGashG,gWet);g.scale.set(w,h,1);g.position.set(x,y,.352-x*x*2-(y-.74)*(y-.74)*1.6);g.rotation.set(-(y-.74)*.8,x*2,r);p.body.add(g);W.push(g)};
   if(cause==='claws')for(let i=0;i<4;i++)gash(-.12+i*.08,.76+gR(-.03,.03),.017,gR(.15,.2),.42);
-  else if(cause==='axe'){if(Math.random()<.5&&!p.open){p.open=true;const c=goreChest(p.body,.76,.342,1.15);W.push(c);W.push(goreGuts(p.body,.02,.66,.35,Math.random()*2|0))}else gash(gR(-.05,.05),.8,.036,.22,gR(.5,1))}
+  else if(cause==='axe'||cause==='saw'){if(Math.random()<.5&&!p.open){p.open=true;const c=goreChest(p.body,.76,.342,1.15);W.push(c);W.push(goreGuts(p.body,.02,.66,.35,Math.random()*2|0))}else gash(gR(-.05,.05),.8,.036,.22,gR(.5,1))}
   else if(cause==='spear'){gash(0,.8,.034,.04,0);const b=goreCap(.028,1);b.position.set(0,.8,-.29);b.rotation.x=-Math.PI/2;p.body.add(b);W.push(b)}}
 function goreFly(p,kind,vx,vy,vz){const P=p.root.position,g=new THREE.Group();if(kind==='ribs'){goreChest(g,0,.02,1.15);const b=goreChest(g,0,-.02,1.1);b.rotation.y=Math.PI;const m=new THREE.Mesh(gGash,GM.blood);m.scale.set(.125,.19,.06);g.add(m)}else for(let i=0;i<2;i++)goreGuts(g,gR(-.05,.05),.2,0,i).rotation.z=i*1.4;
   g.position.set(P.x,P.y+.9,P.z);goreG.add(g);gPieces.push({g,p,part:kind,v:new THREE.Vector3(vx*.4+gR(-1.5,1.5),vy*.6+2,vz*.4+gR(-1.5,1.5)),w:gR(4,9),ax:new THREE.Vector3(gR(-1,1),.3,gR(-1,1)).normalize(),drip:2,rest:false})}
-function goreHit(p,vx,vy,vz,cause){if(!goreOn||p.gibbed||cause==='burn')return;const P=p.root.position,pw=SB_MON().power,parts=['armL','armR','legL','legR','head'],left=parts.filter(k=>p[k].visible),r=Math.random();
+function goreHit(p,vx,vy,vz,cause){if(!goreOn||p.gibbed||cause==='burn'||cause==='zap')return;const P=p.root.position,pw=SB_MON().power,parts=['armL','armR','legL','legR','head'],left=parts.filter(k=>p[k].visible),r=Math.random();
   goreSpray(P.x,P.y+.95,P.z,vx*.45,3.2,vz*.45,26,2.4,0);for(let i=0;i<3;i++)goreFloor(P.x+vx*gR(0,.12)+gR(-.4,.4),0,P.z+vz*gR(0,.12)+gR(-.4,.4),gR(.35,.8));
   goreStreak(P.x,0,P.z,vx,vz,gR(1.5,2.3));goreWound(p,cause);goreBloody(cause);const cut=k=>goreSever(p,k,vx*.5,vy*.5,vz*.5),any=()=>{const l=left.filter(k=>k!=='head'&&p[k].visible);return l[Math.random()*l.length|0]};
   if(cause==='gib'){parts.forEach(k=>goreSever(p,k,vx*.8,vy*.8,vz*.8));p.gibbed=true;p.body.visible=false;goreFly(p,'ribs',vx,vy,vz);goreFly(p,'guts',vx,vy,vz);for(let i=0;i<20;i++)goreSpawn(1,P.x,P.y+gR(.6,1.5),P.z,vx*.5+gR(-5,5),gR(3,8),vz*.5+gR(-5,5),gR(.03,.075),12,0);for(let i=0;i<7;i++)goreSpawn(2,P.x,P.y+1.2,P.z,vx*.5+gR(-4,4),gR(3,7),vz*.5+gR(-4,4),gR(.03,.055),12,0);goreSpray(P.x,P.y+1.1,P.z,0,4,0,40,5,0);goreFloor(P.x,0,P.z,2.4);goreFloor(P.x+gR(-.5,.5),0,P.z+gR(-.5,.5),1.8)}
   else if(cause==='axe'){if(r<.45&&p.head.visible)cut('head');else{const k=any();if(k)cut(k)}if(pw>2&&Math.random()<.6){const k=any();if(k)cut(k)}}
   else if(cause==='claws'){if(r<.14&&p.head.visible)cut('head');else if(r<.5+(pw>2?.4:0)){const k=any();if(k)cut(k)}}
+  else if(cause==='saw'){for(let i=0;i<2;i++){const k=any();if(k)cut(k)}if(r<.35&&p.head.visible)cut('head')}
   else if(cause==='bomb'){const k=any();if(k)cut(k);if(r<.4){const j=any();if(j)cut(j)}}
   if(cause!=='bomb'&&cause!=='gib'||Math.hypot(P.x-head.x,P.z-head.z)<4)goreScreen(Math.hypot(P.x-head.x,P.z-head.z));goreRip(P)}
 function goreRip(P){const v=sbVol(P);if(v<.03)return;const d=aOut(sbPan(P));if(!d)return;nz(d,.09,.4*v,1500,'bandpass',.8);nz(d,.32,.3*v,420,'lowpass');tn(d,90,40,.2,'sine',.25*v,.03)}
@@ -5740,10 +5770,10 @@ function skullTick(dt){if(skLv!==level){skLv=level;skCur=SKULLS.find(o=>o.lv===l
 
 /* ---------- CHALLENGES: goals that pay coins, on a board in the lab ---------- */
 const CHAL=[['presents','Find all five presents in the forest',1,100],['ends','See an ending of the story',1,300],['ends3','See all three endings',3,300],['surv','Survive 3 minutes on any map',180,250],['night','Finish Nightmare',1,1000],
-  ['bank','Dig up 500 coins of ore',500,200],['hunt','Win a round of Be the Monster',1,150],['kills','Get 50 kills in the Sandbox',50,150],['weaps','Kill with all five weapons',5,150],['combo','Reach a x5 combo in Rampage',5,150],['ramp','Score 3000 in Rampage',3000,250],
-  ['own','Own 5 things from the shop',5,100],['skull','Find all six golden skulls',6,500]].map(([k,n,goal,pay])=>({k,n,goal,pay}));
+  ['bank','Dig up 500 coins of ore',500,200],['hunt','Win a round of Be the Monster',1,150],['kills','Get 50 kills in the Sandbox',50,150],['weaps','Kill with five different weapons',5,150],['combo','Reach a x5 combo in Rampage',5,150],['ramp','Score 3000 in Rampage',3000,250],
+  ['own','Own 5 things from the shop',5,100],['pages','Find all nine lost pages',9,400],['skull','Find all six golden skulls',6,500]].map(([k,n,goal,pay])=>({k,n,goal,pay}));
 function chVal(k){return k==='ends3'?['free','bad','secret'].filter(e=>endsSeen.has(e)).length:k==='ends'?(endsSeen.size?1:0):k==='surv'?Math.max(getBest(1)||0,getBest(2)||0,getBest(3)||0):k==='skull'?CH.skulls.length:k==='own'?COS.filter(c=>c.price>0&&cosOwned.has(c.id)).length
-  :k==='weaps'?SB_WEAP.filter(w=>CH.s['w_'+w.k]).length:CH.s[k]||0}
+  :k==='weaps'?Math.min(5,SB_WEAP.filter(w=>CH.s['w_'+w.k]).length):CH.s[k]||0}
 let chT=1,chPopT=0,chKey='';
 function chalTick(dt){chPopT-=dt;chT-=dt;if(chT>0)return;chT=.7;if(level===1&&got()===5&&mode!=='survival')chMax('presents',1);
   if(chDirty){chDirty=false;chSave()}
@@ -5800,9 +5830,9 @@ function runRnd(kind){let h=0;const s=MP.code?MP.code+Math.floor(Date.now()/3000
 function pickSpots(list,n,gap,R,taken=[]){const l=list.slice();for(let i=l.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
   for(let g=gap;;g*=.85){const out=[];for(const s of l){if(out.length===n)break;if([...taken,...out].every(o=>Math.hypot(o[0]-s[0],o[1]-s[1])>=g))out.push(s)}if(out.length===n)return out}}
 function shufflePresents(){const R=runRnd('forest'),up=pickSpots([[P1.x,P1.z,P1.y],[P2.x,P2.z,P2.y],[P3.x,P3.z,P3.y],[P4.x,P4.z,P4.y],[0,0,WALL_H]],2+(R()<.5?1:0),8,R).map(([x,z,y])=>[x+(R()<.5?-1.3:1.3),z+(R()<.5?-1.3:1.3),y]);
-  const all=[...up,...pickSpots(SPOTS.forest,5-up.length,13,R,up)];LIGHTS.forEach((l,i)=>{const[x,z,y=0]=all[i];l.base=y+.9;l.g.position.set(x,l.base,z)})}
-function shuffleFuses(){const R=runRnd('zone');pickSpots(SPOTS.zone,3,10,R).forEach(([x,z,ox,oz],i)=>{const p=cc(x,z);FUSES[i].g.position.set(p.x+ox,1.05,p.z+oz);FUSES[i].ped.position.set(p.x+ox,.45,p.z+oz)})}
-function shuffleCogs(){const R=runRnd('mine');pickSpots(SPOTS.mine,4,10,R).forEach(([x,z,ox,oz],i)=>{const p=mcc(x,z);COGS[i].base=.75;COGS[i].g.position.set(p.x+ox,.75,p.z+oz)})}
+  const all=[...up,...pickSpots(SPOTS.forest,5-up.length,13,R,up)];LIGHTS.forEach((l,i)=>{const[x,z,y=0]=all[i];l.base=y+.9;l.g.position.set(x,l.base,z)});pgPlace(1,SPOTS.forest,q=>q,all)}
+function shuffleFuses(){const R=runRnd('zone'),T=pickSpots(SPOTS.zone,3,10,R);pgPlace(2,SPOTS.zone,([x,z,a,b])=>{const p=cc(x,z);return[p.x+a,p.z+b]},T);T.forEach(([x,z,ox,oz],i)=>{const p=cc(x,z);FUSES[i].g.position.set(p.x+ox,1.05,p.z+oz);FUSES[i].ped.position.set(p.x+ox,.45,p.z+oz)})}
+function shuffleCogs(){const R=runRnd('mine'),T=pickSpots(SPOTS.mine,4,10,R);pgPlace(3,SPOTS.mine,([x,z,a,b])=>{const p=mcc(x,z);return[p.x+a,p.z+b]},T);T.forEach(([x,z,ox,oz],i)=>{const p=mcc(x,z);COGS[i].base=.75;COGS[i].g.position.set(p.x+ox,.75,p.z+oz)})}
 
 /* ---------- RANDOM SCARES in the scary maps: never the same twice in a row ---------- */
 const scFig=new THREE.Group();{const k=new THREE.MeshBasicMaterial({color:0x020202}),e=new THREE.MeshBasicMaterial({color:0xff2a12,fog:false,toneMapped:false}),add=(g,m,x,y,z,a,b,c,rz=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(a,b,c);o.rotation.z=rz;scFig.add(o)},S=skullMake.S;
@@ -5832,8 +5862,18 @@ function scareTick(dt){SC.dark=Math.max(0,SC.dark-dt);
   for(const k of c)if(SCARES[k]()){scLast=k;break}
   scT=(mode==='nightmare'?22:32)+Math.random()*32}
 
+/* ---------- LOST PAGES: nine pages of a keeper's diary, three in each story map. The ones you haven't found turn up somewhere new every run ---------- */
+const PAGES={1:['Day 1. They pay me to keep the old stump lit. Easy work. Nobody told me why it must never go dark.','Day 9. It has five arms. It stands very still when I look at it. I have started sleeping with my eyes open.','Day 12. I left presents out so it would leave me alone. It only moved them. It wants me to come looking.'],
+  2:['Day 20. There is a lab under the roots. Eight doors are marked with numbers. The ninth is torn off from the inside.','Day 23. Subject 9 cannot see. It heard my watch ticking. I buried the watch. I can still hear it ticking.','Day 26. They were not trying to cure anything down here. They were trying to copy what lives in the forest.'],
+  3:['Day 31. The mine is older than the lab. The Miner was the first keeper. He still has his lamp on.','Day 34. The hooded one stands still in my light. My batteries are nearly gone. It knows. It is waiting.','Last day. The stump, the lab, the mine. They are all one hollow. If you are reading this, you are the keeper now.']};
+const pgM=new THREE.MeshBasicMaterial({map:textTex(['Day...','~~~~~~~~','~~~~~~~','~~~~~~~~','~~~~~'],{bg:'#e8dcb8',color:'#3a2a18',font:'bold 54px "Special Elite", monospace',w:360,h:480}),side:THREE.DoubleSide}),pgG=new THREE.PlaneGeometry(.27,.36),pgs=[];
+function pgPlace(L,list,conv,taken){for(let i=pgs.length-1;i>=0;i--)if(pgs[i].L===L){scene.remove(pgs[i].m);pgs.splice(i,1)}const got=CH.s.pg||{},need=[0,1,2].filter(i=>!got[L+'_'+i]);if(!need.length)return;
+  pickSpots(list.filter(q=>!taken.includes(q)),need.length,9,Math.random).forEach((q,i)=>{const[x,z]=conv(q),m=new THREE.Mesh(pgG,pgM);m.position.set(x,1.1,z);scene.add(m);pgs.push({L,i:need[i],m})})}
+function pageTick(dt){for(let i=pgs.length-1;i>=0;i--){const q=pgs[i],P=q.m.position;q.m.visible=playing&&level===q.L;if(!q.m.visible||transit||scareT>0)continue;q.m.rotation.y+=dt*1.2;P.y=1.1+Math.sin(performance.now()/600+q.i)*.05;
+    if(feetY<1.2&&Math.hypot(P.x-head.x,P.z-head.z)<1.15){scene.remove(q.m);pgs.splice(i,1);const g=CH.s.pg||(CH.s.pg={});g[q.L+'_'+q.i]=1;CH.s.pages=Object.keys(g).length;chSave();earn(20,'lost page',true);noise(.12,.2,3000);chPopT=Math.max(chPopT,9);hint(`Lost page ${CH.s.pages} of 9:  "${PAGES[q.L][q.i]}"`,9000)}}}
+
 /* ---------- DAILY CHALLENGES: three small goals, new every day, the same for everyone ---------- */
-const DAILY=[['d_present','Find 3 presents',3,60],['d_fuse','Find 2 fuses in Zone 14',2,70],['d_cog','Find 2 cogs in the mine',2,80],['d_ore','Dig up 150 coins of ore',150,60],['d_kill','Get 20 kills in the Sandbox',20,60],['d_spear','Get 6 spear kills',6,70],['d_bomb','Get 6 bomb kills',6,70],['d_flame','Burn 6 creatures',6,70],['d_ramp','Score 1500 in Rampage',1500,80],['d_surv','Survive for 90 seconds',90,80],['d_hunt','Play a round of Be the Monster',1,80]].map(([k,n,goal,pay])=>({k,n,goal,pay}));
+const DAILY=[['d_present','Find 3 presents',3,60],['d_fuse','Find 2 fuses in Zone 14',2,70],['d_cog','Find 2 cogs in the mine',2,80],['d_ore','Dig up 150 coins of ore',150,60],['d_kill','Get 20 kills in the Sandbox',20,60],['d_spear','Get 6 spear kills',6,70],['d_bomb','Get 6 bomb kills',6,70],['d_flame','Burn 6 creatures',6,70],['d_saw','Saw up 6 creatures',6,70],['d_zap','Zap 8 creatures with lightning',8,70],['d_ramp','Score 1500 in Rampage',1500,80],['d_surv','Survive for 90 seconds',90,80],['d_hunt','Play a round of Be the Monster',1,80]].map(([k,n,goal,pay])=>({k,n,goal,pay}));
 let DY={day:'',s:{},done:[]},dyList=[];try{DY=Object.assign(DY,JSON.parse(localStorage.getItem('hollowDaily')||'{}'))}catch(e){}
 function dyRoll(){const d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(DY.day!==day){DY={day,s:{},done:[]};dySave()}if(dyList.day===day)return;
   let h=7;for(const c of day)h=(h*31+c.charCodeAt(0))>>>0;h=h%2147483646+1;const l=DAILY.slice();dyList=[];while(dyList.length<3){h=(h*16807)%2147483647;dyList.push(l.splice(h%l.length,1)[0])}dyList.day=day;chKey=''}
@@ -5851,7 +5891,7 @@ const VQ={n:0,t:0,q:1};try{VQ.q=Math.max(.6,Math.min(1,+localStorage.getItem('ho
 function vrQuality(){const q=SET.vrq==='sharp'?1:SET.vrq==='fast'?.7:VQ.q;try{renderer.xr.setFramebufferScaleFactor(q)}catch(e){}return q}
 function vqTick(dt){if(!renderer.xr.isPresenting||SET.vrq!=='auto'||transit||VL.on||dt>.25)return;VQ.n++;VQ.t+=dt;if(VQ.t<30)return;const fps=VQ.n/VQ.t;VQ.n=VQ.t=0;const o=VQ.q;if(fps<58)VQ.q=Math.max(.6,o-.1);else if(fps>70&&o<1)VQ.q=Math.min(1,o+.05);if(VQ.q!==o)try{localStorage.setItem('hollowVRq',VQ.q.toFixed(2))}catch(e){}}
 chBoard();
-function night2Tick(dt){vqTick(dt);scareTick(dt);if(playing&&!won){dyTick();rewardTick()}}
+function night2Tick(dt){vqTick(dt);scareTick(dt);pageTick(dt);if(playing&&!won){dyTick();rewardTick()}}
 
 /* ---------- LOOKS: reflections, glowing trim, floating dust and a soft vignette, set per world ---------- */
 const LOOK={env:{},cur:null,dust:null,dustMat:null,vig:null,built:false};
