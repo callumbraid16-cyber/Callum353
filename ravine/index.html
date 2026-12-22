@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Ravine</title>
-<meta name="claude:search" content="The Ravine is a realistic first-person horror map you explore by climbing: a foggy night forest at the bottom of a rock canyon, with a giant hollow stump, plank bridges, an empty camp and a cave. Play on a computer, a phone or a VR headset with Gorilla Tag style arm movement. There is no monster.">
+<meta name="claude:search" content="The Ravine is a realistic first-person horror map you explore by climbing: a foggy night forest at the bottom of a rock canyon, with a giant hollow stump, plank bridges, an empty camp and a cave. Play on a computer, a phone or a VR headset with Gorilla Tag style arm movement. Then keep a campfire alive in an endless forest while something tall hunts you.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Stardos+Stencil:wght@700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -103,13 +103,13 @@ const U={time:{value:0},flick:{value:new T.Vector4(1,1,1,1)}};
 const NOISE=`float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
-const sky=new T.Mesh(new T.SphereGeometry(180,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{time:U.time,moon:{value:MOON},fogc:{value:new T.Color(FOG)}},
+const sky=new T.Mesh(new T.SphereGeometry(180,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{time:U.time,moon:{value:MOON},fogc:{value:new T.Color(FOG)},dim:{value:1}},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float time;uniform vec3 moon,fogc;varying vec3 d;${NOISE}
+  fragmentShader:`uniform float time,dim;uniform vec3 moon,fogc;varying vec3 d;${NOISE}
   void main(){vec3 n=normalize(d);vec2 p=n.xz/(max(n.y,0.)+.35);float c=smoothstep(.3,.78,fbm(p*1.7+time*.006)),m=max(dot(n,moon),0.);
   vec3 col=mix(vec3(.012,.02,.034),vec3(.05,.065,.08),c);float st=step(.9975,h2(floor(n.xz/(n.y+.4)*190.)))*(1.-c);col+=st*.35;
   col+=vec3(.55,.68,.85)*(pow(m,14.)*.10+pow(m,160.)*.35)*(.45+.55*c);col+=vec3(1.,.97,.88)*smoothstep(.99935,.99955,m)*(1.-c*.75)*1.6;
-  col=mix(fogc,col,smoothstep(.05,.62,n.y));gl_FragColor=vec4(col,1.);
+  col=mix(fogc,col*dim,smoothstep(.05,.62,n.y));gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`}));scene.add(sky);
@@ -531,19 +531,23 @@ const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL
 const NIGHT=480;
 const run={on:false,t:0,won:false,nights:0,lv:0,get level(){return run.on?run.lv:run.nights},start(j){run.on=true;run.won=false;run.t=j?j.n:0;run.lv=j?j.v:run.nights;camp.out=false;camp.shut(false);camp.fresh();if(j){camp.light(Math.max(0,j.l));camp.out=j.l<=0}monster.fresh();if(!j)tut.say('night');else tut.note('You found your friends. Help them keep the fire alive.',5)},stop(){run.on=false;run.won=false;hemi.intensity=1.7},
   // the clock only moves while the fire is burning, so hiding does not win the night
-  tick(dt){if(!run.on)return;if(camp.life>0)run.t+=dt;const d=cl((run.t-NIGHT*.93)/(NIGHT*.07),0,1);hemi.intensity=1.7+d*4;if(run.t>=NIGHT&&!run.won&&!fade.t){run.won=true;run.nights++;try{localStorage.setItem('ravine-nights',run.nights)}catch(e){}camp.floor=60;tut.say('win');run.end=5.5}if(run.won&&(run.end-=dt)<0)fade.go(()=>enter('lab'),.8)},
+  tick(dt){if(!run.on)return;if(camp.life>0)run.t+=dt;const d=cl((run.t-NIGHT*.93)/(NIGHT*.07),0,1);hemi.intensity=DARK.woods[1]+d*5.2;if(run.t>=NIGHT&&!run.won&&!fade.t){run.won=true;run.nights++;try{localStorage.setItem('ravine-nights',run.nights)}catch(e){}camp.floor=60;tut.say('win');run.end=5.5}if(run.won&&(run.end-=dt)<0)fade.go(()=>enter('lab'),.8)},
   clock(){const h=Math.min(6,Math.floor(run.t/NIGHT*6));return(h||12)+' AM'}};
 try{run.nights=Math.max(0,parseInt(localStorage.getItem('ravine-nights'))||0)}catch(e){}
 // move between the lab and the forest
-function enter(z,seed){zone=z;pc.leave();walkie.putBack();const L=z==='lab',E=z==='woods';run.stop();woods.save();if(!E)woods.off();monster.off();camp.hide();camp.floor=0;moon.intensity=L?0:3;hemi.intensity=L?.9:1.7;sky.visible=!L;map.visible=z==='ravine';for(const d of doors)d.leaf.parent.visible=z==='ravine';for(const s of camp.items)s.visible=z==='ravine';scene.fog.density=L?.012:E?(lite?.046:.036):.03;scene.fog.color.set(L?0x0a1210:FOG);
+// how dark each place is: moon, light from the sky, fog colour, sky and mist. The endless forest is nearly black, so you need your flashlight or the fire
+const DARK={ravine:[3,1.7,FOG,1,1],lab:[0,.9,0x0a1210,1,1],woods:[.85,.5,0x070b0e,.3,.3]};
+function enter(z,seed){zone=z;pc.leave();walkie.putBack();const L=z==='lab',E=z==='woods';run.stop();woods.save();if(!E)woods.off();monster.off();camp.hide();camp.floor=0;{const D=DARK[z];moon.intensity=D[0];hemi.intensity=D[1];sky.material.uniforms.fogc.value.set(D[2]);sky.material.uniforms.dim.value=D[3]}sky.visible=!L;map.visible=z==='ravine';for(const d of doors)d.leaf.parent.visible=z==='ravine';for(const s of camp.items)s.visible=z==='ravine';scene.fog.density=L?.012:E?(lite?.046:.036):.03;scene.fog.color.set(DARK[z][2]);
   if(L){camp.life=0;camp.sticks=0;quiet=0;lab.on()}else if(E){lab.off();woods.on(seed);camp.move(WX,0,6.6);LOOK.set(1.62,0,-.8).normalize()}else{lab.off();camp.move(...INFO.fire);({bvh,mats}=RAV);START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look)}for(const h of halos)h.visible=z==='ravine';START.x+=party.side(L);reset();walkie.talk(false);$('toLab').hidden=L||tut.on}
 
 /* ---------- the monster: it got out of the broken tank. It only lives in the endless forest ----------
-   gone -> watch (stands in the trees) -> flee, or stalk (creeps up while you look away) -> charge -> kill
-   While the fire burns it will not come near it, and your flashlight drives it off. When the fire dies it hunts, and light only slows it. */
+   gone -> watch (stands in the trees) or prowl (walks about looking for you) or stalk (creeps up behind you)
+   It has eyes: once it spots you it charges, and keeps chasing for as long as it can see you. Lose it behind trees and it
+   goes to where it last saw you and searches (it also hears you running), then gives up. Then charge -> kill.
+   While the fire burns it will not come near it, and your flashlight drives it off. When the fire dies it hunts: it always knows where you are, and light only slows it. */
 const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=root.position,b={},base={},eyes=[],to=V(),v1=V(),v2=V(),dirK=V(),tp=V(),td=V();const S=1.9,SW=1.62; // tall and thin: about 5 m on two legs, 2.6 m on all fours
  
-  let T0=30,t=0,lit=0,look=0,crawl=0,want=0,phase=0,speed=0,yawM=0,jaw=0,wantJaw=0,twist=0,twT=0,head0=0,stepA=0,sayT=0,lured=0,dead=0,orbit=0,bang=0,pan=null,snd={},loopG=null,mat,told=false,safeT=0,side=1,tid=null,pickT=0,M=null,sendT=0,shown=false;
+  let T0=30,t=0,lit=0,look=0,crawl=0,want=0,phase=0,speed=0,yawM=0,jaw=0,wantJaw=0,twist=0,twT=0,head0=0,stepA=0,sayT=0,lured=0,dead=0,orbit=0,bang=0,pan=null,snd={},loopG=null,mat,told=false,safeT=0,side=1,tid=null,pickT=0,M=null,sendT=0,shown=false,notice=0,lost=0,lx=0,lz=0,wx=0,wz=0,wayT=0,drove=0,beat=0,warned=false,hx=0,hz=0,run_v=0,vobs=[],visT=0;
   W.build=g=>{g.scene.traverse(o=>{if(o.isBone||B.includes(o.name)){b[o.name]=o;base[o.name]=o.position.clone()}if(o.isMesh){o.frustumCulled=false;mat=o.material;skinMat(mat);mat.color.setRGB(1,.96,.9);o.castShadow=false;o.receiveShadow=true}});root.add(g.scene);root.scale.set(SW,S,SW);
     for(const s of[1,-1]){const e=new T.Sprite(new T.SpriteMaterial({map:dotT,color:0xffe2b0,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));e.scale.setScalar(.07);e.position.set(s*.046,.13,.2);b.head.add(e);eyes.push(e)}root.visible=false;scene.add(root)};
   const B=['hips','spine','chest','neck','head','jaw','armL','foreL','handL','thighL','shinL','footL','armR','foreR','handR','thighR','shinR','footR'];
@@ -560,7 +564,7 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
   const H=(x,z)=>woods.height(x,z),burning=()=>camp.life>0,safeAt=q=>woods.inside(q)||camp.high(q),safe=()=>safeAt(tp),fireD=q=>Math.hypot(q.x-camp.F.x,q.z-camp.F.z);
   const set=(s,time=0)=>{W.state=s;t=0;T0=time;lit=look=0;W.log&&W.log.push(s)};
   const threat=()=>cl((fireD(tp)-25)/160,0,1)+Math.min(.5,run.level*.08);
-  const rest=()=>set('gone',(20+Math.random()*28)*(1.35-Math.min(1,threat())*.75));
+  const rest=()=>set('gone',(18+Math.random()*24)*(1.35-Math.min(1,threat())*.75));
   function hide(){root.visible=false;speed=0;if(loopG)loopG.gain.setTargetAtTime(0,ac.currentTime,.2)}
   /* trees and walls it has to go around: circles */
   let obs=[],obT=0;function gather(){obs=[];for(const q of woods.treesNear(p.x-WX,p.z))if(Math.hypot(q[0]+WX-p.x,q[1]-p.z)<14)obs.push([q[0]+WX,q[1],.62*q[2]]);for(const c of woods.chunks.values()){for(const q of c.trees)if(q.tr&&Math.hypot(q.x+WX-p.x,q.z-p.z)<14)obs.push([q.x+WX,q.z,.62*q.k]);const l=c.place;if(l){const r={plane:3.2,bunker:3,shrooms:1.5}[l.type];if(r&&Math.hypot(l.x+WX-tp.x,l.z-tp.z)>r)obs.push([l.x+WX,l.z,r])}}}
@@ -570,6 +574,10 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
     for(const[x,z,r]of obs){const ox=p.x-x,oz=p.z-z,e=Math.hypot(ox,oz)||.01;if(e<r+.5){p.x=x+ox/e*(r+.5);p.z=z+oz/e*(r+.5)}}
     const cx=p.x-WX,cz=p.z-.6;if(Math.abs(cx)<5.3&&Math.abs(cz)<5.1){if(5.3-Math.abs(cx)<5.1-Math.abs(cz))p.x=WX+Math.sign(cx||1)*5.3;else p.z=.6+Math.sign(cz||1)*5.1} // the cabin
     phase+=go*(crawl>.5?1.55:1.2);return L}
+  /* its eyes. It sees about 75 degrees to each side, further when your flashlight is on, but not through trunks, wrecks or the cabin */
+  function far(){vobs=[];const f=(x,z,r)=>{if(Math.hypot(x-p.x,z-p.z)<42)vobs.push([x,z,r])};for(const q of woods.treesNear(p.x-WX,p.z))f(q[0]+WX,q[1],.36*q[2]);for(const c of woods.chunks.values()){for(const q of c.trees)if(q.tr)f(q.x+WX,q.z,.36*q.k);const l=c.place,r=l&&{plane:1.6,bunker:2.4}[l.type];if(r&&Math.hypot(l.x+WX-tp.x,l.z-tp.z)>r)f(l.x+WX,l.z,r)}for(const[a,c]of[[-1.5,0],[1.5,0],[0,0]])f(WX+a,c,2)}
+  const spots=w=>{const q=w.p,dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz);const lose=W.state==='search'||W.state==='charge'&&lost>.6;if(L>(w.light?(lose?30:40):lose?11:W.state==='charge'?22:27)||safeAt(q)||burning()&&fireD(q)<16)return false;if(L>4&&(dx*Math.sin(yawM)+dz*Math.cos(yawM))/L<.26)return false;const LL=L*L||1;return!vobs.some(([x,z,r])=>{const u=((x-p.x)*dx+(z-p.z)*dz)/LL;return u>.03&&u<.97&&Math.hypot(p.x+dx*u-x,p.z+dz*u-z)<r+cl((L-6)*.035,0,.5)})}; // the further off you are, the more the branches round a trunk hide you
+  const chase=()=>{lost=0;lx=tp.x;lz=tp.z;set('charge');cry('scream',2.2);notice=0;if(!warned&&(!tid||tid===party.me)){warned=true;tut.note('It saw you! Run to the fire, keep your flashlight on it, or lose it in the trees and hide with your light off.',6)}};
   const face=(dt,k=4)=>{const d=((Math.atan2(tp.x-p.x,tp.z-p.z)-yawM+9.4248)%6.2832)-3.1416;yawM+=d*Math.min(1,dt*k)};
   // somewhere in the trees around you: a = how far off to the side of where you are looking
   function spot(r0,r1,a0,a1,away){v1.copy(td);const f=Math.atan2(v1.x,v1.z);for(let i=0;i<50;i++){const a=f+(Math.random()<.5?1:-1)*(a0+Math.random()*(a1-a0)),r=r0+Math.random()*(r1-r0),x=tp.x+Math.sin(a)*r,z=tp.z+Math.cos(a)*r;if(burning()&&fireD({x,z})<17||Math.hypot(x-WX,z)<7||away&&i<35&&fireD(tp)>8&&Math.hypot(x-camp.F.x,z-camp.F.z)<fireD(tp)+18)continue;p.set(x,0,z);gather();
@@ -582,33 +590,54 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
   W.rest=()=>{if(W.state==='kill')return;hide();set('gone',16+Math.random()*10);dead=-6;tid=null;M=null};
   W.grab=()=>{if(!mat||W.state==='kill'||fade.t)return;tid=null;tp.copy(head);if(!root.visible){p.copy(head);root.visible=true}kill()};
   // who it is after: in a room it changes its mind, and when the fire is out it goes for whoever is easiest to reach
-  function aim(dt){if(W.state==='kill'||!party.on){tid=null;tp.copy(head);camera.getWorldDirection(td);return party.prey()}const L=party.prey();let c=L.find(q=>q.u===tid);if((pickT-=dt)<0||!c){pickT=1.5;if(W.state==='hunt'){const D=q=>Math.hypot(q.p.x-p.x,q.p.z-p.z)+(safeAt(q.p)?500:0)-(q.u===tid?4:0);c=L.reduce((a,q)=>!a||D(q)<D(a)?q:a,null)}else if(!c||W.state==='gone')c=L[Math.floor(Math.random()*L.length)]}if(!c)c=L[0];if(/charge|stalk|hunt/.test(W.state)){const D=q=>Math.hypot(q.p.x-p.x,q.p.z-p.z);for(const q of L)if(q!==c&&D(q)<5&&D(q)<D(c)*.6&&!safeAt(q.p))c=q}tid=c.u;tp.copy(c.p);td.copy(c.d);return L}
+  function aim(dt){if(W.state==='kill'||!party.on){tid=null;tp.copy(head);camera.getWorldDirection(td);return party.prey()}const L=party.prey();let c=L.find(q=>q.u===tid);if((pickT-=dt)<0||!c){pickT=1.5;if(W.state==='hunt'){const D=q=>Math.hypot(q.p.x-p.x,q.p.z-p.z)+(safeAt(q.p)?500:0)-(q.u===tid?4:0);c=L.reduce((a,q)=>!a||D(q)<D(a)?q:a,null)}else if(!c||W.state==='gone')c=L[Math.floor(Math.random()*L.length)]}if(!c)c=L[0];if(/charge|stalk|hunt|search|prowl/.test(W.state)){const D=q=>Math.hypot(q.p.x-p.x,q.p.z-p.z);for(const q of L)if(q!==c&&D(q)<5&&D(q)<D(c)*.6&&!safeAt(q.p))c=q}tid=c.u;tp.copy(c.p);td.copy(c.d);return L}
   W.mirror=d=>{M=d;M.at=performance.now()};
   function follow(dt,fire){if(!fire)dead+=dt;else dead=0;if(!M||performance.now()-M.at>1500||!M.v){if(root.visible)hide();W.state='gone';return}
     const q=party.prey(true).find(q=>q.u===M.u);tid=M.u;if(q)tp.copy(q.p);if(!root.visible){root.visible=true;p.set(M.x,H(M.x,M.z),M.z);yawM=M.y;speed=0}if(W.state!==M.s){W.state=M.s;t=0;T0=8}want=M.w;wantJaw=M.j;speed=M.g;const e=Math.min(1,dt*9),ox=p.x,oz=p.z;p.x+=(M.x-p.x)*e;p.z+=(M.z-p.z)*e;yawM+=(((M.y-yawM+9.4248)%6.2832+6.2832)%6.2832-3.1416)*e;phase+=Math.min(.5,Math.hypot(p.x-ox,p.z-oz))*(crawl>.5?1.55:1.2);const dh=Math.hypot(p.x-head.x,p.z-head.z);pose(dt,dh);noise(dh)}
   function tellAll(dt){if(!party.lead||(sendT-=dt)>0)return;if(!root.visible){if(shown){shown=false;party.send({t:'m',v:0})}return}sendT=.1;shown=true;const f=v=>Math.round(v*100)/100;party.send({t:'m',v:1,x:f(p.x),z:f(p.z),y:f(yawM),w:f(want),j:f(wantJaw),g:f(speed),s:W.state,u:tid||party.me})}
-  const noise=dh=>{if(!ac||!pan)return;pan.positionX.value=p.x;pan.positionY.value=p.y+(crawl>.5?2:4.2);pan.positionZ.value=p.z;loopG.gain.setTargetAtTime(root.visible&&W.state!=='kill'?(W.state==='watch'?.35:.8):0,ac.currentTime,.25);if(root.visible&&dh<30&&W.state!=='kill')quiet=Math.max(quiet,.6)};
+  const noise=dh=>{if(!ac||!pan)return;pan.positionX.value=p.x;pan.positionY.value=p.y+(crawl>.5?2:4.2);pan.positionZ.value=p.z;loopG.gain.setTargetAtTime(root.visible&&W.state!=='kill'?(W.state==='watch'?.35:.8):0,ac.currentTime,.25);if(root.visible&&dh<30&&W.state!=='kill')quiet=Math.max(quiet,.6);
+    // your heart, while it is after you
+    if(root.visible&&/charge|hunt/.test(W.state)&&(!tid||tid===party.me)&&performance.now()>beat){const k=cl(dh/30,0,1);beat=performance.now()+430+520*k;burst(52,1.4,.2,2.4-k);burst(46,1.4,.18,1.7-k*.7,undefined,'bandpass',.15)}};
   const bangs=()=>{for(let i=0;i<3;i++)burst(150,2.4,.22,2.4,p,'bandpass',i*.17)};W.bangs=bangs;
   W.lure=n=>tut.lure(n,pan);
-  W.fresh=()=>{M=null;tid=null;hide();set('gone',18+Math.random()*10);told=false;lured=0;dead=0;sayT=0;W.seen=0};
+  W.fresh=()=>{notice=lost=drove=0;warned=false;M=null;tid=null;hide();set('gone',18+Math.random()*10);told=false;lured=0;dead=0;sayT=0;W.seen=0};
   W.off=()=>{hide();set('gone',30)};
   W.force=(s,x,z)=>{p.set(x,H(x,z),z);gather();root.visible=true;yawM=Math.atan2(tp.x-x,tp.z-z);set(s)};
   W.tick=dt=>{if(!mat)return;if(ac&&!snd.scream)sounds();t+=dt;const eyesOn=aim(dt),time=U.time.value,d=root.visible?Math.hypot(p.x-tp.x,p.z-tp.z):99,fire=burning(),st=W.state;
     if((obT-=dt)<0){obT=.4;if(root.visible)gather()}
+    if((visT-=dt)<0){visT=.6;if(root.visible)far()}
+    {const v=Math.hypot(tp.x-hx,tp.z-hz)/Math.max(dt,.001);hx=tp.x;hz=tp.z;run_v+=((v>14?0:v)-run_v)*Math.min(1,dt*4)}
     // are you looking at it, and is your light on it?
     let sees=false,shine=false;if(root.visible&&st!=='kill'){let eye=tp;const on=q=>{let m=-1;for(const y of crawl>.5?[.8,2.2]:[1,2.8,4.6])m=Math.max(m,v1.set(p.x,p.y+y,p.z).sub(eye).normalize().dot(q));return m},D=q=>Math.hypot(p.x-q.x,p.z-q.z);for(const w of eyesOn){const dw=D(w.p);if(dw>38||blocked(w.p,p))continue;eye=w.p;if(on(w.d)>.9)sees=true;if(w.light&&dw<22&&on(w.ld)>.925)shine=true}}
     look=sees?look+dt:Math.max(0,look-dt);lit=shine?lit+dt:Math.max(0,lit-dt*.6);if(sees&&look<.05+dt&&st==='watch'){W.seen++;if(ac&&d<20)burst(60,1.5,1.2,2.2)}
     if(!run.on||run.won||fade.t&&st!=='kill'){if(root.visible&&st!=='kill'){hide();rest();tellAll(9)}return}
+    // can it see you? (or somebody else in your room, who it then goes after instead)
+    let spy=null;if(root.visible&&/watch|prowl|stalk|charge|search/.test(st)&&party.boss()){let bd=99;for(const w of eyesOn){const dw=Math.hypot(w.p.x-p.x,w.p.z-p.z)-(w.u===tid?6:0);if(dw<bd&&spots(w)){bd=dw;spy=w}}
+      if(spy){if(party.on&&spy.u!==tid){tid=spy.u;tp.copy(spy.p);td.copy(spy.d)}lx=tp.x;lz=tp.z;notice+=dt*(d<12?2.4:spy.light?1.7:1);lost=0}else{notice=Math.max(0,notice-dt*.5);lost+=dt}
+      // it hears you run past
+      if(!spy&&d<11&&run_v>4.2&&!safe()&&!(fire&&fireD(tp)<16)&&/prowl|search/.test(st)){lx=tp.x;lz=tp.z;notice+=dt*.8;face(dt,3)}}else if(!root.visible)notice=0;
     // Moss
     sayT-=dt;if(!told&&run.t>19&&!tut.talking){told=true;tut.say('beast')}
     if(lured===1&&!tut.talking&&t>2.5){lured=2;tut.say('notme')}
     if(!party.boss()&&st!=='kill'){follow(dt,fire);return}if(!fire)dead+=dt;else dead=Math.min(0,dead+dt);
     if(!fire&&dead>5&&!['hunt','kill'].includes(st)){if(!root.visible&&!spot(34,42,0,3.1,true)){dead=4.5}else{set('hunt');cry('scream',2.2,.8);orbit=Math.random()*6.28}}
     switch(W.state){
-    case'gone':if(t<T0||!fire||woods.inside(tp))break;{const m=threat(),far=fireD(tp)>38;if(far&&Math.random()<.18+m*.5){if(spot(24,30,1.7,3.1)){set('stalk');want=1;cry('growl',.8)}}else if(spot(19,27,.55,1.5)){set('watch',12+Math.random()*8);want=Math.random()<.12?1:0;crawl=want;wantJaw=.05;if(far&&Math.random()<.5&&!tut.talking&&lured!==1){{const n=Math.random()<.5?'lure1':'lure2';W.lure(n);if(party.lead)party.send({t:'lure',n})}if(!lured)lured=1}else cry('croak',.7,.85)}else set('gone',4)}break;
-    case'watch':face(dt,3);speed=0;if(d<11){if(threat()>.25&&Math.random()<.5){set('charge');cry('scream',2)}else flee(false)}else if(lit>1.1||look>3.2)flee(lit>1.1);else if(t>T0){if(fireD(tp)>38){set('stalk');want=1}else{hide();rest()}}break;
-    case'stalk':want=1;wantJaw=.15;if(fireD(p)<16||safe()&&d<9){flee(false);break}if(lit>1){flee(true);break}if(look>.15){face(dt,6);speed=0;wantJaw=.5;if(look>2.6||d<7){set('charge');cry('scream',2.2)}}else{move(tp.x,tp.z,2.1+threat()*1.2,dt);if(d<6.5){set('charge');cry('scream',2.2)}}if(t>45)flee(false);break;
-    case'charge':want=1;wantJaw=1;move(tp.x,tp.z,lit>.1?3:5.1+Math.min(.8,threat()*.5),dt,3.2);if(lit>.9){flee(true);break}if(fireD(p)<14||safe()||t>16){flee(false);break}if(d<2&&tp.y-p.y<5.2)kill();break;
+    case'gone':if(t<T0||!fire||woods.inside(tp))break;{const m=threat(),far=fireD(tp)>38;if(far&&Math.random()<.18+m*.5){if(spot(24,30,1.7,3.1)){set('stalk');want=1;cry('growl',.8)}}else if(fireD(tp)>20&&Math.random()<.45+m*.4){if(spot(25,33,.7,3.1)){set('prowl',40);want=0;wantJaw=.1;wayT=0;cry('croak',1,.8)}else set('gone',4)}else if(spot(19,27,.55,1.5)){set('watch',12+Math.random()*8);want=Math.random()<.12?1:0;crawl=want;wantJaw=.05;if(far&&Math.random()<.5&&!tut.talking&&lured!==1){{const n=Math.random()<.5?'lure1':'lure2';W.lure(n);if(party.lead)party.send({t:'lure',n})}if(!lured)lured=1}else cry('croak',.7,.85)}else set('gone',4)}break;
+    case'watch':face(dt,3);speed=0;if(lit>1.1)flee(true);else if(notice>1.3)chase();else if(d<9)flee(false);else if(t>T0){if(fireD(tp)>38){set('prowl',40);wayT=0}else{hide();rest()}}break;
+    case'prowl':want=0;wantJaw=.15;if(lit>1){flee(true);break}if(notice>.7){chase();break}if(notice>.15&&spy){face(dt,5);speed*=.9;wantJaw=.6;break}if(fireD(p)<17&&fire){flee(false);break}
+      // from place to place around you, never straight at you
+      if((wayT-=dt)<0||move(wx,wz,2.3+threat()*.6,dt,3)<1.4){wayT=9;const a=Math.random()*6.28,k=5+Math.random()*9;wx=tp.x+Math.sin(a)*k;wz=tp.z+Math.cos(a)*k;if(Math.random()<.4)cry('croak',1,.9)}if(t>T0)flee(false);break;
+    case'stalk':want=1;wantJaw=.15;if(fireD(p)<16||safe()&&d<9){flee(false);break}if(lit>1){flee(true);break}if(look>.15){face(dt,6);speed=0;wantJaw=.5;if(look>1.4||d<7)chase()}else{move(tp.x,tp.z,2.1+threat()*1.2,dt);if(d<6.5)chase()}if(t>45)flee(false);break;
+    case'charge':want=1;wantJaw=1;if(lit>.85+Math.min(.35,drove*.07)){drove++;flee(true);break}
+      if(fire&&fireD(p)<14.5){set('watch',5);want=0;cry('growl',1.3);notice=-3;break} // the fire stops it: it stands at the edge of the light
+      if(safe()){want=0;wantJaw=.4;orbit+=dt*.5*side;move(tp.x+Math.sin(orbit)*5,tp.z+Math.cos(orbit)*5,2.2,dt);if(Math.random()<dt*.3)cry('growl',1.2);if((safeT+=dt)>14){safeT=0;flee(false)}break}safeT=0;
+      if(d<2&&tp.y-p.y<5.2){kill();break}
+      // for a moment it guesses where you went, then it only knows where it last saw you
+      if(lost<.6){lx=tp.x;lz=tp.z}if(move(lx,lz,(lit>.1?.55:1)*Math.min(5.7,4.3+t*.09+threat()*.5),dt,3.6)<1.6&&lost>.6||lost>7){set('search',13+Math.random()*5);notice=0;wayT=0;wx=p.x;wz=p.z;cry('croak',1.4,.8)}else if(spy&&Math.random()<dt*.14)cry('scream',1.7,1.05);break;
+    case'search':want=wayT>1.2?1:0;wantJaw=.35;if(lit>1){drove++;flee(true);break}if(notice>.35){chase();break}if(fire&&fireD(p)<15){flee(false);break}
+      // stops, looks round, then tries another spot nearby
+      if((wayT-=dt)<0){wayT=3+Math.random()*1.5;const a=Math.random()*6.28,k=4+Math.random()*6;wx=lx+Math.sin(a)*k;wz=lz+Math.cos(a)*k;if(Math.random()<.6)cry(Math.random()<.5?'growl':'croak',1.1)}
+      if(wayT>1.2)move(wx,wz,3.1,dt,4);else{speed=0;yawM+=Math.sin(t*2.1)*dt*1.9}if(t>T0)flee(false);break;
     case'flee':{v1.set(p.x-tp.x,0,p.z-tp.z).normalize();move(p.x+v1.x*9+Math.sin(time)*3,p.z+v1.z*9,7.5,dt,7);if(d>36||t>7){hide();rest()}break}
     case'hunt':if(fire){flee(true);break}if(safe()){safeT+=dt;wantJaw=.3;
         // it cannot reach you: it walks round and round, and stops to look in at you
@@ -630,7 +659,7 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
     if(kill)for(const[n,q]of[['L',1],['R',-1]]){b['arm'+n].rotation.set(-1.05,0,q*.42);b['fore'+n].rotation.set(-1.1+.05*Math.sin(time*40),0,-q*.3);b['hand'+n].rotation.set(-.2,0,0)}
     const g=kill?0:cl((d-6)/9,0,1);for(const e of eyes){e.material.opacity=g*(Math.sin(time*.9)>-.985?1:0);e.scale.setScalar(.07+Math.min(.2,d*.0085))}
     const n=Math.floor(phase/1.5708);if(n!==stepA){stepA=n;if(go>.2)burst(m(95,150),2,.16,.9+run_*1.6,p)}}
-  W.root=root;W.b=b;W.info=()=>({state:W.state,t,d:Math.hypot(p.x-tp.x,p.z-tp.z),lit,look,dead,speed});Object.defineProperty(W,'timer',{set(v){T0=v;t=0}});return W})();
+  W.root=root;W.b=b;W.info=()=>({state:W.state,t,d:Math.hypot(p.x-tp.x,p.z-tp.z),lit,look,dead,speed,notice,lost});Object.defineProperty(W,'timer',{set(v){T0=v;t=0}});return W})();
 
 /* ---------- Moss, the monkey on the radio ---------- */
 const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:0,talking:null,left:0},bufs={};let t=0,base={},moved=0,src=null,panel,pc,pt,shown='',capText='',at=V();
@@ -703,7 +732,7 @@ const party=(()=>{const W={lead:false},CAN=/\.github\.io$|^localhost$|^127\.0\.0
     case'all':if(!woodsOn||d.s!==woods.seed)return;for(const[L,o]of[[d.k,0],[d.o,1]])if(Array.isArray(L))for(const id of L.slice(0,4000))if(ID.test(id))woods.gone(id,o);sync=0;return;
     case'tk':if(woodsOn&&ID.test(d.id))woods.gone(d.id,!!d.o);return;
     case'fed':if(!woodsOn||!num(d.a))return;{const l=Math.max(0,camp.life)+cl(d.a,0,600),was=camp.life<=0;camp.out=false;fedT=now()+800;if(was)camp.light(Math.min(l,600));else camp.life=Math.min(l,600);burst(was?700:1100,.8,.5,1.4,camp.F);tut.note(name(f)+(was?' lit the fire.':' fed the fire.'),3)}return;
-    case'm':if(woodsOn&&!bossNow&&monster.state!=='kill'&&(!d.v||num(d.x,d.z,d.y,d.w,d.j,d.g)&&['watch','stalk','charge','flee','hunt'].includes(d.s)))monster.mirror(d);return;
+    case'm':if(woodsOn&&!bossNow&&monster.state!=='kill'&&(!d.v||num(d.x,d.z,d.y,d.w,d.j,d.g)&&['watch','prowl','stalk','charge','search','flee','hunt'].includes(d.s)))monster.mirror(d);return;
     case'cry':if(woodsOn&&['scream','croak','growl'].includes(d.n))monster.sound(d.n,d.g,d.r);return;
     case'bang':if(woodsOn)monster.bangs();return;
     case'lure':if(woodsOn&&/^lure[12]$/.test(d.n))monster.lure(d.n);return;
@@ -793,9 +822,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;U.time
     else if(playing){if(monster.state!=='kill'&&!pc.typing)walk(dt);else if(pc.typing)camera.rotation.set(pitch,yaw,0,'YXZ')}
     else if(!start.did){menuA+=dt*.05;rig.position.set(-1.5+Math.sin(menuA)*3,4.7,-2.5+Math.cos(menuA)*1.5);camera.position.set(0,0,0);camera.lookAt(STAGE)}}
   if(ready){camera.getWorldPosition(head);mood(dt);ears();walkie.tick(dt,xr);if(playing||xr||party.on&&start.did){party.tick(dt,xr);if(zone==='lab'){lab.tick(dt);pc.tick(dt,xr)}else camp.tick(dt,xr);if(zone==='woods'){woods.tick();monster.tick(dt)}run.tick(dt);fade.tick(dt);tut.tick(dt,xr)}
-    const rh=xr&&(hands.find(h=>h.src&&h.src.handedness==='right')||hands.find(h=>h.src)),on=flash&&(playing||xr);torch.intensity+=((on?zone==='lab'&&pc.near()?3:38:0)-torch.intensity)*Math.min(1,dt*22);
+    const rh=xr&&(hands.find(h=>h.src&&h.src.handedness==='right')||hands.find(h=>h.src)),on=flash&&(playing||xr);torch.intensity+=((on?zone==='lab'&&pc.near()?3:zone==='woods'?60:38:0)-torch.intensity)*Math.min(1,dt*22);
     if(rh){torch.position.copy(rh.last);rh.g.getWorldQuaternion(tq);TV.copy(RAYQ[side(rh)]).applyQuaternion(tq)}else{camera.getWorldDirection(TV);torch.position.set(.16,-.2,.05).applyQuaternion(camera.getWorldQuaternion(tq)).add(head)}torch.target.position.copy(torch.position).add(TV.multiplyScalar(4));
-    sky.position.copy(head);for(const s of puffs){const u=s.userData,t=U.time.value;const wd=zone==='woods',wx=wd?46*Math.round((head.x-u.x)/46):0,wz=wd?46*Math.round((head.z-u.z)/46):0;s.position.x=u.x+wx+Math.sin(t*.03+u.p)*4;s.position.z=u.z+wz+Math.cos(t*.025+u.p)*4;if(wd)s.position.y=woods.height(s.position.x,s.position.z)+1.3;else s.position.y=1.6+u.p/1.7%3*.5;const d=s.position.distanceTo(head);s.material.opacity=.2*cl((d-3)/7,0,1)}
+    sky.position.copy(head);for(const s of puffs){const u=s.userData,t=U.time.value;const wd=zone==='woods',wx=wd?46*Math.round((head.x-u.x)/46):0,wz=wd?46*Math.round((head.z-u.z)/46):0;s.position.x=u.x+wx+Math.sin(t*.03+u.p)*4;s.position.z=u.z+wz+Math.cos(t*.025+u.p)*4;if(wd)s.position.y=woods.height(s.position.x,s.position.z)+1.3;else s.position.y=1.6+u.p/1.7%3*.5;const d=s.position.distanceTo(head);s.material.opacity=.2*DARK[zone][4]*cl((d-3)/7,0,1)}
     for(const h of halos)h.material.opacity=.5*(out4[h.userData.g]??.55)*cl(1.15-h.position.distanceTo(head)/42,.1,1);
     const p=dg.attributes.position,t=U.time.value;for(let i=0;i<DN;i++)for(let k=0;k<3;k++){const c=head.getComponent(k);let v=p.array[i*3+k]+Math.sin(t*.3+i+k*2)*.0012-(k===1?.0008:0);if(v<c-8)v+=16;else if(v>c+8)v-=16;p.array[i*3+k]=v}p.needsUpdate=true}
   renderer.render(scene,camera)}
