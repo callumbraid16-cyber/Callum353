@@ -23,11 +23,13 @@ button.go{background:#e8a24a;border-color:#e8a24a;color:#17100a}button:disabled{
 #bJ{right:24px;bottom:34px}#bL{right:112px;bottom:24px}#bT{right:24px;bottom:124px}#bM{right:16px;top:16px;width:60px!important;height:44px!important;border-radius:3px!important}
 #stick{position:absolute;width:110px;height:110px;margin:-55px;border:2px solid #e9e0c455;border-radius:50%;display:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#e9e0c466}
 #tip{position:absolute;left:0;right:0;bottom:12%;text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;transition:opacity .6s;opacity:0;padding:0 16px}
+#volL{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:600}#vol{width:150px;accent-color:#e8a24a}
 #cap{position:absolute;left:50%;transform:translateX(-50%);bottom:19%;width:min(680px,88%);text-align:center;text-shadow:0 1px 6px #000,0 0 3px #000;font-size:19px;line-height:1.35}
 #hint{position:absolute;left:0;right:0;top:18px;padding:0 90px;text-align:center;color:#ffd48a;text-shadow:0 1px 6px #000,0 0 3px #000}
 #act{position:absolute;left:0;right:0;top:57%;text-align:center;text-shadow:0 1px 6px #000,0 0 3px #000}
 #bE{right:112px;bottom:112px}
 @media(pointer:coarse){#cap{width:calc(100% - 430px);min-width:46%;font-size:16px;bottom:6%}#act{display:none}}
+@media(max-height:430px){#menu h1{font-size:44px;margin:0 0 6px}#menu p{font-size:15px;margin:0 0 10px}#menu .row{gap:8px;margin-bottom:10px}#menu button,#volL{min-height:44px}#menu button{padding:0 18px;font-size:16px}#vol{width:100px}}
 </style>
 <script type="application/json" id="lines">
 {
@@ -64,7 +66,7 @@ button.go{background:#e8a24a;border-color:#e8a24a;color:#17100a}button:disabled{
 <div id="hud" class="off"><div id="stick"><i></i></div><div id="tip"></div><div id="cap"></div><div id="hint"></div><div id="act"></div><button id="bE" hidden>Take</button><button id="bL">Light</button><button id="bJ">Jump</button><button id="bT" hidden>Talk</button><button id="bM">Menu</button></div>
 <main id="menu"><h1>The Ravine</h1>
 <p>The park closed three years ago. The lanterns are still lit. Keep the campfire alive, or the monsters will come for you.</p>
-<div class="row"><button class="go" id="play" disabled>Loading 0%</button><button id="vr" hidden>Enter VR</button><button id="mic">Turn on mic</button><button id="skip">Skip tutorial</button></div>
+<div class="row"><button class="go" id="play" disabled>Loading 0%</button><button id="vr" hidden>Enter VR</button><button id="mic">Turn on mic</button><button id="skip">Skip tutorial</button><label id="volL">Volume <input id="vol" type="range" min="0" max="100" value="50"></label></div>
 <p id="how"></p></main>
 <script type="module">
 import * as T from 'three';
@@ -204,7 +206,9 @@ function swing(dt){dt=cl(dt,1/240,1/30);const before=rig.position.clone();vel.y-
 
 /* ---------- sound, all made on the spot ---------- */
 let ac,out,noiseB,cricket,windG,radioG,quiet=0,evT=45;
-function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}out=ac.createDynamicsCompressor();const mg=ac.createGain();mg.gain.value=.9;out.connect(mg).connect(ac.destination);
+let master;function volume(){if(master)master.gain.value=$('vol').value/100*.8}
+$('vol').value=(()=>{try{return localStorage.getItem('ravine-volume')??50}catch(e){return 50}})();$('vol').oninput=()=>{volume();try{localStorage.setItem('ravine-volume',$('vol').value)}catch(e){}};
+function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}out=ac.createDynamicsCompressor();master=ac.createGain();const mg=master;volume();out.connect(mg).connect(ac.destination);
   noiseB=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const loop=(f,q,type,g,rate)=>{const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const v=ac.createGain();v.gain.value=g;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=rate;lg.gain.value=g*.6;l.connect(lg).connect(v.gain);l.start();s.connect(b).connect(v);s.start(0,Math.random()*4);return v};
   windG=ac.createGain();windG.connect(out);loop(260,.6,'lowpass',.3,.07).connect(windG);loop(620,1.4,'bandpass',.1,.11).connect(windG);loop(3200,.5,'bandpass',.022,.16).connect(windG); // wind, trees, leaves
@@ -255,7 +259,7 @@ const walkie=(()=>{const W={said:0,mine:false,held:null,on:false,onTalk:null,str
     if(!W.on)lamp(someone?0xffb020:0x2fae4a);
     if(xr){if(W.held&&!W.held.src)W.held=null;if(W.held){W.held.g.getWorldQuaternion(me.quaternion);me.position.set(0,.035,-.035).applyQuaternion(me.quaternion).add(W.held.last)}else{me.position.copy(chestAt());me.quaternion.copy(q)}}
     else{lift+=((W.on||someone?1:.0)-lift)*Math.min(1,dt*9);camera.getWorldQuaternion(me.quaternion);me.position.set(-.2,-.33+lift*.17,-.36).applyQuaternion(me.quaternion).add(head);me.quaternion.multiply(q.setFromEuler(e.set(-.1,.35,.08)))}};
-  W.voice=b=>{const s=ac.createBufferSource(),g=ac.createGain(),h=hiss(),t=ac.currentTime+.12;s.buffer=b;g.gain.value=2.6;s.connect(g).connect(audioBus().in);click();s.start(t);h.gain.setValueAtTime(.03,t);h.gain.setValueAtTime(0,t+b.duration);beep(1250,.09,.14+b.duration);busy=b.duration+.2;s.onended=()=>h.disconnect();return s};
+  W.voice=b=>{const s=ac.createBufferSource(),g=ac.createGain(),h=hiss(),t=ac.currentTime+.12;s.buffer=b;g.gain.value=1.8;s.connect(g).connect(audioBus().in);click();s.start(t);h.gain.setValueAtTime(.03,t);h.gain.setValueAtTime(0,t+b.duration);beep(1250,.09,.14+b.duration);busy=b.duration+.2;s.onended=()=>h.disconnect();return s};
   W.meter=()=>{const a=ac.createAnalyser();audioBus().out.connect(a);const d=new Float32Array(a.fftSize);return()=>{a.getFloatTimeDomainData(d);return Math.sqrt(d.reduce((s,v)=>s+v*v,0)/d.length)}};
   Object.defineProperty(W,'model',{get:()=>me});return W})();
 
@@ -309,7 +313,7 @@ const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:
   const how=(desk,phone,vr)=>renderer.xr.isPresenting?vr:coarse?phone:desk,vr=n=>renderer.xr.isPresenting?n+'_vr':n;
   const load=n=>bufs[n]??=fetch('./voice/'+n+'.mp3').then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>bufs[n]=b).catch(e=>{console.warn('voice',n,e);return null});
   // words go on screen even if the sound cannot play
-  W.say=n=>{const s=LINES[n];if(!s)return;if(src){try{src.stop()}catch(e){}src=null}W.talking=n;W.left=Math.max(1.8,s.length*.062)+.9;capText='Moss: '+s;if(!ac)return;Promise.resolve(load(n)).then(b=>{if(!b||W.talking!==n)return;W.left=b.duration+.6;if(walkie.mine)src=walkie.voice(b);else{const p=ac.createPanner(),g=ac.createGain();src=ac.createBufferSource();src.buffer=b;g.gain.value=2.2;p.refDistance=2;p.positionX.value=INFO.radio[0];p.positionY.value=INFO.radio[1];p.positionZ.value=INFO.radio[2];src.connect(g).connect(p).connect(out);src.start()}})};
+  W.say=n=>{const s=LINES[n];if(!s)return;if(src){try{src.stop()}catch(e){}src=null}W.talking=n;W.left=Math.max(1.8,s.length*.062)+.9;capText='Moss: '+s;if(!ac)return;Promise.resolve(load(n)).then(b=>{if(!b||W.talking!==n)return;W.left=b.duration+.6;if(walkie.mine)src=walkie.voice(b);else{const p=ac.createPanner(),g=ac.createGain();src=ac.createBufferSource();src.buffer=b;g.gain.value=1.6;p.refDistance=2;p.positionX.value=INFO.radio[0];p.positionY.value=INFO.radio[1];p.positionZ.value=INFO.radio[2];src.connect(g).connect(p).connect(out);src.start()}})};
   const S=[
    {say:()=>'call',hint:()=>how('Take a walkie-talkie from the desk (E)','Take a walkie-talkie from the desk','Take a walkie-talkie from the desk: hold grip'),tick(){if(t>13&&!W.talking){t=0;W.say('call2')}if(!camp.stump())reset()},done:()=>walkie.mine,cut:true},
    {say:()=>'hello',done:()=>true},
@@ -376,7 +380,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;U.time
     const p=dg.attributes.position,t=U.time.value;for(let i=0;i<DN;i++)for(let k=0;k<3;k++){const c=head.getComponent(k);let v=p.array[i*3+k]+Math.sin(t*.3+i+k*2)*.0012-(k===1?.0008:0);if(v<c-8)v+=16;else if(v>c+8)v-=16;p.array[i*3+k]=v}p.needsUpdate=true}
   renderer.render(scene,camera)}
 const STAGE=V(-4,5.2,-17);renderer.setAnimationLoop(frame);
-window.__r={T,walkie,camp,tut,doors,light,info(){return kind(C.f)+'('+C.n.toArray().map(v=>v.toFixed(1)).join()+')'},setLast(){camera.getWorldPosition(head);lastHead.copy(head)},get mapInfo(){return INFO},scene,camera,rig,renderer,hands,vel,head,keys,swing,walk,reset,touch,kind,get ready(){return ready},get grounded(){return grounded},look(y,p){yaw=y;pitch=p;camera.rotation.set(p,y,0,'YXZ')},set flash(v){flash=v},torch,hemi,moon};
+window.__r={T,get volume(){return master&&master.gain.value},walkie,camp,tut,doors,light,info(){return kind(C.f)+'('+C.n.toArray().map(v=>v.toFixed(1)).join()+')'},setLast(){camera.getWorldPosition(head);lastHead.copy(head)},get mapInfo(){return INFO},scene,camera,rig,renderer,hands,vel,head,keys,swing,walk,reset,touch,kind,get ready(){return ready},get grounded(){return grounded},look(y,p){yaw=y;pitch=p;camera.rotation.set(p,y,0,'YXZ')},set flash(v){flash=v},torch,hemi,moon};
 </script>
 </body>
 </html>
