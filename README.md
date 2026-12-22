@@ -1,6 +1,6 @@
 # Hollow
 
-A VR horror game that runs in the browser. It's a single `index.html` file built with Three.js and WebXR.
+A VR horror game that runs in the browser. It's a single `hollow.html` file built with Three.js and WebXR.
 
 ## How to play
 - **VR (Quest Browser):** open the page over `https://`, press **Enter VR**, and move Gorilla Tag style: slap and push surfaces with your hands to run, jump and climb. The right stick turns (click it to switch between snap and smooth turning). The trigger is the flashlight.
@@ -17,11 +17,13 @@ A VR horror game that runs in the browser. It's a single `index.html` file built
 - **Coins:** earned from presents, fuses, cogs, endings, Survival time, ore and a daily gift. Nightmare pays double.
 
 ## Files
-- `index.html`: the whole game
+- `hollow.html`: the whole game (the site's main page, `index.html`, opens The Ravine)
 - `pics/`: screenshots and a short video
 - `PLANS.md`: plans for later (the in-world computer and multiplayer)
 
 # The Ravine
+
+**This is what the site's main link opens.** Hollow is at `/hollow.html`.
 
 A separate game in `ravine/`: a realistic night forest in a rock canyon, played Gorilla Tag style. One map, no monster yet. It shares no code with Hollow.
 
