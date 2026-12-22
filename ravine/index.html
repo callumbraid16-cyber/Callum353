@@ -72,7 +72,7 @@ button.go{background:#e8a24a;border-color:#e8a24a;color:#17100a}button:disabled{
 <div id="hud" class="off"><div id="stick"><i></i></div><div id="tip"></div><div id="cap"></div><div id="hint"></div><div id="act"></div><button id="bE" hidden>Take</button><button id="bL">Light</button><button id="bJ">Jump</button><button id="bT" hidden>Talk</button><button id="bM">Menu</button></div>
 <main id="menu"><h1>The Ravine</h1>
 <p>The park closed three years ago. The lanterns are still lit. Keep the campfire alive, or the monsters will come for you.</p>
-<div class="row"><button class="go" id="play" disabled>Loading 0%</button><button id="vr" hidden>Enter VR</button><button id="mic">Turn on mic</button><button id="skip">Skip tutorial</button><button id="toLab" hidden>Back to the lab</button><label id="volL">Volume <input id="vol" type="range" min="0" max="100" value="50"></label></div>
+<div class="row"><button class="go" id="play" disabled>Loading 0%</button><button id="vr" hidden>Enter VR</button><button id="mic">Turn on mic</button><button id="skip">Skip tutorial</button><button id="toLab" hidden>Back to the lab</button><button id="friends" hidden>Chat with friends</button><label id="volL">Volume <input id="vol" type="range" min="0" max="100" value="50"></label></div>
 <p id="how"></p></main>
 <script type="module">
 import * as T from 'three';
@@ -577,6 +577,7 @@ const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:
    {say:()=>'end1',done:()=>true},
    {say:()=>'end2',cut:false,begin(){quiet=9;dark=2;darkT=5.5;camera.getWorldDirection(_a);burst(110,2,.5,3,head.clone().addScaledVector(_a.setY(0).normalize(),-2.2),'lowpass',2.6)},done:()=>t>4.6}];
   function go(i){W.step=i;t=0;moved=0;at.copy(head);base={...base,said:walkie.said,light:light.n||0};const s=S[i];if(s.begin)s.begin();W.say(s.say())}
+  if(/\.github\.io$|^localhost$/.test(location.hostname)){$('friends').hidden=false;$('friends').onclick=()=>open('../chat/','_blank','noopener')}
   const label=()=>$('skip').textContent=W.on?'Skip tutorial':'Play the tutorial again';
   // the tutorial is over: black out, and wake up in the lab
   function free(){W.on=false;camp.floor=0;camp.shut(false);label();try{localStorage.setItem('ravine-tutorial','done')}catch(e){}if(start.did)fade.go(()=>{enter('lab');W.say('wake')},1.4)}

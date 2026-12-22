@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ravine Radio</title>
+<meta name="description" content="A private chat room for you and your friends. Make a room, send the link, then type or talk.">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--fir:#12291f;--deep:#0b1c15;--moss:#1e4030;--line:#35604b;--bone:#f1eedd;--dim:#a9c0ae;--lcd:#c8dd74;--ink:#17230c;--red:#ff7a5c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--fir);color:var(--bone);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:44px;line-height:1.05;margin:0 0 10px}h2{font-size:16px;margin:0 0 8px}p{margin:0 0 14px}
+button,input{font:inherit;color:inherit;border-radius:10px;min-height:44px}
+button{border:0;background:var(--moss);padding:8px 16px;cursor:pointer;font-weight:700}button:hover{background:var(--line)}
+button.go{background:var(--lcd);color:var(--ink)}button.go:hover{background:#dcee92}button.on{background:var(--red);color:#2a0c04}button:disabled{opacity:.5;cursor:default}
+input{width:100%;background:var(--deep);border:1px solid var(--line);padding:8px 14px;font-size:16px}
+:focus-visible{outline:3px solid var(--lcd);outline-offset:2px}label{display:block;margin:0 0 6px;color:var(--dim)}
+#start{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);max-width:1080px;margin:auto;padding:32px 20px;gap:48px;align-items:center}
+#start svg{width:100%;max-height:82vh}#start form{margin:0 0 20px}.pair{display:flex;gap:10px}.pair button{flex:none}
+.note{color:var(--dim);font-size:14px}.err{color:var(--red);font-weight:700;min-height:24px}
+#chat{height:100dvh;display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+header{grid-column:1/-1;background:var(--lcd);color:var(--ink);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px}
+header b{font:700 22px/1.1 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}#state{flex:1 0 130px}header button{background:var(--ink);color:var(--lcd)}header button:hover{background:#2c4018}
+aside{background:var(--deep);padding:16px;overflow:auto;grid-row:2/4;display:flex;flex-direction:column;gap:20px}
+#who{list-style:none;margin:0;padding:0}#who li{display:flex;align-items:center;gap:8px;min-height:44px}#who i{width:12px;height:12px;border-radius:50%;flex:none}#who span{flex:1;overflow-wrap:anywhere}#who button{font-size:13px;padding:4px 10px;background:none;color:var(--dim);text-decoration:underline}
+#who li.talk i{box-shadow:0 0 0 4px var(--red)}aside .col{display:flex;flex-direction:column;gap:8px}
+#log{overflow-y:auto;padding:16px 20px;overscroll-behavior:contain}
+.m{max-width:640px;margin:0 0 12px}.m small{color:var(--dim)}.m small b{margin-right:6px}.m p{margin:2px 0 0;background:var(--moss);padding:8px 14px;border-radius:4px 14px 14px;width:fit-content;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.me{margin-left:auto;text-align:right}.m.me p{margin-left:auto;background:var(--bone);color:#16261d;border-radius:14px 4px 14px 14px;text-align:left}
+.m.gone p{background:none;color:var(--dim);font-style:italic;padding:0}.m button{min-height:0;padding:0 4px;background:none;font-size:13px;color:var(--dim);text-decoration:underline;font-weight:400}
+.sys{color:var(--dim);font-size:14px;margin:0 0 12px}#empty{color:var(--dim);max-width:440px}
+#send{padding:0 20px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}#typing{grid-column:1/-1;font-size:14px;color:var(--dim);min-height:22px}
+@media(max-width:760px){h1{font-size:36px}#start{grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}#start svg{max-height:200px}#chat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}aside{grid-row:auto;padding:10px 16px;gap:8px;max-height:34vh}#who{display:flex;flex-wrap:wrap;gap:0 16px}aside .col{flex-direction:row;flex-wrap:wrap}aside h2,aside .note{display:none}#log{padding:14px 16px}#send{padding:0 16px 12px}}
+</style></head><body>
+<main id="start">
+<svg viewBox="0 0 400 560" aria-hidden="true"><g fill="#0b1c15"><path d="M0 560V250l34-70 34 70-14 0 36 80-16 0 40 90V560z"/><path d="M400 560V210l-30-70-34 74 14 0-36 84 16 0-42 96V560z"/></g><rect x="246" y="20" width="24" height="170" rx="10" fill="#081009"/><rect x="138" y="140" width="34" height="40" rx="6" fill="#081009"/><rect x="112" y="170" width="176" height="350" rx="26" fill="#e3b62f"/><rect x="124" y="182" width="152" height="326" rx="18" fill="#1b2420"/><rect x="140" y="202" width="120" height="86" rx="8" fill="#c8dd74"/><text x="200" y="240" text-anchor="middle" font-family="monospace" font-weight="700" font-size="20" fill="#17230c">anyone</text><text x="200" y="266" text-anchor="middle" font-family="monospace" font-weight="700" font-size="20" fill="#17230c">there?</text><g fill="#3a4a42"><rect x="140" y="304" width="34" height="22" rx="6"/><rect x="183" y="304" width="34" height="22" rx="6"/><rect x="226" y="304" width="34" height="22" rx="6"/></g><g stroke="#3a4a42" stroke-width="8" stroke-linecap="round"><path d="M148 356h104M148 380h104M148 404h104M148 428h104M148 452h104M148 476h104"/></g><circle cx="222" cy="160" r="9" fill="#ff7a5c"/><rect x="98" y="250" width="16" height="80" rx="7" fill="#ff7a5c"/></svg>
+<div>
+<h1>Ravine Radio</h1><p>A private room for you and your friends. Type or talk.</p>
+<label for="name">Your nickname (not your real name)</label><input id="name" maxlength="20" autocomplete="off" style="margin-bottom:20px">
+<form id="make"><button class="go" style="width:100%">Make a new room</button></form>
+<form id="join"><label for="code">Or type a friend's room code</label><div class="pair"><input id="code" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"><button>Join</button></div></form>
+<p class="err" id="err" role="alert"></p>
+<div id="recent"></div>
+<p class="note">Anyone with the code can come in, so only send it to people you know. Friends' devices connect straight to each other, which means someone in the room could work out your internet address.</p>
+</div></main>
+<main id="chat" hidden>
+<header><b id="room"></b><span id="state" role="status"></span><button id="copy">Copy invite link</button><button id="leave">Leave</button></header>
+<aside><div><h2>In the room</h2><ul id="who"></ul></div>
+<div class="col"><button id="voice" class="go">Join voice</button><button id="mute" hidden>Mute my mic</button><button id="beep"></button><button id="wipe">Clear my copy</button></div>
+<p class="note">Your mic is only on while you're in voice. Messages are kept on the devices of people who've been in this room, not on a website.</p></aside>
+<div id="log" role="log" aria-live="polite" tabindex="0"></div>
+<form id="send"><div id="typing"></div><input id="text" maxlength="500" autocomplete="off" aria-label="Message" placeholder="Message your friends"><button class="go">Send</button></form>
+</main>
+<div id="sound" hidden></div>
+<script src="lib/peerjs.min.js"></script>
+<script>
+{
+// Everyone in a room connects to one person, the "host", who passes messages on. If the host leaves, somebody else takes over.
+const $=i=>document.getElementById(i),KEEP=300,MAXP=10,now=()=>Date.now();
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('rr.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('rr.'+k,JSON.stringify(v))}catch{}}};
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>(b%36).toString(36)).join('');
+const WORDS='fern moss owl pine stone river ember raven hollow cedar storm lantern otter badger thorn willow amber frost maple cavern beacon falcon timber marsh comet pebble saddle copper violet harbor meadow tunnel'.split(' ');
+const pick=a=>a[crypto.getRandomValues(new Uint32Array(1))[0]%a.length];
+const newCode=()=>[pick(WORDS),pick(WORDS),pick(WORDS),String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0')].join('-');
+const tidy=s=>String(s).toLowerCase().trim().replace(/[\s_]+/g,'-').replace(/[^a-z0-9-]/g,'').slice(0,40);
+const str=(s,n)=>String(s??'').replace(/[\u0000-\u0009\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,n);
+const COL=['#ffb38a','#9fd8ff','#ffd766','#c7b2ff','#8fe3b0','#ff9fc0','#b9e06a','#f3c8a0'],colour=u=>COL[[...String(u)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%COL.length];
+let uid=store.get('uid');if(!uid)store.set('uid',uid=rid(16));
+let name='',code='',hostId='',peer=null,host=false,up=null,conns=new Map(),log=[],who=[],muted=new Set(),run=0,tries=0,lastHeard=0,beep=store.get('beep',true),unread=0,typers={},voice=null,micOff=false,calls=new Map(),retryT=0;
+// only what we expect, at sensible sizes, ever gets in
+const clean=m=>m&&typeof m==='object'&&/^[a-z0-9]{8,24}$/.test(m.id)&&/^[a-z0-9]{8,24}$/.test(m.u)&&Number.isFinite(m.t)?{id:m.id,u:m.u,n:str(m.n,20)||'Someone',x:m.d?'':str(m.x,500),t:Math.min(m.t,now()+6e4),...(m.d?{d:1}:{})}:null;
+function merge(list){let ch=[];for(const r of(Array.isArray(list)?list:[]).slice(-KEEP)){const m=clean(r);if(!m)continue;const o=log.find(q=>q.id===m.id);if(!o){log.push(m);ch.push(m)}else if(m.d&&!o.d&&o.u===m.u){o.d=1;o.x='';ch.push(o)}}if(ch.length){log.sort((a,b)=>a.t-b.t);log=log.slice(-KEEP);store.set('log.'+code,log);draw()}return ch}
+
+/* ---------- connecting ---------- */
+const OPT=window.RR_PEER||{};// tests point this at a local server
+const state=t=>$('state').textContent=t;
+function stop(){run++;clearTimeout(retryT);for(const c of conns.values())c.c.close();conns.clear();up=null;host=false;for(const c of calls.values())c.close();calls.clear();$('sound').replaceChildren();if(peer){peer.destroy();peer=null}}
+function again(why){stop();who=[];people();tries++;state(why||'Reconnecting…');retryT=setTimeout(connect,Math.min(8000,400+tries*700+Math.random()*900))}
+function connect(){stop();const r=run,ok=()=>r===run;state('Connecting…');lastHeard=now();
+  peer=new Peer(OPT);peer.on('open',()=>{if(!ok())return;const c=peer.connect(hostId,{reliable:true});up=c;
+    c.on('open',()=>{if(ok()){lastHeard=now();c.send({k:'hi',u:uid,n:name,voice:!!voice,log})}});c.on('data',d=>ok()&&fromHost(d));c.on('close',()=>ok()&&again())});
+  peer.on('call',onCall);peer.on('error',e=>{if(!ok())return;if(e.type==='peer-unavailable'){if(/rr-[a-f0-9]{32}/.exec(e.message)?.[0]===hostId)beHost();return}if(e.type==='webrtc')return;again(e.type==='browser-incompatible'?'This browser can\'t connect':'Can\'t reach the radio, trying again…')});
+  setTimeout(()=>ok()&&!host&&!who.length&&again('Still looking for your friends…'),15000)}
+function beHost(){stop();const r=run,ok=()=>r===run;peer=new Peer(hostId,OPT);
+  peer.on('open',()=>{if(!ok())return;host=true;tries=0;roster()});peer.on('call',onCall);
+  peer.on('disconnected',()=>ok()&&setTimeout(()=>ok()&&peer.disconnected&&!peer.destroyed&&peer.reconnect(),1500));
+  peer.on('error',e=>{if(ok()&&!['peer-unavailable','webrtc'].includes(e.type))again(e.type==='unavailable-id'?'Connecting…':undefined)});
+  peer.on('connection',c=>{const me={c,u:'',n:'',voice:false,hits:[]};
+    c.on('data',d=>ok()&&d&&typeof d==='object'&&fromGuest(me,d));c.on('close',()=>{if(ok()&&conns.get(c.peer)===me){conns.delete(c.peer);roster()}})})}
+const tell=(d,not)=>{for(const g of conns.values())if(g!==not&&g.c.open)g.c.send(d)};
+function fromGuest(g,d){const t=now();g.seen=t;if(d.k==='ping')return;g.hits=g.hits.filter(h=>t-h<5000);if(g.hits.push(t)>25)return;
+  if(d.k==='hi'){if(!/^[a-z0-9]{8,24}$/.test(d.u))return g.c.close();if(!conns.has(g.c.peer)&&conns.size>=MAXP-1){g.c.send({k:'full'});return setTimeout(()=>g.c.close(),500)}
+    g.u=d.u;g.n=str(d.n,20)||'Someone';g.voice=!!d.voice;for(const[p,o]of conns)if(o.u===g.u&&o!==g&&t-(o.seen||0)>9000){conns.delete(p);o.c.close()}
+    conns.set(g.c.peer,g);const add=merge(d.log);g.c.send({k:'sync',log});if(add.length)tell({k:'sync',log:add},g);roster();return}
+  if(!conns.has(g.c.peer))return;
+  if(d.k==='msg'){const m=clean({...d.m,u:g.u,n:g.n,t});if(m&&(m.x||m.d))spread(m,g)}
+  else if(d.k==='typing'){const q={k:'typing',u:g.u,n:g.n};tell(q,g);typing(q)}
+  else if(d.k==='voice'){g.voice=!!d.on;roster()}}
+function spread(m,not){const ch=merge([m]);if(ch.length){tell({k:'msg',m:ch[0]},host&&!m.d?null:not);if(m.u!==uid&&!m.d)heard(m)}}
+function roster(){who=[{p:hostId,u:uid,n:name,voice:!!voice},...[...conns].map(([p,g])=>({p,u:g.u,n:g.n,voice:g.voice}))];tell({k:'who',who});people();ring()}
+function fromHost(d){lastHeard=now();if(!d||typeof d!=='object')return;
+  if(d.k==='sync'){tries=0;merge(d.log)}else if(d.k==='msg'){const m=clean(d.m);if(m&&merge([m]).length&&m.u!==uid&&!m.d)heard(m)}
+  else if(d.k==='who'&&Array.isArray(d.who)){who=d.who.slice(0,MAXP).map(w=>({p:str(w.p,80),u:str(w.u,24),n:str(w.n,20)||'Someone',voice:!!w.voice}));people();ring()}
+  else if(d.k==='typing')typing({u:str(d.u,24),n:str(d.n,20)});else if(d.k==='full'){leave();$('err').textContent='That room is full.'}}
+let beat=now();setInterval(()=>{if(!code)return;const t=now(),slept=t-beat>15000;beat=t;if(slept)return again();
+  if(host){tell({k:'ping'});for(const[p,g]of conns)if(t-(g.seen||t)>20000){conns.delete(p);g.c.close();roster()}}else if(up?.open){up.send({k:'ping'});if(t-lastHeard>16000)again()}
+  let ch=0;for(const u in typers)if(t-typers[u].t>4000){delete typers[u];ch=1}if(ch)showTyping()},3000);
+addEventListener('pagehide',()=>peer?.destroy());addEventListener('pageshow',e=>e.persisted&&code&&connect());
+
+/* ---------- voice: everyone in voice calls everyone else in voice ---------- */
+function ring(){for(const[p,c]of calls)if(!voice||!who.some(w=>w.p===p&&w.voice)){c.close();calls.delete(p)}
+  document.querySelectorAll('#sound audio').forEach(a=>{if(!calls.has(a.dataset.p))a.remove()});
+  if(!voice||!peer?.id)return;for(const w of who)if(w.voice&&w.p!==peer.id&&w.p>peer.id&&!calls.has(w.p)){const c=peer.call(w.p,voice);if(c)wire(c)}}
+function onCall(c){if(!voice||!who.some(w=>w.p===c.peer))return c.close();calls.get(c.peer)?.close();c.answer(voice);wire(c)}
+function wire(c){calls.set(c.peer,c);c.on('stream',s=>{if(calls.get(c.peer)!==c)return;let a=[...document.querySelectorAll('#sound audio')].find(a=>a.dataset.p===c.peer);if(!a){a=document.createElement('audio');a.dataset.p=c.peer;a.autoplay=true;$('sound').append(a)}a.srcObject=s;const w=who.find(w=>w.p===c.peer);a.muted=muted.has(w?.u);a.play().catch(()=>{});watch(c.peer,s)});
+  const end=()=>{if(calls.get(c.peer)===c){calls.delete(c.peer);setTimeout(ring,1500)}};c.on('close',end);c.on('error',end)}
+let ac;const meters=new Map();function watch(p,s){try{ac??=new AudioContext();ac.resume();const n=ac.createAnalyser();n.fftSize=512;ac.createMediaStreamSource(s).connect(n);meters.set(p,{n,s,b:new Uint8Array(512)})}catch{}}
+setInterval(()=>{for(const[p,m]of meters){if(!m.s.active){meters.delete(p);continue}m.n.getByteTimeDomainData(m.b);let e=0;for(const v of m.b)e+=(v-128)**2;const li=[...$('who').children].find(l=>l.dataset.p===(p==='me'?peer?.id:p));li?.classList.toggle('talk',Math.sqrt(e/512)>3)}},150);
+$('voice').onclick=async()=>{if(voice){quiet();return tellVoice()}const r=code;$('voice').disabled=true;try{if(!navigator.mediaDevices)throw 0;const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});if(code!==r){s.getTracks().forEach(t=>t.stop());return}voice=s;micOff=false;watch('me',s);tellVoice()}catch(e){notice(e?.name==='NotAllowedError'?'Your mic is blocked. Allow it for this site in your browser settings, then try again.':'No mic found on this device.')}finally{$('voice').disabled=false;voiceUi()}};
+function quiet(){voice?.getTracks().forEach(t=>t.stop());voice=null;meters.delete('me');voiceUi()}
+function tellVoice(){if(host)roster();else if(up?.open)up.send({k:'voice',on:!!voice});ring()}
+function voiceUi(){$('voice').textContent=voice?'Leave voice':'Join voice';$('voice').className=voice?'on':'go';$('mute').hidden=!voice;$('mute').textContent=micOff?'Unmute my mic':'Mute my mic'}
+$('mute').onclick=()=>{micOff=!micOff;voice?.getAudioTracks().forEach(t=>t.enabled=!micOff);voiceUi()};
+
+/* ---------- screen ---------- */
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+function draw(){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<90,sys=[...L.querySelectorAll('.sys')];const rows=log.filter(m=>!muted.has(m.u)).map(m=>{const d=new Date(m.t),day=d.toDateString()===new Date().toDateString(),mine=m.u===uid;const s=el('small',{},el('b',{textContent:mine?'You':m.n,style:'color:'+colour(m.u)}),d.toLocaleString([],day?{hour:'numeric',minute:'2-digit'}:{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}));
+    if(mine&&!m.d)s.append(' ',el('button',{type:'button',textContent:'Delete',onclick:()=>post({...m,d:1,x:''})}));const e=el('div',{className:'m'+(mine?' me':'')+(m.d?' gone':'')},s,el('p',{textContent:m.d?'Message deleted':m.x}));e.dataset.t=m.t;return e});
+  for(const q of sys)rows.push(q);rows.sort((a,b)=>a.dataset.t-b.dataset.t);if(!rows.length)rows.push(el('p',{id:'empty',textContent:'Nothing here yet. Copy the invite link, send it to a friend, and say hi.'}));L.replaceChildren(...rows);if(end)L.scrollTop=L.scrollHeight}
+function notice(t){const e=el('p',{className:'sys',textContent:t});e.dataset.t=now();const o=$('log').querySelectorAll('.sys');if(o.length>30)o[0].remove();$('log').append(e);draw()}
+let seen=null;function people(){const ids=new Map(who.map(w=>[w.u,w.n]));if(who.length){if(seen){for(const[u,n]of ids)if(!seen.has(u)&&u!==uid)notice(n+' joined');for(const[u,n]of seen)if(!ids.has(u)&&u!==uid)notice(n+' left')}seen=ids;state(ids.size>1?ids.size+' people here':'Just you so far')}
+  $('who').replaceChildren(...who.map(w=>{const li=el('li',{},el('i',{style:'background:'+colour(w.u)}),el('span',{textContent:w.n+(w.u===uid?' (you)':'')+(w.voice?' · voice':'')}));li.dataset.p=w.p;if(w.u!==uid){const m=muted.has(w.u);li.append(el('button',{type:'button',textContent:m?'Unblock':'Block',ariaLabel:(m?'Unblock ':'Block ')+w.n,onclick:()=>{m?muted.delete(w.u):muted.add(w.u);store.set('block',[...muted]);document.querySelectorAll('#sound audio').forEach(a=>{if(a.dataset.p===w.p)a.muted=muted.has(w.u)});people();draw()}}))}return li}))}
+function typing(d){if(d.u===uid||muted.has(d.u))return;typers[d.u]={n:d.n,t:now()};showTyping()}
+function showTyping(){const n=Object.values(typers).map(q=>q.n);$('typing').textContent=n.length?n.join(', ')+(n.length>1?' are':' is')+' typing…':''}
+function heard(m){delete typers[m.u];showTyping();if(muted.has(m.u))return;if(document.hidden){unread++;document.title='('+unread+') Ravine Radio'}
+  if(beep)try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.07);g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){unread=0;document.title='Ravine Radio'}});
+function post(m){if(host)spread(m);else{merge([m]);if(up?.open)up.send({k:'msg',m})}}
+let lastType=0;$('text').oninput=()=>{if(now()-lastType<2000||!$('text').value)return;lastType=now();const d={k:'typing',u:uid,n:name};if(host)tell(d);else if(up?.open)up.send(d)};
+$('send').onsubmit=e=>{e.preventDefault();const x=str($('text').value,500).trim();if(!x)return;$('text').value='';lastType=0;post({id:rid(14),u:uid,n:name,x,t:now()});$('log').scrollTop=$('log').scrollHeight};
+const link=()=>location.href.split('#')[0]+'#'+code;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy invite link',1500)}catch{notice('Invite link: '+link())}};
+const beepUi=()=>$('beep').textContent=beep?'Message beep: on':'Message beep: off';$('beep').onclick=()=>{beep=!beep;store.set('beep',beep);beepUi()};beepUi();
+let sure=0;$('wipe').onclick=()=>{if(now()-sure>4000){sure=now();$('wipe').textContent='Tap again to clear';setTimeout(()=>$('wipe').textContent='Clear my copy',4000);return}sure=0;log=[];store.set('log.'+code,[]);$('log').replaceChildren();draw();notice('Cleared on this device. Friends still have their copies, and yours comes back if you reconnect to them.')};
+function recent(){const r=store.get('rooms',[]).filter(c=>typeof c==='string');$('recent').replaceChildren();if(r.length)$('recent').append(el('h2',{textContent:'Your rooms'}),...r.map(c=>el('div',{className:'pair',style:'margin-bottom:8px'},el('button',{type:'button',style:'flex:1;text-align:left',textContent:c,onclick:()=>enter(c)}),el('button',{type:'button',textContent:'Forget',ariaLabel:'Forget '+c,onclick:()=>{store.set('rooms',r.filter(q=>q!==c));try{localStorage.removeItem('rr.log.'+c)}catch{}recent()}}))))}
+async function enter(c){$('err').textContent='';name=str($('name').value,20).trim();c=tidy(c);if(!name){$('err').textContent='Pick a nickname first.';return $('name').focus()}if(c.length<8){$('err').textContent='That code is too short. Check it with your friend.';return}if(!window.Peer||!crypto.subtle){$('err').textContent='This browser can\'t open the chat.';return}
+  store.set('name',name);const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ravine-radio:'+c));hostId='rr-'+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');code=c;beat=now();tries=0;seen=null;muted=new Set(store.get('block',[]));
+  store.set('rooms',[c,...store.get('rooms',[]).filter(q=>q!==c)].slice(0,6));log=store.get('log.'+c,[]).map(clean).filter(Boolean);try{history.replaceState(null,'','#'+c)}catch{}$('room').textContent=c;$('start').hidden=true;$('chat').hidden=false;$('log').replaceChildren();draw();$('log').scrollTop=1e9;connect();$('text').focus()}
+function leave(){quiet();stop();code='';who=[];typers={};showTyping();try{history.replaceState(null,'',location.pathname)}catch{}$('chat').hidden=true;$('start').hidden=false;$('code').value='';recent()}
+$('leave').onclick=leave;$('make').onsubmit=e=>{e.preventDefault();enter(newCode())};$('join').onsubmit=e=>{e.preventDefault();enter($('code').value)};
+$('name').value=store.get('name','');const inv=()=>{const c=tidy(location.hash.slice(1));if(c&&c!==code){if(code)leave();$('code').value=c;($('name').value?$('code'):$('name')).focus()}};addEventListener('hashchange',inv);recent();inv();
+}
+</script></body></html>
