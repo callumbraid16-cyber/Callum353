@@ -4071,9 +4071,9 @@ function sbMakePerson(){const root=new THREE.Group(),body=new THREE.Group();root
   const pool=new THREE.Mesh(SB_PG.pool,SB_PM.pool);pool.rotation.x=-Math.PI/2;pool.visible=false;sbGroup.add(pool);
   const p={root,body,legL,legR,torso,armL,armR,head:hd,mat,flames,pool,state:'walk',ph:Math.random()*6,dir:Math.random()*6.28,spd:1.1,goalT:0,t:0,vel:new THREE.Vector3(),
     spinV:0,deadT:0,burnT:0,cowerT:0,screamCD:0};sbPeople.push(p);return p}
-function sbFree(x,z,r){if(!AR)return false;const X=acx(x),Z=acz(z),cs=AR.cs;
+function sbFree(x,z,r,y){if(!AR)return false;const X=acx(x),Z=acz(z),cs=AR.cs;
   for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const gx=X+i,gz=Z+j;if(aopen(gx,gz))continue;const x0=AOX+gx*cs,z0=AOZ+gz*cs,nx=Math.max(x0,Math.min(x,x0+cs)),nz=Math.max(z0,Math.min(z,z0+cs));if(Math.hypot(x-nx,z-nz)<r)return false}
-  for(const o of arSolids)if(o.top>.35&&Math.hypot(x-o.x,z-o.z)<o.r+r)return false;return true}
+  for(const o of arSolids)if(o.top>.35&&!(y>o.top)&&Math.hypot(x-o.x,z-o.z)<o.r+r)return false;return true}
 function sbRespawn(p,far){if(!AR)return;goreRestore(p);let x=0,z=0;
   for(let k=0;k<80;k++){const gx=1+Math.random()*(AR.w-2)|0,gz=1+Math.random()*(AR.hh-2)|0;if(!'.T'.includes(AR.grid[gz][gx])||gz>=18)continue;const c=acc(gx,gz);x=c.x+(Math.random()-.5)*2.4;z=c.z+(Math.random()-.5)*2.4;
     if(!sbFree(x,z,.35))continue;const d=Math.hypot(x-head.x,z-head.z);if(d<(far?20:12))continue;break}
@@ -4140,10 +4140,10 @@ function sbProjTick(dt){for(let i=sbProj.length-1;i>=0;i--){const q=sbProj[i],P=
   if(q.kind==='spear'){if(!q.stuck){q.v.y-=7*dt;const np=(q.np||(q.np=new THREE.Vector3())).copy(P).addScaledVector(q.v,dt);
       for(const p of sbPeople){if(p.state==='dead'||p.state==='gone'||p.gibbed||q.hit.has(p))continue;const c=p.root.position;
         for(let s=0;s<=8;s++){const x=P.x+(np.x-P.x)*s/8,y=P.y+(np.y-P.y)*s/8,z=P.z+(np.z-P.z)*s/8;if(Math.hypot(x-c.x,z-c.z)<.55&&y>c.y+.05&&y<c.y+1.9){q.hit.add(p);sbHit(p,q.v.x*.32,3,q.v.z*.32,'spear');break}}}
-      if(np.y<=.03||!sbFree(np.x,np.z,.04)||np.y>=AR.h-.05){q.stuck=true;q.life=Math.min(q.life,5);if(np.y<.03)np.y=.03;else{np.x=P.x;np.z=P.z}sbThunk(np)}
+      if(np.y<=.03||!sbFree(np.x,np.z,.04,np.y)||np.y>=AR.h-.05){q.stuck=true;q.life=Math.min(q.life,5);if(np.y<.03)np.y=.03;else{np.x=P.x;np.z=P.z}sbThunk(np)}
       _sbV.copy(P);P.copy(np);if(!q.stuck)q.m.lookAt(_sbS.copy(P).sub(q.v));}}
   else{q.v.y-=14*dt;const np=(q.np||(q.np=new THREE.Vector3())).copy(P).addScaledVector(q.v,dt);if(np.y<.09){np.y=.09;q.v.y=-q.v.y*.4;q.v.x*=.7;q.v.z*=.7}
-    if(!sbFree(np.x,np.z,.09)){q.v.x*=-.5;q.v.z*=-.5;np.x=P.x;np.z=P.z}P.copy(np);q.m.rotation.x+=dt*6;
+    if(!sbFree(np.x,np.z,.09,np.y)){q.v.x*=-.5;q.v.z*=-.5;np.x=P.x;np.z=P.z}P.copy(np);q.m.rotation.x+=dt*6;
     if(Math.random()<dt*20)sbEmit('fire2',_sbS.set(P.x,P.y+.19,P.z),_sbV.set(0,.8,0),.8,.25,.025);
     if(q.life<=0)sbBoom(P)}
   if(q.life<=0){sbGroup.remove(q.m);sbProj.splice(i,1)}}}
@@ -4172,9 +4172,10 @@ function sbAim(pos,dir,kind,xr){const R=kind==='flame'?7.5:kind==='bomb'?14:30,w
 // in VR you swing for real: claws on both hands, the axe in your right
 const sbHandPrev=[new THREE.Vector3(),new THREE.Vector3()],sbHandCD=[0,0];
 function sbVRMelee(dt){const w=sbWeap;grips.forEach((g,i)=>{const src=g.userData.src;if(!src||i>1)return;g.getWorldPosition(_sbA);g.getWorldQuaternion(_sbQ);_sbF.set(0,0,-1).applyQuaternion(_sbQ);
-  const right=src.handedness==='right',on=w==='claws'||(w==='axe'&&right),tip=_sbB.copy(_sbA).addScaledVector(_sbF,w==='axe'?.72:.14),prev=sbHandPrev[i];
+  const right=src.handedness==='right',stab=w==='spear'&&right,on=w==='claws'||(w==='axe'&&right)||stab;if(stab){const c=ctrls.find(c=>c.userData.hand==='right');if(c){c.getWorldPosition(_sbA);c.getWorldQuaternion(_sbQ);_sbF.set(0,0,-1).applyQuaternion(_sbQ)}}
+  const tip=_sbB.copy(_sbA).addScaledVector(_sbF,w==='axe'?.72:stab?1.3:.14),prev=sbHandPrev[i];
   if(!sbHandInit||!on){prev.copy(tip);return}const v=_sbC.subVectors(tip,prev),mx=(prev.x+tip.x)/2,mz=(prev.z+tip.z)/2,px=prev.x,pz=prev.z;v.divideScalar(Math.max(dt,1/120));prev.copy(tip);sbHandCD[i]-=dt;if(v.length()<1.5||sbHandCD[i]>0)return;let best=null,bd=9;
-  for(const p of sbPeople){if(p.state==='gone'||p.gibbed)continue;const c=p.root.position,d=Math.min(Math.hypot(tip.x-c.x,tip.z-c.z),Math.hypot(mx-c.x,mz-c.z),Math.hypot(px-c.x,pz-c.z));if(d>(w==='axe'?.95:.85)||tip.y<c.y-.2||tip.y>c.y+2)continue;const q=d+(sbAlive(p)?0:5);if(q<bd){bd=q;best=p}}
+  for(const p of sbPeople){if(p.state==='gone'||p.gibbed)continue;const c=p.root.position,d=Math.min(Math.hypot(tip.x-c.x,tip.z-c.z),Math.hypot(mx-c.x,mz-c.z),Math.hypot(px-c.x,pz-c.z));if(d>(w==='axe'?.95:stab?.6:.85)||tip.y<c.y-.2||tip.y>c.y+2)continue;const q=d+(sbAlive(p)?0:5);if(q<bd){bd=q;best=p}}
   if(best){const p=best,k=Math.min(1,6/v.length())*(w==='axe'?1.6:1.1);sbHit(p,v.x*k,Math.max(2.6,v.y*k*.5+2.6),v.z*k);sbHandCD[i]=.25;buzz(hands[i],.9,60)}});sbHandInit=true}
 function sbRoar(){if(level!==8||sbRoarCD>0)return;sbRoarCD=5;nsfx.roar?.(0,1);sbShake=Math.max(sbShake,.25);let n=0;
   for(const p of sbPeople){if(p.state!=='walk'&&p.state!=='flee')continue;const c=p.root.position;if(Math.hypot(c.x-head.x,c.z-head.z)<14){p.state='cower';p.cowerT=3;n++}}
@@ -4201,7 +4202,7 @@ function sbSelfModel(){if(sbSelf)sbGroup.remove(sbSelf.root);sbSelf=sbSelfCache[
 function sbSetMon(k){sbMon=k;try{localStorage.setItem('hollowSbMon',k)}catch(e){}sbSelfModel();updateCount();nsfx.roar?.(0,.5);const m=SB_MON();hint(`You are ${m.name}: ${m.desc}.`,3200)}
 function sbHow(k){const xr=renderer.xr.isPresenting;return{claws:xr?'Swing your hands at the creatures, or pull the right trigger, to slash.':coarse?'Tap Attack to slash.':'Click or press E to slash.',
   axe:xr?'Swing your right hand, or pull the right trigger, to chop.':coarse?'Tap Attack to chop everyone in front of you.':'Click or press E to chop everyone in front of you.',
-  spear:xr?'Pull the right trigger to throw a spear.':coarse?'Tap Attack to throw a spear.':'Click or press E to throw a spear.',
+  spear:xr?'Pull the right trigger to throw a spear, or stab with it.':coarse?'Tap Attack to throw a spear.':'Click or press E to throw a spear.',
   flame:xr?'Hold the right trigger to burn.':coarse?'Hold Attack to burn.':'Hold the mouse button (or E) to burn.',
   bomb:xr?'Pull the right trigger to throw a bomb.':coarse?'Tap Attack to throw a bomb.':'Click or press E to throw a bomb. It goes off after a moment.'}[k]}
 function sbSetWeap(k,silent){sbWeap=k;try{localStorage.setItem('hollowSbWeap',k)}catch(e){}sbViewSet();updateCount();if(!silent){tone(900,1300,.07,'square',.04);hint(`${SB_W().name}. ${sbHow(k)}`,2800)}}
@@ -4951,7 +4952,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-22a'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-22b'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
