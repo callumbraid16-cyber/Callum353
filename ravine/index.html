@@ -69,10 +69,10 @@ const sky=new T.Mesh(new T.SphereGeometry(180,32,20),new T.ShaderMaterial({side:
 
 /* ---------- materials: add the baked lantern light and sky darkness to three's own shading ---------- */
 function patch(m,o={}){m.vertexColors=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:U.time,uFlick:U.flick},o.u);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;attribute vec4 _sky;varying vec4 vGlow;varying float vSky;uniform float uTime;varying vec3 vWP,vWN;')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=_glow;vSky=_sky.x;vWP=position;vWN=normal;'+(o.sway?'float sw=1.-uv.y;transformed+=sw*vec3(sin(uTime*1.3+position.x*1.7),.5*sin(uTime*1.9+position.z*2.1),cos(uTime*1.1+position.y*1.3))*.045;':''));
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vGlow;varying float vSky;uniform vec4 uFlick;varying vec3 vWP,vWN;'+(o.head||''))
-    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=mix(.035,1.,vSky);reflectedLight.indirectDiffuse+=diffuseColor.rgb*dot(vGlow*vGlow,uFlick)*vec3(1.,.64,.33)*11.;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;attribute vec4 _sky;varying vec4 vGlow;varying vec2 vSky;uniform float uTime;varying vec3 vWP,vWN;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=_glow;vSky=_sky.xy;vWP=position;vWN=normal;'+(o.sway?'float sw=1.-uv.y;transformed+=sw*vec3(sin(uTime*1.3+position.x*1.7),.5*sin(uTime*1.9+position.z*2.1),cos(uTime*1.1+position.y*1.3))*.045;':''));
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vGlow;varying vec2 vSky;uniform vec4 uFlick;varying vec3 vWP,vWN;'+(o.head||''))
+    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=mix(.035,1.,vSky.x);reflectedLight.indirectDiffuse+=diffuseColor.rgb*dot(vGlow*vGlow,uFlick)*vec3(1.,.64,.33)*11.;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vSky.y*vSky.y*vec3(.22,1.,.68)*9.;');
   if(o.map)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',o.map);if(o.nor)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',o.nor)};m.customProgramCacheKey=()=>o.key||'x';return m}
 // land: rock projected from three sides, moss and soil lying on whatever faces up
 const LAND={key:'land',head:`uniform sampler2D tG,tGn,tR,tRn;${NOISE}float gK;vec3 tw;`,
@@ -91,14 +91,14 @@ let bvh,mats=[],map,INFO,glows=[[],[],[],[]],ready=false;const START=V(),LOOK=V(
 new GLTFLoader().load('./ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look);const by={};
   map.traverse(o=>{if(o.isMesh)by[o.name]=o});const an=lite?4:8;for(const n in by){const t=by[n].material;for(const k of['map','normalMap'])if(t[k])t[k].anisotropy=an}
   const G=by.ground.material,K=by.rock.material,land=patch(new T.MeshStandardMaterial({roughness:.93}),{...LAND,u:{tG:{value:G.map},tGn:{value:G.normalMap},tR:{value:K.map},tRn:{value:K.normalMap}}});
-  for(const n in by){const o=by[n];o.castShadow=!/glow|signs/.test(n);o.receiveShadow=true;if(n==='ground'||n==='rock')o.material=land;else if(n.startsWith('glow')){glows[+n[4]].push(o.material);o.material.vertexColors=false;o.material.emissiveIntensity=5}else{patch(o.material,n==='leaves'?{key:'leaf',sway:true}:{});if(n==='leaves')o.material.alphaToCoverage=true;if(n==='bark'||n==='wood')o.material.normalScale.setScalar(1.3)}}
+  for(const n in by){const o=by[n];o.castShadow=!/glow|signs|boards/.test(n);o.receiveShadow=true;if(n==='ground'||n==='rock')o.material=land;else if(n.startsWith('glow')){glows[+n[4]].push(o.material);o.material.vertexColors=false;o.material.emissiveIntensity=5}else{patch(o.material,n==='leaves'?{key:'leaf',sway:true}:{});if(n==='leaves')o.material.alphaToCoverage=true;if(n==='bark'||n==='wood')o.material.normalScale.setScalar(1.3)}}
   // one collision mesh out of everything solid
-  const P=[],I=[];let nv=0;for(const n in by){if(/leaves|glow|signs|wax/.test(n))continue;const q=by[n].geometry,b=nv;P.push(q.attributes.position.array);const ix=q.index.array,a=new Uint32Array(ix.length);for(let i=0;i<ix.length;i++)a[i]=ix[i]+b;I.push(a);nv+=q.attributes.position.count;mats.push([nv,n])}
+  const P=[],I=[];let nv=0;for(const n in by){if(/leaves|glow|signs|boards|wax|fungus/.test(n))continue;const q=by[n].geometry,b=nv;P.push(q.attributes.position.array);const ix=q.index.array,a=new Uint32Array(ix.length);for(let i=0;i<ix.length;i++)a[i]=ix[i]+b;I.push(a);nv+=q.attributes.position.count;mats.push([nv,n])}
   const cat=(L,A)=>{const o=new A(L.reduce((s,a)=>s+a.length,0));let k=0;for(const a of L){o.set(a,k);k+=a.length}return o},cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(cat(P,Float32Array),3));cg.setIndex(new T.BufferAttribute(cat(I,Uint32Array),1));bvh=new MeshBVH(cg);bvh.geo=cg;
-  for(const l of INFO.lanterns){const h=new T.Sprite(new T.SpriteMaterial({map:dotT,color:0xffa04a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.fromArray(l.p);h.scale.setScalar(l.g===3?1:2.4);h.userData.g=l.g;scene.add(h);halos.push(h)}
+  for(const l of INFO.lanterns){if(l.h===0)continue;const h=new T.Sprite(new T.SpriteMaterial({map:dotT,color:l.g===4?0x2f9a72:0xffa04a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.fromArray(l.p);h.scale.setScalar(l.g===3?1:l.g===4?1.5:2.4);h.userData.g=l.g;scene.add(h);halos.push(h)}
   scene.add(map);moon.shadow.needsUpdate=true;reset();ready=true;$('play').disabled=false;$('play').textContent='Play'},
  e=>{const t=e.total&&e.total>=e.loaded?e.total:INFO_SIZE;$('play').textContent='Loading '+Math.min(99,Math.round(e.loaded/t*100))+'%'},e=>{console.error(e);$('play').textContent='The map did not load. Refresh to try again.'});
-const INFO_SIZE=14.7e6;
+const INFO_SIZE=17.5e6;
 
 /* ---------- mist and floating dust ---------- */
 const puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random()*30,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.6,s=12+Math.random()*20,k=g.createRadialGradient(x,y,0,x,y,s);k.addColorStop(0,'rgba(255,255,255,.07)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
@@ -169,12 +169,13 @@ function swing(dt){dt=cl(dt,1/240,1/30);const before=rig.position.clone();vel.y-
     if(h.src.handedness==='right'){const x=gp.axes[2]||0;if(Math.abs(x)>.7&&!turnLatch){turn(-Math.sign(x)*Math.PI/6);turnLatch=true}else if(Math.abs(x)<.35)turnLatch=false}}}
 
 /* ---------- sound, all made on the spot ---------- */
-let ac,out,noiseB,cricket,windG,quiet=0,evT=45;
+let ac,out,noiseB,cricket,windG,radioG,quiet=0,evT=45;
 function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}out=ac.createDynamicsCompressor();const mg=ac.createGain();mg.gain.value=.9;out.connect(mg).connect(ac.destination);
   noiseB=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const loop=(f,q,type,g,rate)=>{const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const v=ac.createGain();v.gain.value=g;const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=rate;lg.gain.value=g*.6;l.connect(lg).connect(v.gain);l.start();s.connect(b).connect(v);s.start(0,Math.random()*4);return v};
   windG=ac.createGain();windG.connect(out);loop(260,.6,'lowpass',.3,.07).connect(windG);loop(620,1.4,'bandpass',.1,.11).connect(windG);loop(3200,.5,'bandpass',.022,.16).connect(windG); // wind, trees, leaves
   for(const f of[41,43.6]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(out);o.start()}
+  if(INFO&&INFO.radio){radioG=ac.createGain();radioG.gain.value=.5;const p=ac.createPanner();p.panningModel='HRTF';p.refDistance=.8;p.rolloffFactor=1.6;[p.positionX.value,p.positionY.value,p.positionZ.value]=INFO.radio;radioG.connect(p).connect(out);loop(1900,.9,'bandpass',.12,2.3).connect(radioG);loop(900,5,'bandpass',.2,.37).connect(radioG);const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.frequency.value=640;g.gain.value=.006;l.frequency.value=.13;lg.gain.value=70;l.connect(lg).connect(o.frequency);o.connect(g).connect(radioG);o.start();l.start()} // the ranger's radio
   cricket=ac.createGain();cricket.gain.value=.6;cricket.connect(out);const len=ac.sampleRate*3;for(let k=0;k<3;k++){const b=ac.createBuffer(1,len,ac.sampleRate),q=b.getChannelData(0),f=4100+k*330,per=.62+k*.17;for(let i=0;i<len;i++){const t=i/ac.sampleRate,u=t%per;if(u<.2)q[i]=Math.sin(6.2832*f*t)*Math.pow(Math.sin(u/.2*3.14159),2)*(Math.sin(6.2832*34*u)>0?1:0)*.05}const s=ac.createBufferSource();s.buffer=b;s.loop=true;const p=ac.createStereoPanner();p.pan.value=k*.8-.8;s.connect(p).connect(cricket);s.start()}}
 function burst(f,q,t,g,pos,type='bandpass',delay=0){if(!ac)return;const s=ac.createBufferSource();s.buffer=noiseB;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const v=ac.createGain(),a=ac.currentTime+delay;v.gain.setValueAtTime(g,a);v.gain.exponentialRampToValueAtTime(.0008,a+t);s.connect(b).connect(v);let e=v;if(pos){const p=ac.createPanner();p.panningModel='HRTF';p.refDistance=5;p.positionX.value=pos.x;p.positionY.value=pos.y;p.positionZ.value=pos.z;v.connect(p);e=p}e.connect(out);s.start(a,Math.random()*3);s.stop(a+t+.05)}
 function thud(k,g){if(/ground/.test(k)){burst(420,.7,.13,g*1.1,null,'lowpass');burst(2600,.6,.09,g*.18)}else if(/rock|concrete/.test(k)){burst(900,1,.07,g*.8);burst(180,1,.1,g,null,'lowpass')}else{burst(230,3.5,.15,g*2.4);burst(1100,2,.05,g*.5)}}
@@ -182,7 +183,7 @@ function ears(){if(!ac)return;const l=ac.listener;camera.getWorldDirection(_a);i
 // now and then the crickets stop, one set of lanterns goes out, and something knocks on wood far away
 const out4=[1,1,1,1];let dark=-1,darkT=0;
 function mood(dt){evT-=dt;if(evT<=0){evT=50+Math.random()*60;quiet=9;dark=Math.random()*4|0;darkT=5.5;const a=Math.random()*6.28,p=V(head.x+Math.cos(a)*17,5,head.z+Math.sin(a)*17);for(const t of[2.2,2.9,3.6])burst(210,6,.35,3.4,p,'bandpass',t)}
-  quiet-=dt;darkT-=dt;if(ac){const inCave=INFO&&head.distanceTo(_a.fromArray(INFO.cave))<13;cricket.gain.setTargetAtTime(quiet>0?0:inCave?.06:.6,ac.currentTime,quiet>0?.06:1.6);windG.gain.setTargetAtTime(inCave?.3:1,ac.currentTime,.8)}
+  quiet-=dt;darkT-=dt;if(ac){const inCave=INFO&&head.distanceTo(_a.fromArray(INFO.cave))<13;cricket.gain.setTargetAtTime(quiet>0?0:inCave?.06:.6,ac.currentTime,quiet>0?.06:1.6);if(radioG)radioG.gain.setTargetAtTime(quiet>0?1.7:.5,ac.currentTime,.15);const inStump=Math.hypot(head.x-START.x,head.z-START.z)<4.5&&head.y<START.y+5;windG.gain.setTargetAtTime(inCave?.3:inStump?.45:1,ac.currentTime,.8)}
   const t=U.time.value;for(let i=0;i<4;i++){const goal=i===dark&&darkT>0?(darkT>4.6?(Math.random()<.5?.15:.9):0):1;out4[i]+=(goal-out4[i])*Math.min(1,dt*(goal<out4[i]?25:3));const v=out4[i]*(.9+.07*Math.sin(t*9+i*3)+.05*Math.sin(t*23.7+i)+.04*Math.sin(t*3.1+i*2));U.flick.value.setComponent(i,v);for(const m of glows[i])m.emissiveIntensity=5*v}}
 
 /* ---------- controls ---------- */
@@ -215,11 +216,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;U.time
     const rh=xr&&(hands.find(h=>h.src&&h.src.handedness==='right')||hands.find(h=>h.src)),on=flash&&(playing||xr);torch.intensity+=((on?38:0)-torch.intensity)*Math.min(1,dt*22);
     if(rh){torch.position.copy(rh.last);rh.g.getWorldQuaternion(tq);TV.set(0,-.35,-1).applyQuaternion(tq)}else{camera.getWorldDirection(TV);torch.position.set(.16,-.2,.05).applyQuaternion(camera.getWorldQuaternion(tq)).add(head)}torch.target.position.copy(torch.position).add(TV.multiplyScalar(4));
     sky.position.copy(head);for(const s of puffs){const u=s.userData,t=U.time.value;s.position.x=u.x+Math.sin(t*.03+u.p)*4;s.position.z=u.z+Math.cos(t*.025+u.p)*4;const d=s.position.distanceTo(head);s.material.opacity=.2*cl((d-3)/7,0,1)}
-    for(const h of halos)h.material.opacity=.5*out4[h.userData.g]*cl(1.15-h.position.distanceTo(head)/42,.1,1);
+    for(const h of halos)h.material.opacity=.5*(out4[h.userData.g]??.55)*cl(1.15-h.position.distanceTo(head)/42,.1,1);
     const p=dg.attributes.position,t=U.time.value;for(let i=0;i<DN;i++)for(let k=0;k<3;k++){const c=head.getComponent(k);let v=p.array[i*3+k]+Math.sin(t*.3+i+k*2)*.0012-(k===1?.0008:0);if(v<c-8)v+=16;else if(v>c+8)v-=16;p.array[i*3+k]=v}p.needsUpdate=true}
   renderer.render(scene,camera)}
 const STAGE=V(-4,5.2,-17);renderer.setAnimationLoop(frame);
-window.__r={T,setLast(){camera.getWorldPosition(head);lastHead.copy(head)},get mapInfo(){return INFO},scene,camera,rig,renderer,hands,vel,head,keys,swing,walk,reset,touch,kind,get ready(){return ready},get grounded(){return grounded},look(y,p){yaw=y;pitch=p;camera.rotation.set(p,y,0,'YXZ')},set flash(v){flash=v},torch,hemi,moon};
+window.__r={T,info(){return kind(C.f)+'('+C.n.toArray().map(v=>v.toFixed(1)).join()+')'},setLast(){camera.getWorldPosition(head);lastHead.copy(head)},get mapInfo(){return INFO},scene,camera,rig,renderer,hands,vel,head,keys,swing,walk,reset,touch,kind,get ready(){return ready},get grounded(){return grounded},look(y,p){yaw=y;pitch=p;camera.rotation.set(p,y,0,'YXZ')},set flash(v){flash=v},torch,hemi,moon};
 </script>
 </body>
 </html>

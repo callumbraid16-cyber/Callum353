@@ -144,13 +144,47 @@ def signs(n=1024):
             d.line((x-8,y+95,x+56,y+18),fill=255,width=6)
         return(222,214,196)
     cell(0,0,a);cell(1,0,b);cell(0,1,c,(206,192,160));cell(1,1,e,(66,62,58)); im.save(f'{OUT}/signs.jpg',quality=86)
-ALL=dict(ground=ground,leaves=leaves,rock=rock,bark=bark,wood=wood,shingle=shingle,concrete=concrete)
+def heart(n=1024): # carved wood inside the stump: swirling grain
+    Y,X=np.mgrid[0:n,0:n]/n; w=nz(n,n,5.5,1,1.5)*.085+nz(n,n,4.5,1,2,lo=3)*.012; u=X+w; fib=nz(n,n,1.5,1,14,lo=16)
+    a=.5+.5*np.sin(u*2*np.pi*17); b=.5+.5*np.sin(u*2*np.pi*51+1); h=a**.6*.75+b*.14+n01(fib)*.12; gouge=ss(2,2.7,nz(n,n,2.4,1,9,lo=7)); h-=gouge*.35
+    col=mix(C('38281b'),C('7d6149'),n01(h)); col=mix(col,C('54402f'),n01(nz(n,n,2.6))*.5); col=mix(col,C('b58a5c'),ss(.75,1,n01(fib))*.25); col*=(1-.45*gouge)[...,None]; save('heart',col,h,.02)
+def rings(n=1024): # one big slice of tree for the floor, not tiled
+    Y,X=np.mgrid[0:n,0:n]/n*2-1; X=X+.06; Y=Y-.04; r=np.hypot(X,Y); w=nz(n,n,3.4)*.022+nz(n,n,2.4,lo=3)*.004; q=r*(1+.05*np.sin(np.arctan2(Y,X)*3+1))+w
+    v=np.maximum(q,0)**.85*30; a=.5+.5*np.sin(v*2*np.pi); f=nz(n,n,1.1,lo=30); th=np.arctan2(Y,X)/(2*np.pi); cr=np.zeros((n,n))
+    for _ in range(15): t=rng.random()-.5; d=(th-t+w*.5+.5)%1-.5; cr=np.maximum(cr,np.exp(-(d*r*2*np.pi/.0045)**2)*ss(rng.uniform(.05,.6),1,r+.2))
+    h=a*.5+n01(f)*.25-cr*1.1; wear=n01(nz(n,n,2.8)); col=mix(C('3c2616'),C('a87d50'),n01(a*.6+n01(f)*.35+wear*.5)); col=mix(col,C('2a1c12'),ss(.55,1,wear)*.55); col=mix(col,C('4a2d18'),np.exp(-(r/.16)**2)*.6); col*=(1-.8*cr)[...,None]; save('rings',col,h,.012)
+def boards(n=1024):
+    base=Image.open(f'{OUT}/wood.jpg').convert('RGB'); im=Image.new('RGB',(n,n)); F=lambda s:ImageFont.truetype(os.path.join(os.path.dirname(OUT),'fonts/CabinSketch-Bold.ttf'),s)
+    def cell(ix,iy,draws,paper=None):
+        c=np.array(base.crop((ix*200,iy*300,ix*200+512,iy*300+512)))/255.*.42 if paper is None else C(paper)*(.68+.32*n01(nz(512,512,2.2))[...,None])
+        for col,draw in draws:
+            l=Image.new('L',(512,512),0); draw(ImageDraw.Draw(l)); c=mix(c,C(col),np.clip(np.array(l.filter(ImageFilter.GaussianBlur(.7)))/255.*1.5*(.62+.38*n01(nz(512,512,1.2,lo=8))),0,1))
+        im.paste(Image.fromarray((np.clip(c,0,1)*255).astype('uint8')),(ix*512,iy*512))
+    def T(d,s,z,y,x=256,an='ma'): d.text((x,y),s,fill=255,font=F(z),anchor=an,stroke_width=1 if z<60 else 3)
+    # the map, drawn from the real positions in build_map.mjs
+    P=[(-11,-6),(2,2),(14,6),(-9.5,10),(4.5,16),(15.5,-13.5)]; S=(-4,-17); W=lambda x,z:(256+x*7.6,268+z*7.6)
+    def ink(d):
+        T(d,'THE RAVINE',46,8); e=[W(np.cos(a)*(26+2*np.sin(3*a)+rng.uniform(-.7,.7)),np.sin(a)*(25+2*np.sin(2*a)+rng.uniform(-.7,.7))) for a in np.linspace(0,6.283,60)]; d.line(e+e[:1],fill=255,width=5)
+        for i,j in((0,1),(1,2),(1,4),(0,3),(3,4),(2,5)): d.line([W(*P[i]),W(*P[j])],fill=230,width=4)
+        d.line([W(*S),W(*P[0])],fill=230,width=4)
+        for q in P: x,y=W(*q); d.ellipse((x-9,y-9,x+9,y+9),fill=0,outline=255,width=4)
+        x,y=W(*S); d.ellipse((x-19,y-19,x+19,y+19),outline=255,width=5); T(d,'stump',24,y-14,x+26,'la'); x,y=W(11,-7); d.polygon([(x-19,y+4),(x,y-13),(x+19,y+4)],outline=255,width=4); T(d,'shelter',22,y+6,x); x,y=W(-17.5,2); d.polygon([(x-12,y+10),(x,y-10),(x+12,y+10)],outline=255,width=4); T(d,'camp',22,y+12,x+4)
+    def red(d): x,y=W(*S); d.line((x-9,y-9,x+9,y+9),fill=255,width=6); d.line((x-9,y+9,x+9,y-9),fill=255,width=6); x,y=W(23,-1); d.ellipse((x-20,y-20,x+20,y+20),outline=255,width=5); T(d,'?',40,y-24,x); T(d,"don't",30,y+24,x-6)
+    cell(0,0,[('2b241c',ink),('9c2015',red)],'cdbd97')
+    def ch(d):
+        T(d,'GETTING AROUND',50,26); d.line((60,90,452,90),fill=200,width=4)
+        for i,s in enumerate(['Hands down, push, let go.','Slap a trunk and pull','yourself up to climb.','Trigger is your light.','B or Y brings you back.']): T(d,s,36,118+i*58+(0 if i<1 else 14 if i<3 else 28))
+    cell(1,0,[('dfe3d4',ch)],'20302a')
+    cell(0,1,[('e0d6b8',lambda d:(T(d,'DAYS SINCE',70,34),T(d,'LAST SEEN',70,110))),('b5301f',lambda d:T(d,'0',250,205))])
+    cell(1,1,[('e0d6b8',lambda d:T(d,'CELLAR',104,60)),('b5301f',lambda d:(T(d,'KEEP IT',88,210),T(d,'SHUT',120,310)))]); im.save(f'{OUT}/boards.jpg',quality=88)
+ALL=dict(heart=heart,rings=rings,ground=ground,leaves=leaves,rock=rock,bark=bark,wood=wood,shingle=shingle,concrete=concrete)
 def run(n):
-    global rng; rng=np.random.default_rng(zlib.crc32(n.encode())); dict(ALL,signs=signs)[n](); print(n,flush=True)
+    global rng; rng=np.random.default_rng(zlib.crc32(n.encode())); dict(ALL,signs=signs,boards=boards)[n](); print(n,flush=True)
 if __name__=='__main__':
-    os.makedirs(OUT,exist_ok=True); want=sys.argv[1:] or [*ALL,'signs']
-    with Pool(4) as p: p.map(run,[n for n in want if n!='signs'],1)
-    if 'signs' in want: run('signs') # painted on the finished wood
+    os.makedirs(OUT,exist_ok=True); want=sys.argv[1:] or [*ALL,'signs','boards']
+    with Pool(4) as p: p.map(run,[n for n in want if n in ALL],1)
+    for n in('signs','boards'):
+        if n in want: run(n) # painted on the finished wood
     if 'SHEET' in os.environ:
         s=Image.new('RGB',(2048,1024),(90,90,140))
         for i,t in enumerate([*ALL,'signs']):

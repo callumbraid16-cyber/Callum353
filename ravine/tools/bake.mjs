@@ -14,6 +14,6 @@ for(let i=W.id;i<P.length/3;i+=W.of){
   ao[i]=near/RN;sky[i]=far/wt;
   for(const L of W.lanterns){d.set(...L.p).sub(o);const q=d.length();if(q>13)continue;d.divideScalar(q);const c=leaf?.55:Math.max(0,n.dot(d)*.85+.15);if(!c)continue;
     let vis=1;if(q>.35){const h=bvh.raycastFirst(ray,T.DoubleSide);if(h&&h.distance<q-.3)vis=0}
-    if(vis){const f=1-q/13;glow[i*4+L.g]+=L.i*c*f*f/(q*q*.55+.35)}}
+    if(vis){const f=1-q/13;glow[i*5+L.g]+=L.i*c*f*f/(q*q*.55+.35)}}
 }
 parentPort.postMessage(1);

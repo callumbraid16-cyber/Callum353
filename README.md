@@ -26,6 +26,6 @@ A VR horror game that runs in the browser. It's a single `index.html` file built
 A separate game in `ravine/`: a realistic night forest in a rock canyon, played Gorilla Tag style. One map, no monster yet. It shares no code with Hollow.
 
 - **Play:** open `ravine/` over `https://` (Quest Browser for VR). It can't be opened straight from a folder, because the map file has to be loaded by a web server.
-- **The map:** a giant hollow stump (spawn) with steps up the inside, six tree platforms joined by plank bridges, two ramps, a picnic shelter, an empty camp, a fallen trunk, and a cave that loops from the ground up to a ledge in the cliff.
+- **The map:** a giant hollow stump with a missing ranger's hideout inside (spawn: desk and radio, map, glowing mushrooms, a chained cellar hatch that does not open yet) and steps up to a second door, six tree platforms joined by plank bridges, two ramps, a picnic shelter, an empty camp, a fallen trunk, and a cave that loops from the ground up to a ledge in the cliff.
 - **`ravine/ravine.glb`:** the whole map with its textures. It also imports into Blender and Unity (use a glTF importer such as glTFast).
 - **Rebuild it:** `cd ravine/tools && npm install && npm run build`. `make_textures.py` paints the textures in `tools/tex/`, then `photo_textures.py` replaces rock, ground, bark, wood and concrete with photo scans from [Poly Haven](https://polyhaven.com) (CC0).
