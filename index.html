@@ -5048,7 +5048,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-23b'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-23c'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5837,20 +5837,20 @@ function shuffleCogs(){const R=runRnd('mine'),T=pickSpots(SPOTS.mine,4,10,R);pgP
 /* ---------- RANDOM SCARES in the scary maps: never the same twice in a row ---------- */
 const scFig=new THREE.Group();{const k=new THREE.MeshBasicMaterial({color:0x020202}),e=new THREE.MeshBasicMaterial({color:0xff2a12,fog:false,toneMapped:false}),add=(g,m,x,y,z,a,b,c,rz=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(a,b,c);o.rotation.z=rz;scFig.add(o)},S=skullMake.S;
   add(S,k,0,1.25,0,.24,.62,.17);add(S,k,0,2.02,.03,.13,.19,.14);for(const s of[-1,1]){add(G.cyl,k,s*.12,.4,0,.12,.85,.12);add(G.cyl,k,s*.31,1.02,.02,.075,1.15,.075,s*.1);add(S,e,s*.045,2.05,.155,.013,.013,.008)}scFig.visible=false;scene.add(scFig)}
-let scT=35,scLast='',scLife=0,scSeen=0,scRun=null;
+let scFigLast=false,scTry=0,scT=35,scLast='',scLife=0,scSeen=0,scRun=null;
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3();
 // can you walk (so also see) in a straight line from a to b?
 function scLine(ax,az,bx,bz){const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/.35);for(let i=0;i<n;i++){_sa.set(ax+(bx-ax)*i/n,feetY,az+(bz-az)*i/n);_sb.set(ax+(bx-ax)*(i+1)/n,feetY,az+(bz-az)*(i+1)/n);const x=_sb.x,z=_sb.z;collide(_sa,_sb);if(Math.hypot(_sb.x-x,_sb.z-z)>.04)return false}return true}
 function scPlace(dmin,dmax,off){if(feetY>.4)return null;const f=Math.atan2(fwd.x,fwd.z);for(let k=0;k<24;k++){const a=f+(Math.random()<.5?-1:1)*(off+Math.random()*.25),r=dmin+Math.random()*(dmax-dmin),x=head.x+Math.sin(a)*r,z=head.z+Math.cos(a)*r;if(level===1&&Math.hypot(x,z)<R+1.5)continue;if(level===3&&mch(mcx(x),mcz(z))==='T')continue;if(scLine(head.x,head.z,x,z))return[x,z]}return null}
 const SCARES={
-  watcher(){const p=scPlace(8,15,.35)||scPlace(6,12,0);if(!p)return false;scFig.position.set(p[0],0,p[1]);scFig.rotation.y=Math.atan2(head.x-p[0],head.z-p[1]);scFig.visible=true;scLife=9;scSeen=0;scRun=null;return true},
+  watcher(){const p=scPlace(8,15,.35)||scPlace(5.5,12,0);if(!p)return false;scFig.position.set(p[0],0,p[1]);scFig.rotation.y=Math.atan2(head.x-p[0],head.z-p[1]);scFig.visible=true;scLife=9;scSeen=0;scRun=null;return true},
   runner(){const p=scPlace(6,11,.5);if(!p)return false;const a=Math.atan2(p[0]-head.x,p[1]-head.z),f=Math.atan2(fwd.x,fwd.z),d=Math.hypot(p[0]-head.x,p[1]-head.z);let b=2*f-a;const q=[head.x+Math.sin(b)*d,head.z+Math.cos(b)*d];if(!scLine(p[0],p[1],q[0],q[1]))return false;
     scRun={a:p,b:q,k:0,s:5.5/Math.max(2,Math.hypot(q[0]-p[0],q[1]-p[1]))};scFig.position.set(p[0],0,p[1]);scFig.rotation.y=Math.atan2(q[0]-p[0],q[1]-p[1]);scFig.visible=true;scLife=4;for(let i=0;i<7;i++)setTimeout(()=>{if(scOK())sfx.step(false)},i*130);return true},
   dark(){if(!flashOn)return false;SC.dark=1.7;noise(.12,.25,2600);setTimeout(()=>{if(scOK()){sfx.breath(.9);hands.forEach(h=>buzz(h,.5,200))}},700);return true},
   chaser(){for(let i=0;i<9;i++)setTimeout(()=>{if(scOK())sfx.stomp(.12+i*.07)},i*230);setTimeout(()=>{if(scOK()){sfx.breath(1);hands.forEach(h=>buzz(h,.8,260))}},2500);return true},
   knock(){const p=Math.random()<.5?-.8:.8;for(let i=0;i<3;i++)setTimeout(()=>{if(scOK())lsfx.bang(p,.45)},i*420);return true},
   name(){lsfx.whisper(-.9);setTimeout(()=>{if(scOK())lsfx.whisper(.9)},900);return true}};
-function scOK(){return playing&&!won&&!transit&&scareT<=0&&(level===1||level===2||level===3||level===6)}
+function scOK(){return !happyOn&&playing&&!won&&!transit&&scareT<=0&&(level===1||level===2||level===3||level===6)}
 function scareTick(dt){SC.dark=Math.max(0,SC.dark-dt);
   if(!scOK()){scFig.visible=false;scT=Math.max(scT,20);return}
   if(scFig.visible){scLife-=dt;const P=scFig.position,d=Math.hypot(P.x-head.x,P.z-head.z);
@@ -5858,9 +5858,13 @@ function scareTick(dt){SC.dark=Math.max(0,SC.dark-dt);
     else{_sa.set(P.x-head.x,0,P.z-head.z).normalize();const l=Math.hypot(fwd.x,fwd.z)||1;if((_sa.x*fwd.x+_sa.z*fwd.z)/l>.95)scSeen+=dt;if(scSeen>.7||d<4.5||scLife<=0){scFig.visible=false;if(scSeen>.7||d<4.5){lsfx.whisper(0);SC.dark=Math.max(SC.dark,.25)}}}
     if(scLife<=0)scFig.visible=false;return}
   if(level===1&&Math.hypot(head.x,head.z)<R)return; // the stump is safe
-  scT-=dt;if(scT>0)return;const c=Object.keys(SCARES).filter(k=>k!==scLast).sort(()=>Math.random()-.5);
-  for(const k of c)if(SCARES[k]()){scLast=k;break}
-  scT=(mode==='nightmare'?22:32)+Math.random()*32}
+  scT-=dt;if(scT>0)return;
+  // every second scare is one you can see: wait up to 15 seconds for a spot in front of you
+  if(!scFigLast&&scT>-15){scTry-=dt;if(scTry>0)return;scTry=.3;const k=Math.random()<.65?'watcher':'runner';if(!SCARES[k]())return;scLast=k;scFigLast=true;scT=scNext();return}
+  const c=Object.keys(SCARES).filter(k=>k!==scLast).sort(()=>Math.random()-.5);
+  for(const k of c)if(SCARES[k]()){scLast=k;scFigLast=scFig.visible;break}
+  scT=scNext()}
+function scNext(){return(mode==='nightmare'?22:32)+Math.random()*32}
 
 /* ---------- LOST PAGES: nine pages of a keeper's diary, three in each story map. The ones you haven't found turn up somewhere new every run ---------- */
 const PAGES={1:['Day 1. They pay me to keep the old stump lit. Easy work. Nobody told me why it must never go dark.','Day 9. It has five arms. It stands very still when I look at it. I have started sleeping with my eyes open.','Day 12. I left presents out so it would leave me alone. It only moved them. It wants me to come looking.'],
@@ -5887,9 +5891,9 @@ const REWARD={skull:'m_gskull',ramp:'flames',night:'h_void',ends3:'b_ghost'};
 function rewardTick(){for(const k in REWARD){const id=REWARD[k];if(CH.done.includes(k)&&!cosOwned.has(id)&&chPopT<=1){cosOwned.add(id);saveCos();chPopT=6;hint(`You earned a reward you can't buy: ${cosById[id].name}! Put it on at the closet in the shop.`,6000);return}}}
 
 /* ---------- VR PICTURE: how sharp the headset picture is. Auto learns from how smoothly the last game ran ---------- */
-const VQ={n:0,t:0,q:1};try{VQ.q=Math.max(.6,Math.min(1,+localStorage.getItem('hollowVRq')||1))}catch(e){}
-function vrQuality(){const q=SET.vrq==='sharp'?1:SET.vrq==='fast'?.7:VQ.q;try{renderer.xr.setFramebufferScaleFactor(q)}catch(e){}return q}
-function vqTick(dt){if(!renderer.xr.isPresenting||SET.vrq!=='auto'||transit||VL.on||dt>.25)return;VQ.n++;VQ.t+=dt;if(VQ.t<30)return;const fps=VQ.n/VQ.t;VQ.n=VQ.t=0;const o=VQ.q;if(fps<58)VQ.q=Math.max(.6,o-.1);else if(fps>70&&o<1)VQ.q=Math.min(1,o+.05);if(VQ.q!==o)try{localStorage.setItem('hollowVRq',VQ.q.toFixed(2))}catch(e){}}
+const VQ={n:0,t:0,q:1,used:1,low:999,cap:9};try{VQ.cap=+localStorage.getItem('hollowVRcap')||9;VQ.q=Math.max(.6,Math.min(1,+localStorage.getItem('hollowVRq')||1))}catch(e){}
+function vrQuality(){const q=SET.vrq==='sharp'?1:SET.vrq==='fast'?.7:VQ.q;VQ.used=q;VQ.low=999;VQ.n=VQ.t=0;try{renderer.xr.setFramebufferScaleFactor(q)}catch(e){}return q}
+function vqTick(dt){if(!renderer.xr.isPresenting||SET.vrq!=='auto'||transit||VL.on||dt>.25)return;VQ.n++;VQ.t+=dt;if(VQ.t<30)return;const fps=VQ.n/VQ.t;VQ.n=VQ.t=0;const o=VQ.q;VQ.low=Math.min(VQ.low,fps);VQ.q=VQ.low<45?Math.max(.6,VQ.used-.2):VQ.low<60?Math.max(.6,VQ.used-.1):VQ.low>70&&VQ.used+.05<VQ.cap-.001?Math.min(1,VQ.used+.05):VQ.used;if(VQ.low<60&&VQ.used>.6&&VQ.used<VQ.cap){VQ.cap=VQ.used;try{localStorage.setItem('hollowVRcap',VQ.cap)}catch(e){}}if(VQ.q!==o)try{localStorage.setItem('hollowVRq',VQ.q.toFixed(2))}catch(e){}}
 chBoard();
 function night2Tick(dt){vqTick(dt);scareTick(dt);pageTick(dt);if(playing&&!won){dyTick();rewardTick()}}
 
