@@ -1981,7 +1981,7 @@ function resetMineState(){cogs=0;COGS.forEach(c=>{c.got=false;c.g.visible=true})
   hoistY=0;placeHoist();mPending=null;mEndT=0;mEvT=25;mHeardHint=mMournHint=mMinerHint=false}
 function enterMines(quiet){setWorld(3);resetMineState();mineSpawn();mActiveDelay=quiet?6:14;mIntroT=quiet?0:2.2;mineT=0;updateCount();
   if(!quiet){lsfx.crash();setTimeout(()=>lsfx.rumble(2),300);hint('The lift climbed... then the cable snapped. You fell a long way, into an old mine.',6000)}}
-function goMines(){if(transit)return;transit=true;fadeEl.style.transition='opacity .6s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function goMines(){if(transit)return;transit=true;vlStart('The mine');fadeEl.style.transition='opacity .6s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{enterMines(false);fadeEl.style.transition='opacity 2.4s';fadeEl.style.opacity=0;transit=false},700)}
 function mineEndScare(){flashEl.style.transition='opacity 1.4s';flashEl.style.opacity=0;fadeEl.style.transition='opacity 1.2s';fadeEl.style.opacity=0;setTimeout(()=>fadeEl.style.background='#000',1300);
   mineSpawn();mActiveDelay=6;hint(mode==='mining'?bagLostMsg('It got you.'):cogs?'You wake up in the wrecked lift. You still have your cogs.':'You wake up in the wrecked lift.',5000)}
@@ -2076,7 +2076,7 @@ function worldLoad(){if(!worldReady)return;const off=[],put=(o,on)=>{if(on){worl
   forestObjs.forEach(o=>put(o,level===1));
   for(const g of[labGroup,mineGroup,shopGroup,hubGroup,facGroup,arGroup,sbGroup])if(g)put(g,g.visible);
   for(const k in goreRem)put(goreRem[k],+k===level);
-  if(off.length)worldFree(off)}
+  if(off.length){worldFree(off);warmN=1}vlLoaded()}
 function setWorld(lv){if(lv===6)worldLate(facGroup);clearPlats();
   level=lv;const lab=lv===2,mine=lv===3,under=lv>1,shop=lv===4,hub=lv===5,fac=lv===6;if(hubGroup)hubGroup.visible=hub||shop;if(lv!==3)try{if(happyOn){happyOn=false;scaryMats.forEach(m=>m.visible=true);LM.hand.visible=true;miner.visible=mourner.visible=true}}catch(e){}if(typeof shopGroup!=='undefined')shopGroup.visible=shop||hub;
   forestObjs.forEach(o=>o.visible=!under);labGroup.visible=lab;mineGroup.visible=mine;setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},0);
@@ -2596,11 +2596,11 @@ function buyCardTick(dt){if(!buyCard.visible)return;if(level!==4||!renderer.xr.i
 /* ---- getting in and out ---- */
 let shopCD=0,shopTarget=null,shopUseKey=false,shopArm=null,shopArmT=0;
 function shopAllowed(){return true}
-function enterShop(){if(transit)return;transit=true;sfx.step(true);fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function enterShop(){if(transit)return;transit=true;vlStart('The Root Cellar');sfx.step(true);fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{setWorld(4);setTimeout(dailyGift,1200);placeHead(SX,-.4);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=Math.PI;pitch=0}
     shopCD=1.5;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;transit=false;updateCount();
     hint('Welcome to the Root Cellar.',3000)},500)}
-function leaveShop(){if(transit)return;transit=true;fadeEl.style.transition='opacity .45s';fadeEl.style.opacity=1;
+function leaveShop(){if(transit)return;transit=true;vlStart('');fadeEl.style.transition='opacity .45s';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;enterHub();placeHead(SX,HZ-HD+1.8);if(!renderer.xr.isPresenting){yaw=Math.PI;pitch=0}else{rig.rotation.y+=Math.PI}
     hubCD=2;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;hint('Back in the lab.',2500)},500)}
 // called from the forest part of the loop: stepping into the hole takes you down
@@ -2724,7 +2724,7 @@ function enterLab(quiet){
   if(!quiet)hint('You squeezed through the crack and found an old service lift. It went down. Then it fell.',6000);
 }
 function goLab(){
-  if(transit)return;transit=true;fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=1;if(ac)nz(master,1,.3,500,'lowpass');
+  if(transit)return;transit=true;vlStart('Zone 14');fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=1;if(ac)nz(master,1,.3,500,'lowpass');
   setTimeout(()=>{enterLab(false);fadeEl.style.transition='opacity 2.2s';fadeEl.style.opacity=0;transit=false},950);
 }
 function labEndScare(){
@@ -3438,10 +3438,10 @@ function enterHub(){huntLeave();const xr=renderer.xr.isPresenting;
   placeHead(HUBSPAWN.x,HUBSPAWN.z);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=0;pitch=0}
   playing=true;winEl.classList.add('hide');ui.classList.add('hide');$('load').classList.add('hide');countEl.classList.remove('hide');
   tb.classList.toggle('hide',!coarse||xr);flashEl.style.opacity=0;fadeEl.style.opacity=0;hubCD=1;updateCount();drawHubBoard()}
-function goHub(){if(transit)return;transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function goHub(){if(transit)return;transit=true;vlStart('The lab');fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{enterHub();fadeEl.style.transition='opacity .8s';fadeEl.style.opacity=0;hint('Back in the lab.',2000);try{if(!renderer.xr.isPresenting&&!coarse){const p=renderer.domElement.requestPointerLock?.();p?.catch?.(()=>{})}}catch(e){}},450)}
 function startMode(m){if(hubCD>0||transit)return;hubCD=2;mode=m;try{localStorage.setItem('hollowMode',m)}catch(e){}
-  transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  transit=true;vlStart(m==='survival'?{1:'Survival: the forest',2:'Survival: Zone 14',3:'Survival: the mine'}[survMap]:m==='nightmare'?'Nightmare: the forest':m==='mining'?'Mining':'The forest');fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;won=false;playing=true;winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
     if(level!==5)setWorld(1);setupMode();fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;
     if(m==='story')setTimeout(()=>hint('Look around. Read the boards.'),1200)},450)}
@@ -3932,7 +3932,7 @@ function huntHostTick(){if(!MP.host||!HR.on)return;
 // everyone
 function huntClient(d){if(d.t==='hmsg')hint(d.m,3500);else if(d.t==='hunt')huntBegin(d);else if(d.t==='hroles')huntOnRoles(d);else if(d.t==='hend')huntOnEnd(d);else if(d.t==='hroar')huntOnRoar(d.id)}
 function huntBegin(d){if(!(huntMe() in d.roles))return;const now=performance.now()/1000;Object.assign(HUNT,{on:true,ended:false,map:d.map,roles:d.roles,endAt:now+d.dur,hideEnd:now+d.hide,roarCD:0,tagCD:0,frozen:0,shakeT:0,revealT:0,resultT:0});
-  ownMenu?.(false);closetMenu?.(false);transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+  ownMenu?.(false);closetMenu?.(false);transit=true;vlStart(AR_MAPS[d.map]?.name||'');fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;arBuild(d.map);mode='hunt';won=false;playing=true;setWorld(7);winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
     const me=huntMe(),xr=renderer.xr.isPresenting;let sp=AR.mSpawn;if(d.roles[me]!=='m'){const ppl=Object.keys(d.roles).filter(i=>d.roles[i]==='p').sort();sp=AR.pSpawns[Math.max(0,ppl.indexOf(me))%AR.pSpawns.length]}
     HUNT.spawn=sp;placeHead(sp.x,sp.z);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=d.roles[me]==='m'?Math.PI/2:-Math.PI/2;pitch=0}updateCount();
@@ -3955,7 +3955,7 @@ function huntOnRoar(id){const me=huntMe();if(level!==7)return;
 function huntRoar(){if(level===8){sbRoar();return}if(!huntIsMon()||HUNT.roarCD>0||HUNT.ended)return;if(performance.now()/1000<HUNT.hideEnd){hint('Wait for the head start to end.',1500);return}HUNT.roarCD=12;huntSend({t:'hroar'});if(!MP.host){HUNT.revealT=3;nsfx.roar?.(0,1)}}
 function huntLeave(){if(!HUNT.on)return;if(!HUNT.ended)huntSend({t:'hout'});HUNT.on=false;HUNT.ended=true;$('huntHud')?.classList.add('hide');huntRevealHide()}
 let lobbyPad='',lobbyT=0;
-function huntEnterLobby(){HUNT.on=false;ownMenu?.(false);closetMenu?.(false);transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function huntEnterLobby(){HUNT.on=false;ownMenu?.(false);closetMenu?.(false);transit=true;vlStart('Be the Monster lobby');fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;arBuild('lobby');mode='hunt';won=false;playing=true;setWorld(7);winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
     const xr=renderer.xr.isPresenting,sp=AR.mSpawn;placeHead(sp.x,sp.z+1.5);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=0;pitch=0}lobbyPad='E';updateCount();
     fadeEl.style.transition='opacity .9s';fadeEl.style.opacity=0;
@@ -4235,7 +4235,7 @@ function sbNextWeap(){const i=SB_WEAP.findIndex(w=>w.k===sbWeap);sbSetWeap(SB_WE
 function sbCountText(){return`Sandbox  ·  ${SB_MON().name}  ·  ${SB_W().name}  ·  ${sbKills} kill${sbKills===1?'':'s'}`}
 
 // ---- going in and coming out
-function sbEnter(){ownMenu?.(false);closetMenu?.(false);transit=true;fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function sbEnter(){ownMenu?.(false);closetMenu?.(false);transit=true;vlStart('The Sandbox');fadeEl.style.transition='opacity .4s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;arBuild('sandbox');mode='sandbox';won=false;playing=true;setWorld(8);winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
     const xr=renderer.xr.isPresenting,c=acc(AR.pCell[0],AR.pCell[1]);placeHead(c.x,c.z);feetY=0;vy=0;rig.position.y=xr?-HOFF:0;resetHands();if(!xr){yaw=0;pitch=0}
     if(!sbPeople.length)for(let i=0;i<SB_N;i++)sbMakePerson();camera.getWorldPosition(head);sbPeople.forEach(p=>sbRespawn(p,false));
@@ -4582,7 +4582,7 @@ function fMourner(dt,dist){const m=mrn,o=FM.mourner,P=mourner.position;let speed
 function facSpawn(){worldLate(facGroup);placeHead(facSpawnP.x,facSpawnP.z);feetY=0;vy=0;rig.position.y=renderer.xr.isPresenting?-HOFF:0;resetHands();if(!renderer.xr.isPresenting){yaw=-Math.PI/2;pitch=0}facGood.set(facSpawnP.x,0,facSpawnP.z);flashBase=2.3}
 function facEnter(){setWorld(6);resetOres();facSpawn();facReset();active=false;facDelay=10;facT=0;scareT=0;updateCount()}
 const FAC_INTRO='The facility. Four things live in here: the beast, Subject 9, the Miner and the hooded one. The mine is down the corridor to the east: grab the pickaxe by the ore cart, dig ore and bank it in the cart. Walk back through the white door (or press M) to go back to the lab.';
-function enterFacility(){if(transit)return;transit=true;fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function enterFacility(){if(transit)return;transit=true;vlStart('The facility');fadeEl.style.transition='opacity .45s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{transit=false;mode='mining';won=false;facEnter();playing=true;winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');
     fadeEl.style.transition='opacity 1.2s';fadeEl.style.opacity=0;hint(FAC_INTRO,10000)},480)}
 function facEndScare(){const by={beast:'The beast got you.',mut:'Subject 9 got you.',miner:'The Miner got you.',mourner:'The hooded one got you.'}[facBy]||'It got you.';
@@ -4640,6 +4640,40 @@ const vigMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWri
 const vig=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),vigMat);vig.position.z=-.12;vig.renderOrder=999;vig.frustumCulled=false;vig.visible=false;camera.add(vig);
 let vigK=0;
 function comfort(dt,xr){const sp=vel.length(),goal=xr?Math.min(.85,Math.abs(turnV)*.32+Math.max(0,sp-3.2)*.12):0;vigK+=(goal-vigK)*Math.min(1,dt*(goal>vigK?10:4));vigMat.uniforms.k.value=vigK;vig.visible=vigK>.01}
+/* ---------- VR loading screen: page fades don't show inside a headset, so this one is in the world with you.
+   It covers your view before a map change, stays up while the map loads, then fades out ---------- */
+const vlG=new THREE.Group();vlG.visible=false;rig.add(vlG);
+const VL={on:false,a:0,bar:0,t0:0,tl:0,n:0,yaw:0,name:'',tip:''};
+const vlM=(o)=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false,toneMapped:false},o));
+const vlBox=new THREE.Mesh(new THREE.SphereGeometry(3,20,14),vlM({color:0x000000,side:THREE.BackSide}));vlBox.renderOrder=5000;
+const vlC=document.createElement('canvas');vlC.width=1024;vlC.height=640;const vlTex=new THREE.CanvasTexture(vlC);vlTex.encoding=THREE.sRGBEncoding;vlTex.anisotropy=4;
+const vlP=new THREE.Group(),vlCard=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),vlM({map:vlTex})),vlBack=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.03),vlM({color:0x2a1210})),
+  vlBar=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.03),vlM({color:0xffb84a})),vlEyes=[-1,1].map(d=>{const e=new THREE.Mesh(new THREE.CircleGeometry(.05,20),vlM({color:0xff2a1a}));e.position.set(d*.11,.62,0);e.renderOrder=5002;return e});
+vlCard.renderOrder=5001;vlBack.renderOrder=5002;vlBar.renderOrder=5003;vlBack.position.y=vlBar.position.y=-.16;vlP.add(vlCard,vlBack,vlBar,...vlEyes);vlG.add(vlBox,vlP);
+vlG.traverse(o=>{o.frustumCulled=false});
+function vlDraw(){const g=vlC.getContext('2d'),F='"Special Elite", monospace';g.clearRect(0,0,1024,640);g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#a89a80';g.font='34px '+F;g.fillText('LOADING',512,130);
+  g.fillStyle='#ffd58a';let z=84;do{g.font=z+'px '+F;z-=6}while(g.measureText(VL.name).width>960&&z>30);g.fillText(VL.name||'Hold on...',512,230);
+  g.fillStyle='#d8cfbd';g.font='34px '+F;let l='',y=510;for(const w of VL.tip.split(' ')){if(g.measureText(l+w).width>880){g.fillText(l,512,y);l='';y+=46}l+=w+' '}g.fillText(l,512,y);vlTex.needsUpdate=true}
+function vlFace(){camera.getWorldDirection(_vlD);const a=Math.atan2(-_vlD.x,-_vlD.z)-rig.rotation.y;return a}
+const _vlD=new THREE.Vector3();
+function vlStart(name){if(!renderer.xr.isPresenting)return;const n=performance.now();if(!VL.on)VL.a=0;Object.assign(VL,{on:true,bar:0,t0:n,last:n,tl:0,n:0,name:name||'',tip:TIPS[Math.floor(Math.random()*TIPS.length)],yaw:vlFace()});vlDraw()}
+function vlLoaded(){if(VL.on&&!VL.tl){VL.a=1;VL.tl=performance.now();VL.n=0}}
+function vlTick(){if(!VL.on&&VL.a<=0){vlG.visible=false;return}
+  if(!renderer.xr.isPresenting){VL.on=false;VL.a=0;vlG.visible=false;return}
+  const n=performance.now(),ms=n-VL.last,d=Math.min(.05,ms/1000);VL.last=n;
+  if(VL.on){VL.a=Math.min(1,VL.a+Math.max(d,ms/1000)/.22);VL.n=VL.tl&&ms<120?VL.n+1:0;if(VL.tl)vel.set(0,0,0);
+    // done once the new map has drawn a few smooth frames, or after a while whatever happens
+    if((VL.n>=6&&n-VL.t0>1700)||n-VL.t0>9000||(!VL.tl&&n-VL.t0>4000))VL.on=false}
+  else VL.a=Math.max(0,VL.a-d/.45);
+  VL.bar+=((VL.on?(VL.tl?.55+Math.min(.45,VL.n*.09):.3):1)-VL.bar)*Math.min(1,d*7);
+  let dy=vlFace()-VL.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));if(Math.abs(dy)>.6)VL.yaw+=(dy-Math.sign(dy)*.6)*Math.min(1,d*5);
+  vlG.visible=true;vlG.position.copy(camera.position);vlP.position.set(-Math.sin(VL.yaw)*1.7,-.05,-Math.cos(VL.yaw)*1.7);vlP.rotation.y=VL.yaw;
+  const k=VL.a;vlBox.material.opacity=k;for(const m of[vlCard,vlBack,vlBar])m.material.opacity=k;
+  vlBar.scale.x=Math.max(.001,VL.bar);vlBar.position.x=-.55*(1-VL.bar);const bl=Math.sin(n/1000*1.7)>.97?.08:1;vlEyes.forEach((e,i)=>{e.material.opacity=k*(.65+.35*Math.sin(n/300));e.scale.set(1,.55*bl,1);e.rotation.z=i?-.35:.35})}
+// right after a map change, draw everything once, even what's behind you, so nothing stutters in when you turn round
+let warmN=0;
+function warmDraw(){if(warmN<=0)return null;warmN=0;const l=[];scene.traverseVisible(o=>{if(o.frustumCulled&&o.geometry){o.frustumCulled=false;l.push(o)}});return l}
 /* ---------- VR controllers ---------- */
 const handMat=M({color:0x9a958c});
 const grips=[0,1].map(i=>{const g=renderer.xr.getControllerGrip(i);
@@ -4657,7 +4691,7 @@ function mountFlash(parent){
 }
 renderer.xr.addEventListener('sessionstart',()=>{
   camera.getWorldPosition(xrSpawn);xrSpawnN=4;
-  HOFF=.8;hoffSet=false;hoffT=0;standH=0;begin();camera.position.set(0,0,0);camera.rotation.set(0,0,0);rig.rotation.y=yaw;rig.position.y=feetY-HOFF;resetHands();
+  HOFF=.8;hoffSet=false;hoffT=0;standH=0;begin();camera.position.set(0,0,0);camera.rotation.set(0,0,0);rig.rotation.y=yaw;rig.position.y=feetY-HOFF;resetHands();vlStart('The lab');vlLoaded();warmN=1;
   const right=ctrls.find(c=>c.userData.hand==='right');if(right)mountFlash(right);
   setTimeout(()=>hint('Slap the ground and push to move. Throw yourself to leap. Grip holds on to ledges. Right stick turns.',7000),1200);
 });
@@ -4977,7 +5011,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-22d'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-22e'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5245,7 +5279,7 @@ function modTick(dt){if(!staffOK()&&(mods.arms||mods.speed||mods.plats||mods.fly
 const OWN_ITEMS=[
   ['mode','story','Story'],['mode','s1','Survival: Forest'],['mode','s2','Survival: Zone 14'],['mode','s3','Survival: Mine'],['mode','nightmare','Nightmare'],
   ['tp','lab','The Lab'],['tp','forest','The forest'],['tp','zone','Zone 14'],['tp','mine','The mine'],['tp','fac','The facility'],['tp','sandbox','The Sandbox']];
-function ownFade(fn,msg){if(transit)return;transit=true;fadeEl.style.transition='opacity .35s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
+function ownFade(fn,msg){if(transit)return;transit=true;vlStart((msg||'').replace(/^Teleported to (the )?|\.$/g,'').replace(/^./,c=>c.toUpperCase()));fadeEl.style.transition='opacity .35s';fadeEl.style.background='#000';fadeEl.style.opacity=1;
   setTimeout(()=>{scareT=0;won=false;fn();playing=true;winEl.classList.add('hide');ui.classList.add('hide');countEl.classList.remove('hide');resetHands();
     fadeEl.style.transition='opacity .8s';fadeEl.style.opacity=0;transit=false;updateCount();if(msg)hint(msg,2200)},400)}
 function ownDo(kind,id){ownMenu(false);if(!staffOK())return;
@@ -5450,7 +5484,7 @@ renderer.setAnimationLoop(()=>{
   }
   if(level===4)renderMirror();else if(level===5&&inStaffView())renderMirror(staffMir,staffMirMat,staffMirRT);
   mpTick(dt);huntVis(dt);ownTick(dt);modTick(dt);clTick(dt);looksTick(dt);goreTick(dt);sbPre(dt);pcView(dt);pcPre();
-  renderer.render(scene,camera);pcPost();sbPost();
+  vlTick();const wd=warmDraw();renderer.render(scene,camera);if(wd)wd.forEach(o=>{o.frustumCulled=true});pcPost();sbPost();
 });
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
