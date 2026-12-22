@@ -1,0 +1,66 @@
+// Shared building kit: random numbers, shapes, light baking and the .glb writer. Used by build_map.mjs and build_lab.mjs
+import * as T from 'three';import fs from 'node:fs';import {Worker} from 'node:worker_threads';
+const t0=Date.now(),log=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1)+'s',...a);
+let seed=20260;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rr=(a,b)=>a+(b-a)*R();
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+/* ---------- noise ---------- */
+const PM=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i;i--){const j=R()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)PM[i]=p[i&255]}
+const gr=(h,x,y,z)=>{h&=15;const u=h<8?x:y,v=h<4?y:h===12||h===14?x:z;return((h&1)?-u:u)+((h&2)?-v:v)},fd=t=>t*t*t*(t*(t*6-15)+10);
+function noise(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);x-=X;y-=Y;z-=Z;const u=fd(x),v=fd(y),w=fd(z),i=X&255,j=Y&255,k=Z&255,A=PM[i]+j,AA=PM[A&255]+k,AB=PM[(A+1)&255]+k,B=PM[i+1]+j,BA=PM[B&255]+k,BB=PM[(B+1)&255]+k;
+  return mix(mix(mix(gr(PM[AA],x,y,z),gr(PM[BA],x-1,y,z),u),mix(gr(PM[AB],x,y-1,z),gr(PM[BB],x-1,y-1,z),u),v),mix(mix(gr(PM[AA+1],x,y,z-1),gr(PM[BA+1],x-1,y,z-1),u),mix(gr(PM[AB+1],x,y-1,z-1),gr(PM[BB+1],x-1,y-1,z-1),u),v),w)}
+const M={};const mat=n=>M[n]||(M[n]={P:[],N:[],U:[],C:[],I:[],k:n==='leaves'?1:0});
+const vtx=(m,p,n,u,v,c=1)=>{m.P.push(p.x,p.y,p.z);m.N.push(n.x,n.y,n.z);m.U.push(u,v);m.C.push(c);return m.P.length/3-1};
+/* ---------- shapes ---------- */
+// box: centre, size (x is the long, grain direction), rotation
+function box(m,c,s,q,o={}){m=mat(m);const su=o.su||1.4,ou=R(),ov=R(),tint=o.tint||rr(.78,1.08),h=[s.x/2,s.y/2,s.z/2];
+  for(const[ax,u,v]of[[0,2,1],[1,0,2],[2,0,1]])for(const d of[1,-1]){const n=V().setComponent(ax,d),b=[];for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=V();p.setComponent(ax,d*h[ax]);p.setComponent(u,i*h[u]);p.setComponent(v,j*h[v]);const uu=p.getComponent(u)/su+ou,vv=p.getComponent(v)/su+ov;b.push(vtx(m,p.applyQuaternion(q).add(c),n.clone().applyQuaternion(q),uu,vv,tint))}
+    const a=V().setComponent(u,1).cross(V().setComponent(v,1)).getComponent(ax)*d>0;m.I.push(...(a?[b[0],b[1],b[2],b[0],b[2],b[3]]:[b[0],b[2],b[1],b[0],b[3],b[2]]))}}
+const Q=(y=0,x=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')),along=(a,b,roll=0)=>{const x=b.clone().sub(a).normalize(),z=V().crossVectors(x,V(0,1,0));if(z.lengthSq()<1e-4)z.set(0,0,1);z.normalize();const y=V().crossVectors(z,x);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),roll))};
+const beam=(m,a,b,h,w=h,o)=>box(m,a.clone().lerp(b,.5),V(a.distanceTo(b),h,w),along(a,b),o);
+// tube along a path. rad(i,t,angle) gives the radius
+function tube(m,path,rad,sides,o={}){m=mat(m);const n=path.length,ur=o.ur||1,vs=o.vs||1.6,tint=o.tint||rr(.85,1.05),off=R();let len=0,base=[],up=null;
+  const rows=path.map((p,i)=>{const t=V().subVectors(path[Math.min(n-1,i+1)],path[Math.max(0,i-1)]).normalize();if(!up)up=Math.abs(t.y)>.9?V(1,0,0):V(0,1,0);const b=V().crossVectors(t,up).normalize(),a=V().crossVectors(b,t).normalize();up=a;if(i)len+=p.distanceTo(path[i-1]);
+    const ring=[];for(let s=0;s<=sides;s++){const an=s%sides/sides*6.28318,r=rad(i,i/(n-1),an);ring.push(p.clone().addScaledVector(a,Math.cos(an)*r).addScaledVector(b,Math.sin(an)*r))}return{ring,len,p}});
+  rows.forEach((w,i)=>{for(let s=0;s<=sides;s++){const d1=V().subVectors(rows[Math.min(n-1,i+1)].ring[s],rows[Math.max(0,i-1)].ring[s]),d2=V().subVectors(w.ring[(s+1)%sides],w.ring[(s+sides-1)%sides]),nn=d2.cross(d1).normalize();if(nn.dot(V().subVectors(w.ring[s],w.p))<0)nn.negate();const v=vtx(m,w.ring[s],nn,s/sides*ur+off,w.len/vs,tint);if(!s)base.push(v)}});
+  const dirOK=()=>{const A=rows[0].ring[0],B=rows[0].ring[1],D=rows[1].ring[0];return V().subVectors(B,A).cross(V().subVectors(D,A)).dot(V().subVectors(A,rows[0].p))>0},ok=dirOK();
+  for(let i=0;i<n-1;i++)for(let s=0;s<sides;s++){const a=base[i]+s,b=a+1,c=base[i+1]+s,d=c+1;m.I.push(...(ok?[a,b,d,a,d,c]:[a,d,b,a,c,d]))}
+  if(o.cap!==false)for(const e of[0,n-1]){const w=rows[e],nn=V().subVectors(w.p,path[e?n-2:1]).normalize(),c=vtx(m,w.p,nn,.5,.5,tint),b=w.ring.slice(0,sides).map((q,s)=>vtx(m,q,nn,.5+Math.cos(s/sides*6.283)*.3,.5+Math.sin(s/sides*6.283)*.3,tint));for(let s=0;s<sides;s++)m.I.push(...((e?ok:!ok)?[c,b[s],b[(s+1)%sides]]:[c,b[(s+1)%sides],b[s]]))}}
+const rope=(a,b,sag=0,r=.018,k=8)=>tube('rope',[...Array(k+1)].map((_,i)=>a.clone().lerp(b,i/k).add(V(0,-sag*4*(i/k)*(1-i/k),0))),()=>r,5,{ur:1,vs:.2,cap:false});
+/* ---------- lanterns: light is baked in per group, so each group can flicker on its own ---------- */
+const lanterns=[];
+function lantern(p,g,i=1,hang=.35){const c=p;if(hang)rope(c.clone().add(V(0,hang+.17,0)),c.clone().add(V(0,.17,0)),0,.008,1);const q=Q(R()*6);
+  box('metal',c.clone().add(V(0,.13,0)),V(.17,.03,.17),q);box('metal',c.clone().add(V(0,.16,0)),V(.09,.04,.09),q);box('metal',c.clone().add(V(0,-.13,0)),V(.17,.03,.17),q);
+  for(const a of[-1,1])for(const b of[-1,1])box('metal',c.clone().add(V(a*.07,0,b*.07).applyQuaternion(q)),V(.012,.25,.012),q);
+  box('glow'+g,c,V(.1,.2,.1),q);lanterns.push({p:c.toArray(),g,i})}
+function disc(n,c,r,tint=1,f=()=>0){const m=mat(n),K=r>1?14:2,S=r>1?64:14,row=[];for(let k=0;k<=K;k++)row.push([...Array(S)].map((_,s)=>{const a=s/S*6.28318,q=r*k/K,x=Math.cos(a)*q,z=Math.sin(a)*q;return vtx(m,V(c.x+x,c.y+f(x,z),c.z+z),V(0,1,0),.5+x/r*.5,.5+z/r*.5,tint)}));for(let k=0;k<K;k++)for(let s=0;s<S;s++){const a=row[k][s],b=row[k][(s+1)%S],d=row[k+1][s],e=row[k+1][(s+1)%S];m.I.push(a,e,d);if(k)m.I.push(a,b,e)}}
+function blob(n,c,s,q=Q(),A=12,B=8,tint=1,pw=1){const m=mat(n),id=[];for(let i=0;i<=B;i++)for(let j=0;j<=A;j++){const p=i/B*Math.PI,a=j/A*6.28318,u=V(Math.sin(p)*Math.cos(a),Math.cos(p),Math.sin(p)*Math.sin(a)),w=V(...u.toArray().map(v=>Math.sign(v)*Math.abs(v)**pw));id.push(vtx(m,w.multiply(s).applyQuaternion(q).add(c),u.clone().divide(s).normalize().applyQuaternion(q),j/A,i/B,tint))}for(let i=0;i<B;i++)for(let j=0;j<A;j++){const a=id[i*(A+1)+j],b=id[i*(A+1)+j+1],d=id[(i+1)*(A+1)+j],e=id[(i+1)*(A+1)+j+1];m.I.push(a,b,e,a,e,d)}}
+// a flat sign from the 2x2 picture sheet
+function sign(c,n,cell,w,sheet='signs'){const m=mat(sheet),r=V(0,1,0).cross(n).normalize(),u0=cell%2*.5,v0=(cell>>1)*.5,b=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>vtx(m,c.clone().addScaledVector(r,i*w/2).add(V(0,j*w/2,0)).addScaledVector(n,.03),n,u0+(i+1)/4,v0+(1-j)/4));m.I.push(b[0],b[1],b[2],b[0],b[2],b[3]);
+  if(cell<2||sheet==='boards')box('wood',c.clone().addScaledVector(n,.005),V(w+.05,w+.05,.04),new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,V(0,1,0),n)))}
+// bake the light and write ../<file>
+async function save(file,title,extras){
+log('bake');
+/* ---------- bake ---------- */
+const names=Object.keys(M),sab=(A,a)=>{const s=new SharedArrayBuffer(a.length*4);new A(s).set(a);return s};let P=[],N=[],kind=[],oP=[],oI=[];
+for(const n of names){const m=M[n];m.o=P.length/3;for(const v of m.P)P.push(v);for(const v of m.N)N.push(v);for(let i=0;i<m.P.length/3;i++)kind.push(m.k);if(!/leaves|glow|rope|signs|boards|fungus|glass/.test(n)){const b=oP.length/3;for(const v of m.P)oP.push(v);for(const i of m.I)oI.push(i+b)}}
+const nv=P.length/3,kS=new SharedArrayBuffer(nv);new Uint8Array(kS).set(kind);const D={P:sab(Float32Array,P),N:sab(Float32Array,N),kind:kS,occP:sab(Float32Array,oP),occI:sab(Uint32Array,oI),ao:new SharedArrayBuffer(nv*4),sky:new SharedArrayBuffer(nv*4),glow:new SharedArrayBuffer(nv*20),lanterns,of:4};
+await Promise.all([0,1,2,3].map(id=>new Promise((ok,no)=>new Worker(new URL('./bake.mjs',import.meta.url),{workerData:{...D,id}}).on('message',ok).on('error',no))));
+const ao=new Float32Array(D.ao),sky=new Float32Array(D.sky),glow=new Float32Array(D.glow);
+/* ---------- write the .glb ---------- */
+const bin=[],views=[],acc=[];let off=0;const view=(b,target)=>{b=Buffer.from(b.buffer??b,b.byteOffset??0,b.byteLength);const pad=(4-b.length%4)%4;bin.push(b,Buffer.alloc(pad));views.push({buffer:0,byteOffset:off,byteLength:b.length,...(target&&{target})});off+=b.length+pad;return views.length-1};
+const accessor=(a,ct,type,count,target,x={})=>{acc.push({bufferView:view(a,target),componentType:ct,count,type,...x});return acc.length-1};
+const images=[],textures=[],tex=f=>{const mime=f.endsWith('png')?'image/png':'image/jpeg';images.push({bufferView:view(fs.readFileSync(new URL('./tex/'+f,import.meta.url))),mimeType:mime,name:f});textures.push({source:images.length-1,sampler:0});return{index:textures.length-1}};
+const materials=[],meshes=[],nodes=[];const TX={ground:1,rock:1,bark:1,wood:1,shingle:1,concrete:1,heart:1,rings:1,tile:1,panel:1};
+for(const n of names){const m=M[n],c=m.P.length/3;if(!c)continue;const col=new Uint8Array(c*4),gl=new Uint8Array(c*4),sk=new Uint8Array(c*4);
+  for(let i=0;i<c;i++){const k=m.o+i,a=cl(mix(.22,1,Math.pow(ao[k],1.15))*m.C[i],0,1)*255;col.set([a,a,a,255],i*4);for(let q=0;q<4;q++)gl[i*4+q]=cl(Math.sqrt(glow[k*5+q]/6),0,1)*255;sk[i*4]=cl(sky[k]*1.25,0,1)*255;sk[i*4+1]=cl(Math.sqrt(glow[k*5+4]/6),0,1)*255}
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<m.P.length;i++){const v=Math.fround(m.P[i]);lo[i%3]=Math.min(lo[i%3],v);hi[i%3]=Math.max(hi[i%3],v)}
+  const nb={normalized:true},pr={attributes:{POSITION:accessor(new Float32Array(m.P),5126,'VEC3',c,34962,{min:lo,max:hi}),NORMAL:accessor(new Float32Array(m.N),5126,'VEC3',c,34962),TEXCOORD_0:accessor(new Float32Array(m.U),5126,'VEC2',c,34962),COLOR_0:accessor(col,5121,'VEC4',c,34962,nb),_GLOW:accessor(gl,5121,'VEC4',c,34962,nb),_SKY:accessor(sk,5121,'VEC4',c,34962,nb)},indices:c<65536?accessor(new Uint16Array(m.I),5123,'SCALAR',m.I.length,34963):accessor(new Uint32Array(m.I),5125,'SCALAR',m.I.length,34963),material:materials.length};
+  const g=n.startsWith('glow'),k={name:n,pbrMetallicRoughness:{metallicFactor:n==='metal'?.6:0,roughnessFactor:n==='metal'?.55:n==='wood'?.82:.95}};if(TX[n]){k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');k.normalTexture=tex(n+'_n.jpg')}if(n==='leaves'){k.pbrMetallicRoughness.baseColorTexture=tex('leaves.png');k.alphaMode='MASK';k.alphaCutoff=.4;k.doubleSided=true}if(/signs|boards/.test(n))k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');
+  const f={metal:[.05,.045,.04,1],rope:[.2,.15,.09,1],cloth:[.13,.15,.1,1],wax:[.62,.54,.4,1],fungus:[.45,.62,.5,1],glass:[.5,.8,.7,1],steel:[.2,.22,.24,1],paint:[.55,.56,.53,1],hazard:[.7,.38,.03,1]}[n];if(f)k.pbrMetallicRoughness.baseColorFactor=f;if(n==='fungus')k.emissiveFactor=[.008,.11,.07];if(g){k.emissiveFactor=[1,.62,.25];k.pbrMetallicRoughness.baseColorFactor=[1,.7,.35,1]}
+  materials.push(k);meshes.push({name:n,primitives:[pr]});nodes.push({name:n,mesh:meshes.length-1});log(n.padEnd(9),c,'verts',m.I.length/3,'tris')}
+const js={asset:{version:'2.0',generator:'ravine build_map.mjs'},scene:0,scenes:[{name:title,nodes:nodes.map((_,i)=>i),extras}],nodes,meshes,materials,textures,images,samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],accessors:acc,bufferViews:views,buffers:[{byteLength:off}]};
+let J=Buffer.from(JSON.stringify(js));J=Buffer.concat([J,Buffer.alloc((4-J.length%4)%4,32)]);const h=Buffer.alloc(20);h.write('glTF',0);h.writeUInt32LE(2,4);h.writeUInt32LE(28+J.length+off,8);h.writeUInt32LE(J.length,12);h.writeUInt32LE(0x4E4F534A,16);const bh=Buffer.alloc(8);bh.writeUInt32LE(off,0);bh.writeUInt32LE(0x004E4942,4);
+fs.writeFileSync(new URL('../'+file,import.meta.url),Buffer.concat([h,J,bh,...bin]));log('done',((28+J.length+off)/1e6).toFixed(1)+' MB',nv,'verts',lanterns.length,'lights');
+}
+const reseed=n=>{seed=n};
+export {T,log,R,reseed,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save};

@@ -1,13 +1,5 @@
 // Builds The Ravine: node build_map.mjs  ->  ../ravine.glb   (y is up, 1 unit = 1 metre)
-import * as T from 'three';import fs from 'node:fs';import {Worker} from 'node:worker_threads';
-const t0=Date.now(),log=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1)+'s',...a);
-let seed=20260;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rr=(a,b)=>a+(b-a)*R();
-const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
-/* ---------- noise ---------- */
-const PM=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i;i--){const j=R()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)PM[i]=p[i&255]}
-const gr=(h,x,y,z)=>{h&=15;const u=h<8?x:y,v=h<4?y:h===12||h===14?x:z;return((h&1)?-u:u)+((h&2)?-v:v)},fd=t=>t*t*t*(t*(t*6-15)+10);
-function noise(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);x-=X;y-=Y;z-=Z;const u=fd(x),v=fd(y),w=fd(z),i=X&255,j=Y&255,k=Z&255,A=PM[i]+j,AA=PM[A&255]+k,AB=PM[(A+1)&255]+k,B=PM[i+1]+j,BA=PM[B&255]+k,BB=PM[(B+1)&255]+k;
-  return mix(mix(mix(gr(PM[AA],x,y,z),gr(PM[BA],x-1,y,z),u),mix(gr(PM[AB],x,y-1,z),gr(PM[BB],x-1,y-1,z),u),v),mix(mix(gr(PM[AA+1],x,y,z-1),gr(PM[BA+1],x-1,y,z-1),u),mix(gr(PM[AB+1],x,y-1,z-1),gr(PM[BB+1],x-1,y-1,z-1),u),v),w)}
+import {T,log,R,reseed,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save} from './kit.mjs';
 /* ---------- the land ---------- */
 const STUMP={x:-4,z:-17,y:2.7,r:4.95,ri:4.1,h:12.5},PAV={x:11,z:-7,y:1.1};
 function ground0(x,z){return 1.1*noise(x*.07,3.3,z*.07)+.55*noise(x*.19,8.1,z*.19)+.16*noise(x*.6,1.7,z*.6)+3*Math.exp(-((x-STUMP.x)**2+(z-STUMP.z)**2)/95)-1.1*Math.exp(-((x-z*.25-1)**2)/10)*ss(-9,-2,z)+.5}
@@ -23,8 +15,6 @@ function solid(x,y,z){const g=ground(x,z)-y,r=Math.hypot(x,z);if(r<14&&y>0)retur
   const k=1.6,h=cl(.5+.5*(g-w)/k,0,1);let s=mix(w,g,h)+k*h*(1-h);
   if(r>16){const c=cave(V(x,y,z))+.35*noise(x*.5,y*.5,z*.5);s=Math.min(s,c)}
   return s}
-const M={};const mat=n=>M[n]||(M[n]={P:[],N:[],U:[],C:[],I:[],k:n==='leaves'?1:0});
-const vtx=(m,p,n,u,v,c=1)=>{m.P.push(p.x,p.y,p.z);m.N.push(n.x,n.y,n.z);m.U.push(u,v);m.C.push(c);return m.P.length/3-1};
 function terrain(){const S=.62,X0=-46,Z0=-46,Y0=-6,nx=149,nz=149,ny=59,D=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)D[id(i,j,k)]=solid(X0+i*S,Y0+j*S,Z0+k*S);
   const vi=new Int32Array(nx*ny*nz).fill(-1),pos=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
@@ -36,30 +26,8 @@ function terrain(){const S=.62,X0=-46,Z0=-46,Y0=-6,nx=149,nz=149,ny=59,D=new Flo
   const tri=(a,b,c)=>{const A=pos[a],r=Math.hypot(A.x,A.z);if(r>34&&A.y>12||r>43)return;const n=V().subVectors(pos[b],A).cross(V().subVectors(pos[c],A)).normalize(),up=n.y>.6,ax=up?1:Math.abs(n.x)>Math.abs(n.z)?0:2,m=mat(up?'ground':'rock');m.I.push(put(a,ax,m,up),put(b,ax,m,up),put(c,ax,m,up))};
   for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const s=D[id(i,j,k)]>0;for(let ax=0;ax<3;ax++){const o=ax===0?id(i+1,j,k):ax===1?id(i,j+1,k):id(i,j,k+1);if(s===D[o]>0)continue;
     const g=(a,b)=>ax===0?vi[id(i,j-a,k-b)]:ax===1?vi[id(i-b,j,k-a)]:vi[id(i-a,j-b,k)];let q=[g(0,0),g(1,0),g(1,1),g(0,1)];if(q.some(v=>v<0))continue;if(!s)q.reverse();tri(q[0],q[1],q[2]);tri(q[0],q[2],q[3])}}}
-/* ---------- shapes ---------- */
-// box: centre, size (x is the long, grain direction), rotation
-function box(m,c,s,q,o={}){m=mat(m);const su=o.su||1.4,ou=R(),ov=R(),tint=o.tint||rr(.78,1.08),h=[s.x/2,s.y/2,s.z/2];
-  for(const[ax,u,v]of[[0,2,1],[1,0,2],[2,0,1]])for(const d of[1,-1]){const n=V().setComponent(ax,d),b=[];for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=V();p.setComponent(ax,d*h[ax]);p.setComponent(u,i*h[u]);p.setComponent(v,j*h[v]);const uu=p.getComponent(u)/su+ou,vv=p.getComponent(v)/su+ov;b.push(vtx(m,p.applyQuaternion(q).add(c),n.clone().applyQuaternion(q),uu,vv,tint))}
-    const a=V().setComponent(u,1).cross(V().setComponent(v,1)).getComponent(ax)*d>0;m.I.push(...(a?[b[0],b[1],b[2],b[0],b[2],b[3]]:[b[0],b[2],b[1],b[0],b[3],b[2]]))}}
-const Q=(y=0,x=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ')),along=(a,b,roll=0)=>{const x=b.clone().sub(a).normalize(),z=V().crossVectors(x,V(0,1,0));if(z.lengthSq()<1e-4)z.set(0,0,1);z.normalize();const y=V().crossVectors(z,x);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),roll))};
-const beam=(m,a,b,h,w=h,o)=>box(m,a.clone().lerp(b,.5),V(a.distanceTo(b),h,w),along(a,b),o);
-// tube along a path. rad(i,t,angle) gives the radius
-function tube(m,path,rad,sides,o={}){m=mat(m);const n=path.length,ur=o.ur||1,vs=o.vs||1.6,tint=o.tint||rr(.85,1.05),off=R();let len=0,base=[],up=null;
-  const rows=path.map((p,i)=>{const t=V().subVectors(path[Math.min(n-1,i+1)],path[Math.max(0,i-1)]).normalize();if(!up)up=Math.abs(t.y)>.9?V(1,0,0):V(0,1,0);const b=V().crossVectors(t,up).normalize(),a=V().crossVectors(b,t).normalize();up=a;if(i)len+=p.distanceTo(path[i-1]);
-    const ring=[];for(let s=0;s<=sides;s++){const an=s%sides/sides*6.28318,r=rad(i,i/(n-1),an);ring.push(p.clone().addScaledVector(a,Math.cos(an)*r).addScaledVector(b,Math.sin(an)*r))}return{ring,len,p}});
-  rows.forEach((w,i)=>{for(let s=0;s<=sides;s++){const d1=V().subVectors(rows[Math.min(n-1,i+1)].ring[s],rows[Math.max(0,i-1)].ring[s]),d2=V().subVectors(w.ring[(s+1)%sides],w.ring[(s+sides-1)%sides]),nn=d2.cross(d1).normalize();if(nn.dot(V().subVectors(w.ring[s],w.p))<0)nn.negate();const v=vtx(m,w.ring[s],nn,s/sides*ur+off,w.len/vs,tint);if(!s)base.push(v)}});
-  const dirOK=()=>{const A=rows[0].ring[0],B=rows[0].ring[1],D=rows[1].ring[0];return V().subVectors(B,A).cross(V().subVectors(D,A)).dot(V().subVectors(A,rows[0].p))>0},ok=dirOK();
-  for(let i=0;i<n-1;i++)for(let s=0;s<sides;s++){const a=base[i]+s,b=a+1,c=base[i+1]+s,d=c+1;m.I.push(...(ok?[a,b,d,a,d,c]:[a,d,b,a,c,d]))}
-  if(o.cap!==false)for(const e of[0,n-1]){const w=rows[e],nn=V().subVectors(w.p,path[e?n-2:1]).normalize(),c=vtx(m,w.p,nn,.5,.5,tint),b=w.ring.slice(0,sides).map((q,s)=>vtx(m,q,nn,.5+Math.cos(s/sides*6.283)*.3,.5+Math.sin(s/sides*6.283)*.3,tint));for(let s=0;s<sides;s++)m.I.push(...((e?ok:!ok)?[c,b[s],b[(s+1)%sides]]:[c,b[(s+1)%sides],b[s]]))}}
-const rope=(a,b,sag=0,r=.018,k=8)=>tube('rope',[...Array(k+1)].map((_,i)=>a.clone().lerp(b,i/k).add(V(0,-sag*4*(i/k)*(1-i/k),0))),()=>r,5,{ur:1,vs:.2,cap:false});
 function boulder(x,z,s,sink=.35,y){const g=new T.IcosahedronGeometry(1,5),p=g.attributes.position,o=R()*99,sc=V(rr(.8,1.3),rr(.6,.95),rr(.8,1.2)),f=v=>{let q=1+.34*noise(v.x*1.1+o,v.y*1.1+o,v.z*1.1)+.13*noise(v.x*2.7+o,v.y*2.7+o,v.z*2.7)+.05*noise(v.x*6+o,v.y*6+o,v.z*6);return v.clone().multiply(sc).multiplyScalar(s*q)};
   const m=mat('rock'),c=V(x,(y??ground(x,z))+s*(sc.y-sink-.3),z),map=new Map();for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),key=v.toArray().map(q=>q.toFixed(4)).join();if(!map.has(key)){const a=V(0,1,0).cross(v);if(a.lengthSq()<1e-6)a.set(1,0,0);a.normalize();const b=v.clone().cross(a),e=.05,w=f(v),n=f(v.clone().addScaledVector(a,e).normalize()).sub(w).cross(f(v.clone().addScaledVector(b,e).normalize()).sub(w)).normalize();if(n.dot(v)<0)n.negate();const u=w.add(c);map.set(key,vtx(m,u,n,(u.x+u.z*.5)/3,(u.y+u.z*.5)/3))}m.I.push(map.get(key))}}
-/* ---------- lanterns: light is baked in per group, so each group can flicker on its own ---------- */
-const lanterns=[];
-function lantern(p,g,i=1,hang=.35){const c=p;if(hang)rope(c.clone().add(V(0,hang+.17,0)),c.clone().add(V(0,.17,0)),0,.008,1);const q=Q(R()*6);
-  box('metal',c.clone().add(V(0,.13,0)),V(.17,.03,.17),q);box('metal',c.clone().add(V(0,.16,0)),V(.09,.04,.09),q);box('metal',c.clone().add(V(0,-.13,0)),V(.17,.03,.17),q);
-  for(const a of[-1,1])for(const b of[-1,1])box('metal',c.clone().add(V(a*.07,0,b*.07).applyQuaternion(q)),V(.012,.25,.012),q);
-  box('glow'+g,c,V(.1,.2,.1),q);lanterns.push({p:c.toArray(),g,i})}
 /* ---------- the giant hollow stump ---------- */
 const doorA=1.25,winA=[[-.9,7.1],[3.3,6.5],[4.6,8.2]],UP={a:2.45,y:6.2}; // angles measured from +x towards +z
 function stump(){const m=mat('bark'),hm=mat('heart'),nt=132,ny=46,C=V(STUMP.x,STUMP.y,STUMP.z),top=a=>STUMP.h+1.1*noise(Math.cos(a)*2.2,4,Math.sin(a)*2.2)+.7*noise(Math.cos(a)*7,1,Math.sin(a)*7);
@@ -81,8 +49,6 @@ function stump(){const m=mat('bark'),hm=mat('heart'),nt=132,ny=46,C=V(STUMP.x,ST
   const dv=V(Math.cos(doorA+.42),0,Math.sin(doorA+.42));lantern(C.clone().add(dv.clone().multiplyScalar(5.6)).add(V(0,2.35,0)),0,.8,.25);beam('wood',C.clone().add(dv.clone().multiplyScalar(4.4)).add(V(0,2.8,0)),C.clone().add(dv.clone().multiplyScalar(5.7)).add(V(0,2.8,0)),.08);
   den(C,ri)}
 // round slab top (a slice of trunk); uv covers the whole picture once
-function disc(n,c,r,tint=1,f=()=>0){const m=mat(n),K=r>1?14:2,S=r>1?64:14,row=[];for(let k=0;k<=K;k++)row.push([...Array(S)].map((_,s)=>{const a=s/S*6.28318,q=r*k/K,x=Math.cos(a)*q,z=Math.sin(a)*q;return vtx(m,V(c.x+x,c.y+f(x,z),c.z+z),V(0,1,0),.5+x/r*.5,.5+z/r*.5,tint)}));for(let k=0;k<K;k++)for(let s=0;s<S;s++){const a=row[k][s],b=row[k][(s+1)%S],d=row[k+1][s],e=row[k+1][(s+1)%S];m.I.push(a,e,d);if(k)m.I.push(a,b,e)}}
-function blob(n,c,s,q=Q(),A=12,B=8,tint=1,pw=1){const m=mat(n),id=[];for(let i=0;i<=B;i++)for(let j=0;j<=A;j++){const p=i/B*Math.PI,a=j/A*6.28318,u=V(Math.sin(p)*Math.cos(a),Math.cos(p),Math.sin(p)*Math.sin(a)),w=V(...u.toArray().map(v=>Math.sign(v)*Math.abs(v)**pw));id.push(vtx(m,w.multiply(s).applyQuaternion(q).add(c),u.clone().divide(s).normalize().applyQuaternion(q),j/A,i/B,tint))}for(let i=0;i<B;i++)for(let j=0;j<A;j++){const a=id[i*(A+1)+j],b=id[i*(A+1)+j+1],d=id[(i+1)*(A+1)+j],e=id[(i+1)*(A+1)+j+1];m.I.push(a,b,e,a,e,d)}}
 /* ---------- the ranger's hideout: where you start ---------- */
 const RADIO=V(),WALKIES=[];
 function den(C,ri){const dir=a=>V(Math.cos(a),0,Math.sin(a)),wall=(a,y,o=.1)=>C.clone().addScaledVector(dir(a),ri(a,y)-o).add(V(0,y,0)),at=(a,r,y=.07)=>C.clone().addScaledVector(dir(a),r).add(V(0,y,0)),face=a=>dir(a).negate();
@@ -107,9 +73,6 @@ function den(C,ri){const dir=a=>V(Math.cos(a),0,Math.sin(a)),wall=(a,y,o=.1)=>C.
   for(const[a,h,l]of[[4.2,2.5,1.0],[5.02,2.1,.75],[.72,2.3,.7],[2.9,1.1,.5]]){const p=[wall(a-.05,h,-.12),wall(a,h*.72,.02),wall(a+.05,h*.4,.1),wall(a+.03,.22,.24),at(a-.02,ri(a,0)-.24-l*.6,.1),at(a-.12,ri(a,0)-.24-l,.05)];tube('bark',p,(i,t)=>mix(.15,.035,t),9,{ur:1,vs:1,tint:.6});tube('bark',[p[2],p[2].clone().lerp(wall(a+.22,.5,.08),.6),wall(a+.26,.1,.1)],(i,t)=>mix(.07,.02,t),7,{ur:1,vs:1,tint:.6})}
   // glowing shelf mushrooms
   for(const[a,y,k]of[[4.42,.95,6],[.86,1.75,5],[2.62,2.75,5],[5.0,4.6,5],[3.5,7.0,4]]){for(let i=0;i<k;i++){const b=a+rr(-.16,.16),h=y+(i-k/2)*.16+rr(-.04,.04),s=rr(.07,.17);blob('fungus',wall(b,h,.0),V(s,s*.42,s*1.05),Q(-b,0,-.2),14,8,rr(.45,.8))}lanterns.push({p:wall(a,y,.45).toArray(),g:4,i:.5})}}
-// a flat sign from the 2x2 picture sheet
-function sign(c,n,cell,w,sheet='signs'){const m=mat(sheet),r=V(0,1,0).cross(n).normalize(),u0=cell%2*.5,v0=(cell>>1)*.5,b=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>vtx(m,c.clone().addScaledVector(r,i*w/2).add(V(0,j*w/2,0)).addScaledVector(n,.03),n,u0+(i+1)/4,v0+(1-j)/4));m.I.push(b[0],b[1],b[2],b[0],b[2],b[3]);
-  if(cell<2||sheet==='boards')box('wood',c.clone().addScaledVector(n,.005),V(w+.05,w+.05,.04),new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,V(0,1,0),n)))}
 /* ---------- platforms, plank bridges, ramps ---------- */
 const PL=[{x:-11,z:-6,y:7.2,r:1.8},{x:2,z:2,y:8.2,r:2.3},{x:14,z:6,y:6,r:1.9},{x:-9.5,z:10,y:5,r:1.9},{x:4.5,z:16,y:9.4,r:1.8},{x:15.5,z:-13.5,y:9.1,r:1.8}],pv=(p,dy=0)=>V(p.x,p.y+dy,p.z);
 const LINKS=[],flat=(a,b)=>V(b.x-a.x,0,b.z-a.z).normalize();
@@ -134,7 +97,7 @@ const twigs=[];let treeN=0;
 function clump(p,d,s){const m=mat('leaves'),tint=rr(.7,1.12);for(let i=0;i<4;i++){const dir=d.clone().multiplyScalar(.9).add(V(rr(-1,1),rr(-.45,.7),rr(-1,1))).normalize(),side=V().crossVectors(dir,V(rr(-.5,.5),1,rr(-.5,.5))).normalize(),nrm=V().crossVectors(side,dir).normalize();if(nrm.y<0)nrm.negate();const L=s*rr(.85,1.25),o=p.clone().addScaledVector(dir,-.12*L),id=[];
     for(let k=0;k<=2;k++)for(const u of[-.5,.5]){const f=k/2,q=o.clone().addScaledVector(dir,L*f).addScaledVector(side,u*L).add(V(0,-.22*L*f*f,0));id.push(vtx(m,q,nrm.clone().multiplyScalar(.6).add(V(0,.5,0)).addScaledVector(dir,.35*f).addScaledVector(side,u*.5).normalize(),u+.5,1-f,tint*mix(.55,1,f)))}
     m.I.push(id[0],id[1],id[3],id[0],id[3],id[2],id[2],id[3],id[5],id[2],id[5],id[4])}}
-function tree(x,z,H,r,o={}){seed=7001+treeN++*131;const y0=(o.y??ground(x,z))-.35,l=o.lean??.6,la=R()*6.28,f1=R()*9,path=[],K=o.far?6:13,at=t=>V(x+Math.cos(la)*l*t*t+.35*noise(f1,t*3,1)*H*.08,y0+H*t,z+Math.sin(la)*l*t*t+.35*noise(f1,t*3,9)*H*.08);
+function tree(x,z,H,r,o={}){reseed(7001+treeN++*131);const y0=(o.y??ground(x,z))-.35,l=o.lean??.6,la=R()*6.28,f1=R()*9,path=[],K=o.far?6:13,at=t=>V(x+Math.cos(la)*l*t*t+.35*noise(f1,t*3,1)*H*.08,y0+H*t,z+Math.sin(la)*l*t*t+.35*noise(f1,t*3,9)*H*.08);
   const pin=o.pin?at((o.pin-y0)/H).sub(V(x,o.pin,z)):V();const P=t=>{const p=at(t);p.x-=pin.x*Math.min(1,t*4);p.z-=pin.z*Math.min(1,t*4);return p};for(let i=0;i<=K;i++)path.push(P(Math.pow(i/K,1.25)));
   const rad=t=>r*(1-.72*t);tube('bark',path,(i,_,a)=>{const h=path[i].y-y0;return rad(h/H)*(1+.07*Math.sin(a*3+h)+.06*Math.sin(a*5-h*.7))+(o.far?0:r*1.15*Math.exp(-h/.38)*(.35+.65*Math.pow(.5+.5*Math.sin(a*5+f1),2)))},o.far?6:12,{ur:Math.max(2,Math.round(r*7)),vs:1.7});
   let az=R()*6.28;for(let h=o.far?H*.3:1.7;h<H-.4;h+=o.far?1.9:rr(.8,1.25)){az+=2.4+rr(-.4,.4);const t=(h+.35)/H,b=P(t),L=mix(3.4,1.3,Math.pow(h/H,1.4))*rr(.75,1.15)*(o.far?1.1:1),r0=Math.min(rad(t)*.55,.15)*(o.far?1.4:1),d=V(Math.cos(az),rr(.02,.3),Math.sin(az)),pts=[b.clone()];let q=b.clone(),dd=d.clone();
@@ -181,26 +144,5 @@ for(const[i,a]of[[1,2.2],[3,-1.2],[5,1.9]]){const p=PL[i],b=V(p.x+Math.cos(a)*(p
   const n=V(-1,0,0);let x=c.x;while(solid(x,c.y-1,c.z)<0)x+=.03;sign(V(x-.28,c.y-.9,c.z),n,3,1.5);
   const b=CAVE[2][0];let y=b.y;while(solid(b.x,y,b.z)<0)y+=.03;lantern(V(b.x,y-.5,b.z),3,.9,.35)}
 twigs.sort(()=>R()-.5).slice(0,9).forEach(p=>effigy(p));
-log('bake');
-/* ---------- bake ---------- */
-const names=Object.keys(M),sab=(A,a)=>{const s=new SharedArrayBuffer(a.length*4);new A(s).set(a);return s};let P=[],N=[],kind=[],oP=[],oI=[];
-for(const n of names){const m=M[n];m.o=P.length/3;for(const v of m.P)P.push(v);for(const v of m.N)N.push(v);for(let i=0;i<m.P.length/3;i++)kind.push(m.k);if(!/leaves|glow|rope|signs|boards|fungus/.test(n)){const b=oP.length/3;for(const v of m.P)oP.push(v);for(const i of m.I)oI.push(i+b)}}
-const nv=P.length/3,kS=new SharedArrayBuffer(nv);new Uint8Array(kS).set(kind);const D={P:sab(Float32Array,P),N:sab(Float32Array,N),kind:kS,occP:sab(Float32Array,oP),occI:sab(Uint32Array,oI),ao:new SharedArrayBuffer(nv*4),sky:new SharedArrayBuffer(nv*4),glow:new SharedArrayBuffer(nv*20),lanterns,of:4};
-await Promise.all([0,1,2,3].map(id=>new Promise((ok,no)=>new Worker(new URL('./bake.mjs',import.meta.url),{workerData:{...D,id}}).on('message',ok).on('error',no))));
-const ao=new Float32Array(D.ao),sky=new Float32Array(D.sky),glow=new Float32Array(D.glow);
-/* ---------- write the .glb ---------- */
-const bin=[],views=[],acc=[];let off=0;const view=(b,target)=>{b=Buffer.from(b.buffer??b,b.byteOffset??0,b.byteLength);const pad=(4-b.length%4)%4;bin.push(b,Buffer.alloc(pad));views.push({buffer:0,byteOffset:off,byteLength:b.length,...(target&&{target})});off+=b.length+pad;return views.length-1};
-const accessor=(a,ct,type,count,target,x={})=>{acc.push({bufferView:view(a,target),componentType:ct,count,type,...x});return acc.length-1};
-const images=[],textures=[],tex=f=>{const mime=f.endsWith('png')?'image/png':'image/jpeg';images.push({bufferView:view(fs.readFileSync(new URL('./tex/'+f,import.meta.url))),mimeType:mime,name:f});textures.push({source:images.length-1,sampler:0});return{index:textures.length-1}};
-const materials=[],meshes=[],nodes=[];const TX={ground:1,rock:1,bark:1,wood:1,shingle:1,concrete:1,heart:1,rings:1};
-for(const n of names){const m=M[n],c=m.P.length/3;if(!c)continue;const col=new Uint8Array(c*4),gl=new Uint8Array(c*4),sk=new Uint8Array(c*4);
-  for(let i=0;i<c;i++){const k=m.o+i,a=cl(mix(.22,1,Math.pow(ao[k],1.15))*m.C[i],0,1)*255;col.set([a,a,a,255],i*4);for(let q=0;q<4;q++)gl[i*4+q]=cl(Math.sqrt(glow[k*5+q]/6),0,1)*255;sk[i*4]=cl(sky[k]*1.25,0,1)*255;sk[i*4+1]=cl(Math.sqrt(glow[k*5+4]/6),0,1)*255}
-  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<m.P.length;i++){const v=Math.fround(m.P[i]);lo[i%3]=Math.min(lo[i%3],v);hi[i%3]=Math.max(hi[i%3],v)}
-  const nb={normalized:true},pr={attributes:{POSITION:accessor(new Float32Array(m.P),5126,'VEC3',c,34962,{min:lo,max:hi}),NORMAL:accessor(new Float32Array(m.N),5126,'VEC3',c,34962),TEXCOORD_0:accessor(new Float32Array(m.U),5126,'VEC2',c,34962),COLOR_0:accessor(col,5121,'VEC4',c,34962,nb),_GLOW:accessor(gl,5121,'VEC4',c,34962,nb),_SKY:accessor(sk,5121,'VEC4',c,34962,nb)},indices:c<65536?accessor(new Uint16Array(m.I),5123,'SCALAR',m.I.length,34963):accessor(new Uint32Array(m.I),5125,'SCALAR',m.I.length,34963),material:materials.length};
-  const g=n.startsWith('glow'),k={name:n,pbrMetallicRoughness:{metallicFactor:n==='metal'?.6:0,roughnessFactor:n==='metal'?.55:n==='wood'?.82:.95}};if(TX[n]){k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');k.normalTexture=tex(n+'_n.jpg')}if(n==='leaves'){k.pbrMetallicRoughness.baseColorTexture=tex('leaves.png');k.alphaMode='MASK';k.alphaCutoff=.4;k.doubleSided=true}if(n==='signs'||n==='boards')k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');
-  const f={metal:[.05,.045,.04,1],rope:[.2,.15,.09,1],cloth:[.13,.15,.1,1],wax:[.62,.54,.4,1],fungus:[.45,.62,.5,1]}[n];if(f)k.pbrMetallicRoughness.baseColorFactor=f;if(n==='fungus')k.emissiveFactor=[.008,.11,.07];if(g){k.emissiveFactor=[1,.62,.25];k.pbrMetallicRoughness.baseColorFactor=[1,.7,.35,1]}
-  materials.push(k);meshes.push({name:n,primitives:[pr]});nodes.push({name:n,mesh:meshes.length-1});log(n.padEnd(9),c,'verts',m.I.length/3,'tris')}
 const extras={walkies:WALKIES,stump:[STUMP.x,STUMP.y,STUMP.z],doors:[[doorA,.95,.7,1.75],[UP.a,UP.y+.95,.8,1.15]],fire:(p=>[p.x,ground(p.x,p.z),p.z])(V(3.1,0,-.4).applyQuaternion(Q(.5)).add(TENT)),platforms:PL.map(p=>[p.x,p.y,p.z,p.r]),radio:RADIO.toArray(),spawn:[STUMP.x-Math.cos(doorA)*1.7,STUMP.y+.1,STUMP.z-Math.sin(doorA)*1.7],look:[Math.cos(doorA),0,Math.sin(doorA)],lanterns,cave:CAVE[4][0].toArray()};
-const js={asset:{version:'2.0',generator:'ravine build_map.mjs'},scene:0,scenes:[{name:'The Ravine',nodes:nodes.map((_,i)=>i),extras}],nodes,meshes,materials,textures,images,samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],accessors:acc,bufferViews:views,buffers:[{byteLength:off}]};
-let J=Buffer.from(JSON.stringify(js));J=Buffer.concat([J,Buffer.alloc((4-J.length%4)%4,32)]);const h=Buffer.alloc(20);h.write('glTF',0);h.writeUInt32LE(2,4);h.writeUInt32LE(28+J.length+off,8);h.writeUInt32LE(J.length,12);h.writeUInt32LE(0x4E4F534A,16);const bh=Buffer.alloc(8);bh.writeUInt32LE(off,0);bh.writeUInt32LE(0x004E4942,4);
-fs.writeFileSync(new URL('../ravine.glb',import.meta.url),Buffer.concat([h,J,bh,...bin]));log('done',((28+J.length+off)/1e6).toFixed(1)+' MB',nv,'verts',lanterns.length,'lights');
+await save('ravine.glb','The Ravine',extras);

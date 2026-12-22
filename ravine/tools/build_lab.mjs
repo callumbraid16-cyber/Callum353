@@ -1,0 +1,49 @@
+// Builds the lab, where you spawn after the tutorial: node build_lab.mjs  ->  ../lab.glb
+// Light groups: 0 steady ceiling lights, 1 the broken one, 2 the ring, 3 red alarm lamps, 4 (green) specimen tanks
+import {T,log,R,rr,V,mix,mat,vtx,box,Q,beam,tube,rope,lanterns,disc,blob,sign,save} from './kit.mjs';
+const W=8,D=6,H=4.4,q0=Q(),S=(m,x,y,z,a,b,c,o={})=>box(m,V(x,y,z),V(a,b,c),q0,{tint:1,...o}),light=(x,y,z,g,i)=>lanterns.push({p:[x,y,z],g,i,h:0});
+// a flat surface cut into small squares, so the baked light has somewhere to land
+function sheet(m,o,u,v,s=2,step=.36,tint=()=>1){m=mat(m);const n=V().crossVectors(u,v).normalize(),U=u.length(),X=v.length(),a=Math.max(1,Math.round(U/step)),b=Math.max(1,Math.round(X/step)),base=m.P.length/3;for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=o.clone().addScaledVector(u,i/a).addScaledVector(v,j/b);vtx(m,p,n,i/a*U/s,j/b*X/s,tint(p))}for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=base+j*(a+1)+i;m.I.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
+const grime=p=>rr(.86,1)*(p.y<.4?.72:1);
+sheet('tile',V(-W,0,D),V(2*W,0,0),V(0,0,-2*D),2);
+sheet('panel',V(-W,0,-D),V(2*W,0,0),V(0,H,0),2.2,.36,grime);sheet('panel',V(W,0,D),V(-2*W,0,0),V(0,H,0),2.2,.36,grime);sheet('panel',V(-W,0,D),V(0,0,-2*D),V(0,H,0),2.2,.36,grime);sheet('panel',V(W,0,-D),V(0,0,2*D),V(0,H,0),2.2,.36,grime);
+sheet('concrete',V(-W,H,-D),V(2*W,0,0),V(0,0,2*D),2.6,.4,()=>.7);
+// solid backs, so nobody can slip through the thin walls
+for(const s of[-1,1]){S('steel',s*(W+.3),H/2,0,.56,H+1,2*D+1);S('steel',0,H/2,s*(D+.3),2*W+1,H+1,.56)}S('steel',0,-.3,0,2*W+1,.56,2*D+1);S('steel',0,H+.3,0,2*W+1,.56,2*D+1);
+for(const s of[-1,1]){for(let i=0;i<8;i++){S('steel',-7+i*2,.09,s*(D-.03),1.98,.18,.06)}for(let i=0;i<6;i++)S('steel',s*(W-.03),.09,-5+i*2,.06,.18,1.98)}
+for(const x of[-5.4,0,5.4]){for(let i=0;i<12;i++)S('steel',x,H-.14,-5.5+i,.2,.28,1)}
+// pipes and cables you can grab
+for(const[z,y,r]of[[-2.1,3.75,.09],[-1.75,3.78,.06],[2.6,3.7,.11]]){tube('steel',[...Array(33)].map((_,i)=>V(-W+i*.5,y,z)),(i)=>r*(i%8===4?1.35:1),10,{cap:false});for(const x of[-6,-2,2,6])S('metal',x,(y+H)/2,z,.03,H-y,.03)}
+for(let i=0;i<5;i++)rope(V(-5.4+rr(-.1,.1),H-.3,-4+i*1.9),V(0,H-.3,-4.6+i*1.7),rr(.1,.3),.014,14);rope(V(3.2,H-.02,1.2),V(3.5,2.5,1.1),0,.012,6);
+// ceiling lights
+const tubeLight=(x,z,g,i,tilt=0)=>{const q=Q(0,0,tilt),y=H-.36-Math.abs(tilt)*.9;box('steel',V(x,y+.06,z),V(1.7,.06,.34),q);for(const s of[-.08,.08])box('glow'+g,V(x,y+.01,z+s),V(1.55,.04,.045),q);for(const s of[-.55,0,.55])light(x+s,y-.12,z,g,i/3);for(const s of[-.7,.7])S('metal',x+s,H-.17,z,.02,.36,.02)};
+tubeLight(-2.7,.4,0,2.6);tubeLight(2.7,-.6,1,2.6,.1);tubeLight(-5.9,-4.3,0,1.3);tubeLight(5.6,3.7,0,2.2);tubeLight(-3.6,4.1,0,1.4);
+light(-2.7,1.6,.4,0,.5);light(3.5,1.7,1.5,0,.45);light(0,2.2,3.5,0,.4); // bounced light
+/* ---------- the ring: step in to play ---------- */
+const RING=V(0,1.62,-4.1),RR=1.42;{disc('steel',V(0,.13,-4.1),1.9);tube('hazard',[V(0,0,-4.1),V(0,.07,-4.1),V(0,.13,-4.1)],()=>1.9,48,{cap:false});
+  const arc=(r,dz=0,k=56)=>[...Array(k+1)].map((_,i)=>{const a=i/k*6.28318;return V(Math.sin(a)*r,RING.y-Math.cos(a)*r,RING.z+dz)});
+  tube('metal',arc(RR+.17),i=>i%7===0?.17:.12,12,{cap:false});for(const z of[-.13,.13])tube('glow2',arc(RR+.03,z),()=>.022,6,{cap:false});
+  for(let i=1;i<8;i++){const a=i/8*6.28318;box('steel',V(Math.sin(a)*(RR+.24),RING.y-Math.cos(a)*(RR+.24),RING.z),V(.42,.2,.42),Q(0,0,a-Math.PI/2+Math.PI/2));box('hazard',V(Math.sin(a)*(RR+.36),RING.y-Math.cos(a)*(RR+.36),RING.z),V(.44,.03,.44),Q(0,0,a))}
+  for(const s of[-1,1]){beam('steel',V(s*2.1,0,-4.5),V(s*1.55,2.2,-4.2),.16);S('steel',s*2.35,.5,-5.2,.6,1,.6);S('glow2',s*2.35,.72,-4.895,.36,.05,.012);S('glow2',s*2.35,.6,-4.895,.22,.05,.012);tube('rope',[V(s*2.35,.95,-5),V(s*2.2,1.7,-5.2),V(s*1.75,2.3,-4.7),V(s*1.4,2.7,-4.2)],()=>.04,7,{cap:false});tube('rope',[V(s*2.5,.06,-4.9),V(s*3.1,.05,-4.2),V(s*3.6,.05,-4.9),V(s*3.7,.06,-5.9)],()=>.045,7,{cap:false})}
+  for(let i=0;i<10;i++){const a=i/10*6.28318;light(Math.sin(a)*RR*.8,Math.max(.4,RING.y-Math.cos(a)*RR*.8),RING.z+(i%2?.35:-.35),2,.34)}
+  sign(V(0,H-.62,-D+.25),V(0,0,1),3,1.0,'labsigns')}
+/* ---------- specimen tanks ---------- */
+const TANKS=[];for(const[z,full]of[[-2.3,1],[0,0],[2.3,1]]){const x=-6.75,c=(y)=>V(x,y,z);tube('steel',[c(0),c(.2),c(.42)],i=>[.72,.72,.62][i],28);tube('steel',[c(2.55),c(2.7),c(2.95)],i=>[.62,.7,.6][i],28);tube('steel',[c(2.95),c(3.5),V(x-.3,3.9,z),V(x-1.2,4,z)],()=>.13,10,{cap:false});
+  TANKS.push([x,.42,z,2.13,full]);
+  if(full){tube('glass',[c(.42),c(1.5),c(2.55)],()=>.56,28,{cap:false});for(const y of[.75,1.5,2.2])for(const[a,b]of[[.75,0],[0,.75],[0,-.75]])light(x+a,y,z+b,4,.3);
+    if(z<0){const m='metal',k=(a,b,d,r,s,t=0)=>blob(m,V(x+a,1.45+b,z+d),V(...s),Q(0,0,t),14,10,.5);k(0,0,0,0,[.17,.3,.16],.25);k(.1,.42,0,0,[.13,.14,.12]);k(.2,.38,0,0,[.07,.06,.07]);for(const s of[-1,1]){tube(m,[V(x+.04,1.68,z+s*.14),V(x+.2,1.42,z+s*.24),V(x+.24,1.12,z+s*.12)],()=>.045,8,{tint:.5});tube(m,[V(x+.0,1.22,z+s*.1),V(x+.24,1.22,z+s*.14),V(x+.14,.92,z+s*.1)],()=>.055,8,{tint:.5})}}}
+  else{for(let i=0;i<22;i++){const a=i/22*6.28318,h=a>2.0&&a<3.9?rr(.7,1.5):rr(.05,.35);box('glass',V(x+Math.cos(a)*.56,.42+h/2,z+Math.sin(a)*.56),V(.16,h,.012),Q(-a+Math.PI/2),{tint:1})}for(let i=0;i<34;i++){const r=rr(.75,2),a=rr(-1.1,1.1);box('glass',V(x+Math.cos(a)*r,.012,z+Math.sin(a)*r),V(rr(.03,.14),.01,rr(.03,.1)),Q(R()*6))}
+    for(let i=0;i<7;i++){const s=i%2?1:-1,px=x+1.1+i*.46,pz=z+s*.13+i*.12;blob('cloth',V(px,.006,pz),V(.1,.006,.065),Q(-.25),10,5,.25);for(let t=0;t<4;t++)blob('cloth',V(px+.12,.006,pz+(t-1.5)*.04),V(.035,.005,.014),Q(-.25),8,4,.25)}}} // wet prints leading out of the broken one
+/* ---------- the sealed doors ---------- */
+for(const[z,c]of[[-3,0],[1.6,1]]){const x=W-.06;for(const s of[-1,1]){S('hazard',x-.05,1.4,z+s*1.35,.28,2.8,.22);for(let i=0;i<3;i++)for(let k=0;k<3;k++)S('steel',x-.02,.45+i*.88,z+s*(.22+k*.42),.16,.84,.4,{tint:rr(.8,1.1)})}S('hazard',x-.05,2.86,z,.28,.2,2.92);S('metal',x-.13,1.35,z,.08,2.6,.06);for(const y of[.9,1.8])S('metal',x-.16,y,z,.07,.16,2.5);
+  sign(V(x-.2,1.36,z),V(-1,0,0),c,.8,'labsigns');blob('glow3',V(x-.16,3.12,z),V(.07,.07,.1),q0,12,8);S('steel',x-.06,3.12,z,.08,.24,.3);light(x-.45,3.05,z,3,.9)}
+/* ---------- the catwalk and crates: something to climb ---------- */
+{const y=2.05;for(let i=0;i<14;i++)S('steel',-7.72+i*.5,y,5.1,.47,.05,1.7,{tint:rr(.85,1.1)});for(const z of[4.27,5.93])for(let i=0;i<7;i++)S('metal',-7.5+i,y-.07,z,1,.12,.06);for(const x of[-7.8,-4.6,-1.2]){S('metal',x,y/2,4.3,.09,y,.09);S('metal',x,y+.5,4.28,.05,1,.05)}tube('metal',[...Array(14)].map((_,i)=>V(-7.8+i*.508,y+1,4.28)),()=>.03,8);tube('metal',[...Array(14)].map((_,i)=>V(-7.8+i*.508,y+.55,4.28)),()=>.018,6);
+  const crate=(x,z,s,y=0,r=0,m='wood')=>{const q=Q(r),o=V(x,y,z),h=s/2;box(m,o.clone().add(V(0,h,0)),V(s-.05,s-.05,s-.05),q,{tint:.6});for(const u of[-1,1])for(const v of[-1,1]){box(m,V(0,h+u*(h-.04),v*h).applyQuaternion(q).add(o),V(s+.03,.08,.03),q);box(m,V(v*h,h+u*(h-.04),0).applyQuaternion(q).add(o),V(s+.03,.08,.03),q.clone().multiply(Q(1.5708)))}};
+  crate(.85,5.2,.62,0,.05);crate(-.05,5.25,1.05,0,-.04);crate(-.62,5.3,.5,1.05,.2);crate(.1,5.25,.45,1.05,.5);crate(6.9,5.1,.9,0,.2);crate(6.95,5.15,.55,.9,-.2);crate(5.9,5.4,.5,0,.4)}
+// the bed you were put on, and a desk with the big screen above it
+{const x=3.6,z=5.1;S('steel',x,.52,z,2.1,.05,.85);S('paint',x,.6,z,2.0,.12,.78);blob('paint',V(x+.75,.72,z),V(.24,.09,.3),q0,16,10,1,.6);for(const a of[-.95,.95])for(const b of[-.36,.36])S('metal',x+a,.27,z+b,.045,.5,.045);for(const s of[-1,1])S('metal',x+s*1.03,.85,z,.04,.6,.8);for(let i=0;i<5;i++)blob('cloth',V(x-.6+i*.26,.68,z+.05),V(.17,.045+.02*(i%2),.36),q0,14,8,1.2,.6)}
+{S('steel',4.3,.76,-5.5,2.4,.06,.8);for(const a of[-1.1,1.1])for(const b of[-.32,.32])S('metal',4.3+a,.38,-5.5+b,.05,.76,.05);S('metal',4.3,.82,-5.35,.5,.03,.17);for(let i=0;i<3;i++)S('paint',5.1+rr(-.05,.05),.8+i*.005,-5.4+rr(-.05,.05),.21,.004,.29);tube('metal',[V(3.5,.79,-5.3),V(3.5,.9,-5.3)],()=>.042,12);S('metal',4.3,2.0,-5.93,2.24,1.32,.1);light(4.3,1.9,-5.3,0,.35)}
+sign(V(-2.9,1.75,-D+.03),V(0,0,1),2,1.5,'labsigns');
+for(let i=0;i<4;i++){const x=-4.9-i*.52;S('steel',x,1.0,-5.72,.5,2.0,.5,{tint:rr(.8,1.15)});for(let k=0;k<4;k++)S('metal',x,1.75-k*.05,-5.465,.26,.014,.012);S('metal',x+.17,1.05,-5.46,.03,.12,.03)} // lockers
+await save('lab.glb','The lab',{spawn:[1.4,.02,3.2],look:[-.19,0,-1],ring:RING.toArray(),ringR:RR,screen:[4.3,2.0,-5.87,2.1,1.18],tanks:TANKS,half:[W,H,D],lanterns});
