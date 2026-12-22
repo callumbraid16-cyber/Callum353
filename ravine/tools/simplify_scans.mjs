@@ -1,0 +1,12 @@
+// Slims the scanned props down to game size: node simplify_scans.mjs <download folder> <meshoptimizer package folder>  ->  scan/*.json
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import * as T from 'three';
+const [D,K]=process.argv.slice(2),{MeshoptSimplifier:S}=await import(pathToFileURL(path.resolve(K,'meshopt_simplifier.module.js')));await S.ready;S.useExperimentalFeatures=true;const P=JSON.parse(fs.readFileSync(D+'/props.json'));
+const want={stump:[1100],mossrock:[620,620,460,620,700,620],deadlog:[1300],stove:[1500],axe:[500],bucket:[420,160],barrel:[800],twigs:[420,420,420]};
+for(const[n,a]of Object.entries(P)){const dir=`${D}/m/${a}/`,j=JSON.parse(fs.readFileSync(dir+'a.gltf')),bin=fs.readFileSync(dir+j.buffers[0].uri),get=i=>{const c=j.accessors[i],v=j.bufferViews[c.bufferView],k={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[c.type],A={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[c.componentType],o=(v.byteOffset||0)+(c.byteOffset||0);return new A(bin.buffer.slice(bin.byteOffset+o,bin.byteOffset+o+c.count*k*A.BYTES_PER_ELEMENT))},out=[];
+  j.nodes.forEach((q,i)=>{if(q.mesh===undefined||n==='barrel'&&i)return;const pr=j.meshes[q.mesh].primitives[0],p=get(pr.attributes.POSITION),N=get(pr.attributes.NORMAL),U=get(pr.attributes.TEXCOORD_0),ix=Uint32Array.from(get(pr.indices)),m=new T.Matrix4().compose(new T.Vector3(...(n==='bucket'&&q.translation||[0,0,0])),new T.Quaternion(...(q.rotation||[0,0,0,1])),new T.Vector3(...(q.scale||[1,1,1])));
+    const at=new Float32Array(p.length/3*5);for(let k=0;k<p.length/3;k++){at.set([N[k*3]*.6,N[k*3+1]*.6,N[k*3+2]*.6,U[k*2],U[k*2+1]],k*5)}
+    let[r,e]=S.simplifyWithAttributes(ix,p,3,at,5,[1,1,1,1,1],null,want[n][i]*3,1,[]);if(r.length>want[n][i]*4.5)[r]=S.simplify(r,p,3,want[n][i]*3,1,[]); // too many texture seams: let it ignore the texture
+
+    const map=new Map(),o={P:[],N:[],U:[],I:[]},v=new T.Vector3(),nm=new T.Matrix3().getNormalMatrix(m),f=(x,d)=>+x.toFixed(d);for(const k of r){if(!map.has(k)){map.set(k,map.size);v.fromArray(p,k*3).applyMatrix4(m);o.P.push(f(v.x,4),f(v.y,4),f(v.z,4));v.fromArray(N,k*3).applyMatrix3(nm).normalize();o.N.push(f(v.x,3),f(v.y,3),f(v.z,3));o.U.push(f(U[k*2],4),f(U[k*2+1],4))}o.I.push(map.get(k))}
+    const b=new T.Box3().setFromArray(o.P),c=b.getSize(new T.Vector3());console.log(n,i,ix.length/3,'->',r.length/3,'size',c.toArray().map(x=>x.toFixed(2)).join(),'min y',b.min.y.toFixed(2));out.push(o)});
+  fs.writeFileSync(new URL(`./scan/${n}.json`,import.meta.url),JSON.stringify(out))}

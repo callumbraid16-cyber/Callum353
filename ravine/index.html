@@ -111,9 +111,10 @@ const sky=new T.Mesh(new T.SphereGeometry(180,32,20),new T.ShaderMaterial({side:
 /* ---------- materials: add the baked lantern light and sky darkness to three's own shading ---------- */
 function patch(m,o={}){m.vertexColors=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:U.time,uFlick:U.flick},o.u);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;attribute vec4 _sky;varying vec4 vGlow;varying vec2 vSky;uniform float uTime;varying vec3 vWP,vWN;')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=_glow;vSky=_sky.xy;vWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;'+(o.sway?'float sw=1.-uv.y;transformed+=sw*vec3(sin(uTime*1.3+position.x*1.7),.5*sin(uTime*1.9+position.z*2.1),cos(uTime*1.1+position.y*1.3))*.045;':''));
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=_glow;vSky=_sky.xy;vWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normal;'+(o.sway?'float sw=1.-uv.y;transformed+=sw*vec3(sin(uTime*1.3+position.x*1.7),.5*sin(uTime*1.9+position.z*2.1),cos(uTime*1.1+position.y*1.3))*.045;':'')+(o.wind?`\n#ifdef USE_INSTANCING\nvec3 ip=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;${o.fade?`transformed*=1.-smoothstep(${(o.fade*.72).toFixed(1)},${o.fade.toFixed(1)},distance(ip.xz,cameraPosition.xz));`:''}transformed.xz+=vec2(sin(uTime*1.1+ip.x+position.y*.6),cos(uTime*.9+ip.z+position.x))*${o.wind}*smoothstep(0.,${o.fade?'.6':'5.'},position.y);\n#endif\n`:''));
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vGlow;varying vec2 vSky;uniform vec4 uFlick;varying vec3 vWP,vWN;'+(o.head||''))
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=mix(.035,1.,vSky.x);'+(o.lab?'vec4 lg=vGlow*vGlow*uFlick;reflectedLight.indirectDiffuse+=diffuseColor.rgb*((lg.x+lg.y)*vec3(.78,.95,.9)*4.6+lg.z*vec3(.16,.85,1.)*5.+lg.w*vec3(1.,.08,.04)*7.);':'reflectedLight.indirectDiffuse+=diffuseColor.rgb*dot(vGlow*vGlow,uFlick)*vec3(1.,.64,.33)*11.;')+'reflectedLight.indirectDiffuse+=diffuseColor.rgb*vSky.y*vSky.y*vec3(.22,1.,.68)*9.;');
+  if(o.wind)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); // both sides of a leaf are lit from above
   if(o.map)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',o.map);if(o.nor)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',o.nor)};m.customProgramCacheKey=()=>o.key||'x';return m}
 // land: rock projected from three sides, moss and soil lying on whatever faces up
 const LAND={key:'land',head:`uniform sampler2D tG,tGn,tR,tRn;${NOISE}float gK;vec3 tw;`,
@@ -127,8 +128,19 @@ diffuseColor.rgb*=mix(rk,gd,gK);`,
 nor:`vec3 a=texture2D(tRn,q.zy).xyz*2.-1.,b=texture2D(tRn,q.xz).xyz*2.-1.,c=texture2D(tRn,q.xy).xyz*2.-1.;b=mix(b,texture2D(tGn,vWP.xz*.37).xyz*2.-1.,gK);
 vec3 nw=vec3(a.z*wn.x,a.y+wn.y,a.x+wn.z)*tw.x+vec3(b.x+wn.x,b.z*wn.y,b.y+wn.z)*tw.y+vec3(c.x+wn.x,c.y+wn.y,c.z*wn.z)*tw.z;normal=normalize((viewMatrix*vec4(nw,0.)).xyz);`};
 
+// forest floor: leaf litter, mud and moss in patches, trodden bare in front of the cabin
+const FLOOR={key:'floor',head:`uniform sampler2D tG,tGn,tR,tRn;${NOISE}float gK,gM;`,
+map:`vec2 q=vWP.xz;vec3 la=texture2D(tR,q*.47).rgb,lb=texture2D(tR,mat2(.8,.6,-.6,.8)*q*.19).rgb,mu=texture2D(tG,q*.37).rgb;float lf=la.g*1.6+.4*lb.g;
+float n1=fbm(q*.17),n2=fbm(q*.43+7.),bare=smoothstep(4.6,1.6,length((q-vec2(3000.,5.6))*vec2(.8,1.)));gK=smoothstep(.36,.6,n1+(lf-.35)*.5)*(1.-bare*.85);
+vec3 c=mix(mu*vec3(.6,.55,.5),mix(la,lb,.35)*vec3(1.05,1.,.92),gK);c*=.34+.9*n2;gM=smoothstep(.52,.68,fbm(q*.31+21.)+(lf-.35)*.35)*(1.-bare);c=mix(c,vec3(.036,.052,.016)*(.5+2.2*lf),gM*.75);
+c*=1.-.6*smoothstep(1.7,.7,length(q-vec2(3000.,6.6)));diffuseColor.rgb*=c;`,
+nor:`vec3 a=mix(texture2D(tGn,q*.37).xyz,texture2D(tRn,q*.47).xyz,gK)*2.-1.;a.xy*=1.5;normal=normalize((viewMatrix*vec4(normalize(vWN)+vec3(a.x,0.,-a.y),0.)).xyz);`};
+// moss that creeps up from the ground and sits on whatever faces up. Used on bark and on the cabin
+const MOSS=(low,up)=>({head:NOISE,map:`#include <map_fragment>
+{vec3 mp=vWP*vec3(1.,.8,1.);float a=fbm(mp.xz*2.1+mp.y*1.3),b=fbm(mp.zy*7.+mp.x*5.),lum=dot(diffuseColor.rgb,vec3(.33))*3.;float k=smoothstep(.5,.72,a*.8+b*.28+${low}+${up});diffuseColor.rgb=mix(diffuseColor.rgb*(.68+.55*b),vec3(.032,.045,.015)*(.5+1.2*b)*(.6+.5*lum),k*.85);}`});
+
 /* ---------- load the map ---------- */
-const MATS={};let RAV,bvh,mats=[],map,INFO,glows=[[],[],[],[]],ready=false;const START=V(),LOOK=V();
+const MATS={};let RAVG,RAV,bvh,mats=[],map,INFO,glows=[[],[],[],[]],ready=false;const START=V(),LOOK=V();
 const got={},gltf=(f,done)=>new GLTFLoader().load('./'+f,done,e=>{got[f]=e.loaded;const n=Object.values(got).reduce((a,b)=>a+b,0);if(!ready)$('play').textContent='Loading '+Math.min(99,Math.round(n/INFO_SIZE*100))+'%'},e=>{console.error(e);$('play').textContent='The map did not load. Refresh to try again.'});
 let waiting=4,woodsG,monsterG;const loaded=()=>{if(--waiting)return;woods.build(woodsG);monster.build(monsterG);ready=true;$('play').disabled=false;$('play').textContent='Play';tut.boot()};
 // one collision mesh out of everything solid
@@ -136,7 +148,7 @@ function solidMesh(by){const mats=[],P=[],I=[];let nv=0;for(const n in by){if(/l
   const cat=(L,A)=>{const o=new A(L.reduce((s,a)=>s+a.length,0));let k=0;for(const a of L){o.set(a,k);k+=a.length}return o},cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(cat(P,Float32Array),3));cg.setIndex(new T.BufferAttribute(cat(I,Uint32Array),1));const bvh=new MeshBVH(cg);bvh.geo=cg;return{bvh,mats}}
 gltf('ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look);const by={};
   map.traverse(o=>{if(o.isMesh)by[o.name]=o});const an=lite?4:8;for(const n in by){const t=by[n].material;for(const k of['map','normalMap'])if(t[k])t[k].anisotropy=an}
-  const G=by.ground.material,K=by.rock.material,land=patch(new T.MeshStandardMaterial({roughness:.93}),{...LAND,u:{tG:{value:G.map},tGn:{value:G.normalMap},tR:{value:K.map},tRn:{value:K.normalMap}}});
+  const G=by.ground.material,K=by.rock.material,land=(RAVG=G,patch)(new T.MeshStandardMaterial({roughness:.93}),{...LAND,u:{tG:{value:G.map},tGn:{value:G.normalMap},tR:{value:K.map},tRn:{value:K.normalMap}}});
   for(const n in by){const o=by[n];o.castShadow=!/glow|signs|boards/.test(n);o.receiveShadow=true;if(n==='ground'||n==='rock')o.material=land;else if(n.startsWith('glow')){glows[+n[4]].push(o.material);o.material.vertexColors=false;o.material.emissiveIntensity=5}else{patch(o.material,n==='leaves'?{key:'leaf',sway:true}:{});if(n==='leaves')o.material.alphaToCoverage=true;if(n==='bark'||n==='wood')o.material.normalScale.setScalar(1.3)}}
   for(const n in by)MATS[n]=by[n].material;({bvh,mats}=solidMesh(by));RAV={bvh,mats};
   for(const l of INFO.lanterns){if(l.h===0)continue;const h=new T.Sprite(new T.SpriteMaterial({map:dotT,color:l.g===4?0x2f9a72:0xffa04a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.fromArray(l.p);h.scale.setScalar(l.g===3?1:l.g===4?1.5:2.4);h.userData.g=l.g;scene.add(h);halos.push(h)}
@@ -144,7 +156,7 @@ gltf('ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);
 gltf('lab.glb',g=>{lab.build(g);loaded()});
 gltf('woods.glb',g=>{woodsG=g;loaded()});
 gltf(lite?'monster_lite.glb':'monster.glb',g=>{monsterG=g;loaded()});
-const INFO_SIZE=28.6e6;
+const INFO_SIZE=33.2e6;
 
 /* ---------- mist and floating dust ---------- */
 const puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random()*30,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.6,s=12+Math.random()*20,k=g.createRadialGradient(x,y,0,x,y,s);k.addColorStop(0,'rgba(255,255,255,.07)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
@@ -379,11 +391,20 @@ const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL
   const flat=(x,z)=>{const c=Math.hypot(x,z-2.5);if(c<20)return[1-ss(10.5,19,c),0];const p=place(Math.round(x/CELL),Math.round(z/CELL));if(!p)return[0,0];return[1-ss(p.r+1,p.r+7,Math.hypot(x-p.x,z-p.z)),p.y]};
   const H=(x,z)=>{const[k,y]=flat(x,z);return k>=1?y:raw(x,z)*(1-k)+y*k};
   W.height=(x,z)=>H(x-WX,z);W.home=()=>Math.hypot(head.x-WX,head.z);W.inside=()=>Math.abs(head.x-WX)<3&&Math.abs(head.z)<2.6&&head.y<4;
+  /* what everything is made of */
+  const ALIAS={pine:'bark',logs:'wood',plank:'wood',heart:'wood',chink:'rock',pane:'glass',rug:'cloth',s_mossrock:'rock',s_stump:'bark',s_deadlog:'bark',s_twigs:'bark',s_stove:'metal',s_barrel:'wood',s_bucket:'wood',s_axe:'wood'};let cover={};
+  function look(m,o){for(const k of['map','normalMap'])if(o[k])o[k].anisotropy=lite?3:8;
+    if(m==='logs'||m==='plank'){const w=MATS.wood,q=new T.MeshStandardMaterial({map:w.map,normalMap:w.normalMap,roughness:m==='logs'?.95:.8});q.normalScale.setScalar(1.7);q.color.setRGB(...(m==='logs'?[.31,.36,.41]:[.34,.35,.38]));return patch(q,m==='logs'?{key:'logs',...MOSS('.2*smoothstep(1.1,.0,vWP.y)-.08','.16*smoothstep(.55,.95,vWN.y)*smoothstep(2.6,3.2,vWP.y)')}:{})}
+    if(m==='heart'){const h=MATS.heart,q=new T.MeshStandardMaterial({map:h.map,normalMap:h.normalMap,roughness:.95});q.color.setRGB(.42,.45,.48);return patch(q,{})}
+    if(m==='pine'){o.normalScale.setScalar(1.8);return patch(o,{key:'pine',...MOSS('.26*smoothstep(2.4,.0,vWP.y)-.05','.14*vWN.y+.07*vWN.x')})}
+    if(m==='leavesplants'){o.side=T.DoubleSide;o.alphaToCoverage=true;for(const[k,f]of[['fern',lite?17:27],['grass',lite?11:19]]){const c=new T.MeshStandardMaterial({map:o.map,alphaTest:.4,side:T.DoubleSide,roughness:.9,alphaToCoverage:true});if(k==='grass')c.color.setRGB(.6,.56,.43);else c.color.setRGB(.78,.78,.66);cover[k]=patch(c,{key:k,wind:'.03',fade:f})}return patch(o,{key:'fir',wind:'.045'})}
+    if(m==='chink')o.color.multiplyScalar(.45);if(m==='pane'){o.transparent=true;o.opacity=.45;o.roughness=.12;o.depthWrite=false}if(/^s_/.test(m)){o.normalScale.setScalar(1.4);if(m==='s_mossrock')o.color.setScalar(.62);if(m==='s_stove')o.roughness=.6}else if(!/^(rug|chink|heart)$/.test(m))o.side=T.DoubleSide;return patch(o,{})}
+  let floor;function skins(own){const G=RAVG,L=own.litter;floor=patch(new T.MeshStandardMaterial({roughness:.96}),{...FLOOR,u:{tG:{value:G.map},tGn:{value:G.normalMap},tR:{value:L.map},tRn:{value:L.normalMap}}})}
   /* pieces from woods.glb */
   W.build=g=>{const I=g.scene.userData.parts,own={};P=I;for(const n in P)P[n].m={};g.scene.updateMatrixWorld(true);
-    g.scene.traverse(o=>{if(!o.isMesh)return;const[n,m]=o.name.split('|');o.geometry.translate(-I[n].at,0,0);let q=MATS[m];if(!q){q=own[m]||(own[m]=patch(o.material,{}));q.side=T.DoubleSide}mat[m]=q;P[n].m[m]=o.geometry});
-    for(const n in P){const by={};for(const m in P[n].m)by[m]={geometry:P[n].m[m]};const s=/^far|^bush|^page|^lid/.test(n)?null:solidMesh(by);if(!s)continue;s.bvh.geo.computeBoundingBox();const b=s.bvh.geo.boundingBox;P[n].solid=s;P[n].R=Math.hypot(Math.max(-b.min.x,b.max.x),Math.max(-b.min.z,b.max.z));P[n].kid=s.mats.map(([e,k])=>[e,kid(k)])}
-    for(const n of['tree0','tree1','tree2','tree3','tree4','far0','far1','far2','far3','far4','bush','rock0','rock1','trunk']){inst[n]=[];for(const m in P[n].m){const o=new T.InstancedMesh(P[n].m[m],mat[m],n==='bush'?420:260);o.count=0;o.frustumCulled=false;o.castShadow=n!=='bush';o.receiveShadow=true;root.add(o);inst[n].push(o)}}
+    g.scene.traverse(o=>{if(!o.isMesh)return;const[n,m]=o.name.split('|');o.geometry.translate(-I[n].at,0,0);let q=m==='heart'?null:MATS[m];if(!q)q=own[m]||(own[m]=look(m,o.material));mat[m]=q;P[n].m[m]=o.geometry});skins(own);
+    for(const n in P){const by={};for(const m in P[n].m)by[m]={geometry:P[n].m[m]};const s=/^far|^bush|^page|^lid|^fern|^grass|^twigs|^litter/.test(n)?null:solidMesh(by);if(!s)continue;s.bvh.geo.computeBoundingBox();const b=s.bvh.geo.boundingBox;P[n].solid=s;P[n].R=Math.hypot(Math.max(-b.min.x,b.max.x),Math.max(-b.min.z,b.max.z));P[n].kid=s.mats.map(([e,k])=>[e,kid(ALIAS[k]||k)])}
+    for(const n of['tree0','tree1','tree2','tree3','tree4','far0','far1','far2','far3','far4','bush','rock0','rock1','rock2','rock3','stump','trunk','fern0','fern1','grass0','grass1','twigs0','twigs1','twigs2']){inst[n]=[];for(const m in P[n].m){const o=new T.InstancedMesh(P[n].m[m],cover[n.slice(0,-1)]||mat[m],/^grass/.test(n)?(lite?1100:3200):/^fern/.test(n)?900:/^far/.test(n)?420:200);o.count=0;o.frustumCulled=false;o.castShadow=!/^(bush|fern|grass|twigs)/.test(n);o.receiveShadow=true;root.add(o);inst[n].push(o)}}
     root.visible=false;scene.add(root)};
   const kid=n=>{let i=KINDS.indexOf(n);if(i<0)i=KINDS.push(n)-1;return i};
   const put=(n,x,y,z,yaw,to)=>{const g=new T.Group();for(const m in P[n].m){const o=new T.Mesh(P[n].m[m],mat[m]);o.castShadow=!/glow|signs/.test(m);o.receiveShadow=true;g.add(o)}g.position.set(x+WX,y,z);g.rotation.y=yaw;to.add(g);return g};
@@ -393,21 +414,28 @@ const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL
     const pl=place(Math.round((ox+CS/2)/CELL),Math.round((oz+CS/2)/CELL)),clear=(x,z,m)=>Math.hypot(x,z-2.5)<11+m||pl&&Math.hypot(x-pl.x,z-pl.z)<pl.r+m;
     for(let k=0;k<9;k++){const x=ox+1.3+r()*(CS-2.6),z=oz+1.3+r()*(CS-2.6),yaw=r()*6.283,t=r(),s=.82+r()*.42;if(clear(x,z,1.8)||c.trees.some(q=>q.tr&&Math.hypot(q.x-x,q.z-z)<3.6))continue;const n=t<.1?4:Math.floor(r()*4),y=H(x,z);c.trees.push({n:'tree'+n,far:'far'+n,x,y,z,yaw,k:s,tr:true});c.solids.push(solid('tree'+n,x,y,z,yaw,s))}
     for(let k=0;k<5;k++){const x=ox+r()*CS,z=oz+r()*CS,yaw=r()*6.283,s=.7+r()*.8;if(!clear(x,z,-1))c.trees.push({n:'bush',x,y:H(x,z),z,yaw,k:s})}
-    for(const[n,p]of[['rock0',.45],['rock1',.7],['trunk',.13]]){const x=ox+3+r()*(CS-6),z=oz+3+r()*(CS-6),yaw=r()*6.283,s=n==='trunk'?1:.7+r()*.9;if(r()<p&&!clear(x,z,3)&&!c.trees.some(q=>q.tr&&Math.hypot(q.x-x,q.z-z)<1.8)){const y=H(x,z);c.trees.push({n,x,y,z,yaw,k:s});c.solids.push(solid(n,x,y,z,yaw,s))}}
+    for(const[n,p]of[['rock0',.2],['rock1',.3],['rock2',.4],['rock3',.6],['stump',.26],['trunk',.24]]){const x=ox+3+r()*(CS-6),z=oz+3+r()*(CS-6),yaw=r()*6.283,s=/trunk|stump/.test(n)?.85+r()*.35:.6+r()*.8;if(r()<p&&!clear(x,z,3)&&!c.trees.some(q=>q.tr&&Math.hypot(q.x-x,q.z-z)<1.8)){const y=H(x,z);c.trees.push({n,x,y,z,yaw,k:s});c.solids.push(solid(n,x,y,z,yaw,s))}}
     for(let b=0;b<M;b++)for(let a=0;a<M;a++){const q=b*M+a,x=ox+a/N*CS,z=oz+b/N*CS,y=H(x,z),e=.4,n=_a.set(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e)).normalize();pos.set([a/N*CS,y,b/N*CS],q*3);nor.set([n.x,n.y,n.z],q*3);let s=.8;for(const t of c.trees)if(t.tr){const d=(t.x-x)**2+(t.z-z)**2;s-=.3*Math.exp(-d/3)}sk[q*4]=cl(s,.2,1)*255}
     for(let b=0,q=0;b<N;b++)for(let a=0;a<N;a++){const v=b*M+a;ix.set([v,v+M,v+1,v+1,v+M,v+M+1],q);q+=6}
     const geo=new T.BufferGeometry(),B=(n,a,s,u)=>geo.setAttribute(n,new T.BufferAttribute(a,s,u));B('position',pos,3);B('normal',nor,3);B('uv',new Float32Array(M*M*2),2);B('color',col,4,true);B('_glow',glow,4,true);B('_sky',sk,4,true);geo.setIndex(new T.BufferAttribute(ix,1));const bv=new MeshBVH(geo);c.geo=geo;
-    const m=new T.Mesh(geo,MATS.ground);m.position.set(ox+WX,0,oz);m.receiveShadow=true;c.g.add(m);c.solids.push({s:{bvh:bv},kid:[[1e9,kid('ground')]],R:CS*.72,x:ox+WX,y:0,z:oz,c:1,n:0,k:1,cx:ox+WX+CS/2,cz:oz+CS/2});
+    const m=new T.Mesh(geo,floor);m.position.set(ox+WX,0,oz);m.receiveShadow=true;c.g.add(m);c.solids.push({s:{bvh:bv},kid:[[1e9,kid('ground')]],R:CS*.72,x:ox+WX,y:0,z:oz,c:1,n:0,k:1,cx:ox+WX+CS/2,cz:oz+CS/2});
     if(pl&&Math.floor(pl.x/CS)===i&&Math.floor(pl.z/CS)===j){c.place=pl;put(pl.type,pl.x,pl.y,pl.z,pl.yaw,c.g);c.solids.push(solid(pl.type,pl.x,pl.y,pl.z,pl.yaw));const co=Math.cos(pl.yaw),si=Math.sin(pl.yaw),at=([x,z,y=0])=>[pl.x+x*co+z*si,pl.y+y,pl.z-x*si+z*co];(P[pl.type].loot||[]).forEach((l,k)=>{const[x,y,z]=at(l);item(c,pl.id+'c'+k,'crate',x,y,z,pl.yaw+k*2+.4,pl.d)});if(P[pl.type].page){const[x,y,z]=at(P[pl.type].page);item(c,pl.id+'p','page',x,y,z,pl.yaw+1,pl.d)}}
-    const loose=(type,n,k0,mr=0)=>{for(let k=0;k<n;k++){const x=ox+1+r()*(CS-2),z=oz+1+r()*(CS-2),y=r()*6.283;if(mr?Math.hypot(x,z-2.5)>=mr:clear(x,z,.5)||c.trees.some(q=>(q.tr||/rock|trunk/.test(q.n))&&Math.hypot(q.x-x,q.z-z)<(q.tr?.9:1.9)))continue;item(c,i+','+j+k0+k,type,x,H(x,z),z,y,0)}},d=Math.hypot(ox+CS/2,oz+CS/2);
+    const loose=(type,n,k0,mr=0)=>{for(let k=0;k<n;k++){const x=ox+1+r()*(CS-2),z=oz+1+r()*(CS-2),y=r()*6.283;if(mr?Math.hypot(x,z-2.5)>=mr:clear(x,z,.5)||c.trees.some(q=>(q.tr||/rock|trunk|stump/.test(q.n))&&Math.hypot(q.x-x,q.z-z)<(q.tr?.9:/rock3/.test(q.n)?.8:1.7)))continue;item(c,i+','+j+k0+k,type,x,H(x,z),z,y,0)}},d=Math.hypot(ox+CS/2,oz+CS/2);
     loose('stick',2,'s');if(r()<cl((d-30)/170,0,.6))loose('log',1,'l');if(r()<cl((d-90)/900,0,.2))loose('can',1,'f');
     if(!i&&!j||i===-1&&!j||!i&&j===-1||i===-1&&j===-1){const s=(i?-1:1)*(4.2+r()*3),z=j?-3.6-r()*2:5+r()*4;item(c,i+','+j+'h',"stick",s,H(s,z),z,r()*6,0);const s2=(i?-1:1)*(2.4+r()*2),z2=j?-6-r()*2:9+r()*2;item(c,i+','+j+'H',"stick",s2,H(s2,z2),z2,r()*6,0)}
     if(!i&&!j){put('cabin',0,0,0,0,c.g);c.solids.push(solid('cabin',0,0,0,0));put('ring',0,0,6.6,0,c.g);c.solids.push(solid('ring',0,0,6.6,0))}
+    // undergrowth: in drifts, thicker round the trees, none where people walk
+    c.cover=[];{const yo=(x,z)=>{const a=cl((x-ox)/CS*N,0,N-.001),b=cl((z-oz)/CS*N,0,N-.001),i=a|0,k=b|0,u=a-i,v=b-k,h=(p,q)=>pos[((k+q)*M+i+p)*3+1];return u+v<1?h(0,0)+(h(1,0)-h(0,0))*u+(h(0,1)-h(0,0))*v:h(1,1)+(h(0,1)-h(1,1))*(1-u)+(h(1,0)-h(1,1))*(1-v)},ok=(x,z)=>Math.hypot(x,z-1.2)>5.4&&Math.hypot(x,z-6.6)>3&&!(pl&&Math.hypot(x-pl.x,z-pl.z)<pl.r-1.5),add=(n,x,z,s,ti=0)=>{if(!ok(x,z))return;_M.compose(_P.set(x+WX,yo(x,z),z),_Q.setFromAxisAngle(UP,r()*6.283),_S.set(s,s*(.8+r()*.45),s));c.cover.push([n,x+WX,z,_M.clone()])};
+      const G=lite?420:1300,Fn=lite?40:110;for(let k=0;k<G;k++){const x=ox+r()*CS,z=oz+r()*CS,d=vn(x*.21,z*.21,11)*.7+vn(x*.9,z*.9,12)*.3;if(r()<ss(.26,.62,d))add('grass'+(r()<.5?0:1),x,z,.6+r()*1.0)}
+      for(let k=0;k<Fn;k++){const x=ox+r()*CS,z=oz+r()*CS;if(r()<ss(.36,.62,vn(x*.13+40,z*.13,13)))add('fern'+(r()<.6?0:1),x,z,.7+r()*.7)}
+      for(const t of c.trees)if(t.tr||/stump|trunk|rock[012]/.test(t.n))for(let k=0;k<(t.tr?4:5);k++){const a=r()*6.283,q=(t.tr?.55:1)*(1+r()*.9),x=t.x+Math.cos(a)*q,z=t.z+Math.sin(a)*q;add(r()<.42?'fern1':'grass'+(k&1),x,z,.6+r()*.6)}
+      for(let k=0;k<9;k++)add('twigs'+(k%3),ox+r()*CS,oz+r()*CS,.7+r()*.9)}
     root.add(c.g);chunks.set(i+','+j,c);nc.x=1e9;return c}
   function drop(k,c){root.remove(c.g);c.geo.dispose();chunks.delete(k)}
   function plan(){const ci=Math.floor((head.x-WX)/CS),cj=Math.floor(head.z/CS),key=ci+','+cj;if(key===lastC)return;lastC=key;for(const[k,c]of chunks)if(Math.max(Math.abs(c.i-ci),Math.abs(c.j-cj))>RAD+1)drop(k,c);queue=[];for(let a=-RAD;a<=RAD;a++)for(let b=-RAD;b<=RAD;b++)if(!chunks.has((ci+a)+','+(cj+b)))queue.push([ci+a,cj+b,a*a+b*b]);queue.sort((a,b)=>a[2]-b[2]);lastI.x=1e9;if(cells.size>4000)cells.clear()}
   const _M=new T.Matrix4(),_Q=new T.Quaternion(),_S=V(),_P=V(),UP=V(0,1,0);
-  function instances(){lastI.copy(head);const n={};for(const k in inst)n[k]=0;for(const c of chunks.values())for(const t of c.trees){const far=Math.hypot(t.x+WX-head.x,t.z-head.z)>NEAR;if(far&&t.n==='bush'&&lite)continue;const k=far&&t.far||t.n,L=inst[k];if(n[k]>=L[0].instanceMatrix.count)continue;_M.compose(_P.set(t.x+WX,t.y,t.z),_Q.setFromAxisAngle(UP,t.yaw),_S.setScalar(t.k));for(const o of L)o.setMatrixAt(n[k],_M);n[k]++}
+  function instances(){lastI.copy(head);const n={};for(const k in inst)n[k]=0;for(const c of chunks.values())for(const t of c.trees){const far=Math.hypot(t.x+WX-head.x,t.z-head.z)>NEAR;if(far&&(t.n==='bush'||t.n==='rock3'))continue;const k=far&&t.far||t.n,L=inst[k];if(n[k]>=L[0].instanceMatrix.count)continue;_M.compose(_P.set(t.x+WX,t.y,t.z),_Q.setFromAxisAngle(UP,t.yaw),_S.setScalar(t.k));for(const o of L)o.setMatrixAt(n[k],_M);n[k]++}
+    for(const c of chunks.values()){if(Math.hypot(c.i*CS+CS/2+WX-head.x,c.j*CS+CS/2-head.z)>48)continue;for(const q of c.cover){const d=Math.hypot(q[1]-head.x,q[2]-head.z),g=q[0][0];if(d>(g==='g'?(lite?14:22):g==='f'?(lite?20:30):lite?15:24))continue;const L=inst[q[0]];if(n[q[0]]>=L[0].instanceMatrix.count)continue;for(const o of L)o.setMatrixAt(n[q[0]],q[3]);n[q[0]]++}}
     for(const k in inst)for(const o of inst[k]){o.count=n[k];o.instanceMatrix.needsUpdate=true}moon.target.position.set(Math.round(head.x/6)*6,0,Math.round(head.z/6)*6);moon.position.copy(MOON).multiplyScalar(70).add(moon.target.position);moon.target.updateMatrixWorld();moon.shadow.needsUpdate=true}
   /* collision: the same two questions the map answers, asked of every solid thing close by */
   const near=p=>{if(Math.hypot(p.x-nc.x,p.z-nc.z)>3){nc.copy(p);nearL=[];for(const c of chunks.values())for(const s of c.solids)if(Math.hypot((s.cx??s.x)-p.x,(s.cz??s.z)-p.z)<s.R+9)nearL.push(s)}return nearL};
@@ -427,7 +455,7 @@ const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL
   W.status=()=>[camp.sticks&&'Sticks '+camp.sticks,W.bag.log&&'Logs '+W.bag.log,W.bag.can&&'Fuel '+W.bag.can].filter(Boolean).map(s=>'   '+s).join('');
   W.on=()=>{seed=(Math.random()*1e9)|0;for(const[k,c]of[...chunks])drop(k,c);cells.clear();taken.clear();opened.clear();seen.clear();W.bag.log=W.bag.can=0;W.places=0;W.dist=0;lastC='';START.set(WX,.24,-.4);LOOK.set(0,0,1);bvh=prox;root.visible=true;head.copy(START);plan();while(queue.length){const[a,b]=queue.shift();build(a,b)}instances()};
   W.off=()=>{root.visible=false;moon.target.position.set(0,0,0);moon.target.updateMatrixWorld();moon.position.copy(MOON).multiplyScalar(70);moon.shadow.needsUpdate=true};
-  W.tick=()=>{plan();if(queue.length){const[a,b]=queue.shift();build(a,b);if(!queue.length)lastI.x=1e9}else if(Math.hypot(head.x-lastI.x,head.z-lastI.z)>6)instances();const d=W.home();if(d>W.dist){W.dist=d;if(d>W.best){W.best=d;W.dirty=true}}
+  W.tick=()=>{plan();if(queue.length){const[a,b]=queue.shift();build(a,b);if(!queue.length)lastI.x=1e9}else if(Math.hypot(head.x-lastI.x,head.z-lastI.z)>3.4)instances();const d=W.home();if(d>W.dist){W.dist=d;if(d>W.best){W.best=d;W.dirty=true}}
     for(const c of chunks.values()){const p=c.place;if(p&&!seen.has(p.id)&&Math.hypot(p.x+WX-head.x,p.z-head.z)<p.r+5){seen.add(p.id);W.places++;if(ac){burst(140,3,1.4,1.1);burst(420,9,1,.5,null,'bandpass',.25)}tut.note('You found '+PLACES[p.type][1]+', '+Math.round(p.d)+' m from the cabin.',5)}}};
   W.save=()=>{if(W.dirty)try{localStorage.setItem('ravine-far',Math.round(W.best))}catch(e){}W.dirty=false};
   W.outside=()=>head.y<W.height(head.x,head.z)-1.2;W.chunks=chunks;W.place=place;W.PLACES=PLACES;W.root=root;W.inst=inst;return W})();
