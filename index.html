@@ -169,6 +169,46 @@ const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t
 const SC={dark:0}; // seconds the flashlight stays out for a scare
 const SET={vol:1,bri:1,sens:1,turn:30,vig:1,vrq:'auto'}; // what the player picked in Settings
 /* ---------- renderer / scene ---------- */
+/* ---------- SURFACES: every solid thing gets fine detail (colour variation, small bumps, uneven shine) and a faint sky-coloured edge.
+   The pattern is stuck to each object, so it doesn't slide when things move. Headsets and phones get a cheaper version ---------- */
+const SURF_LITE=/OculusBrowser|Quest|Android|iPhone|iPad|Pico/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+{const L=THREE.ShaderLib.physical,put=(s,a,b)=>{if(!s.includes(a))throw new Error('surface '+a);return s.replace(a,b)};
+  try{let v=L.vertexShader,f=L.fragmentShader;
+    v=put(v,'void main() {','varying vec3 vHP;varying vec2 vHG;\nvoid main() {');
+    v=put(v,'#include <project_vertex>',`#include <project_vertex>
+  mat4 hM=modelMatrix;
+  #ifdef USE_INSTANCING
+    hM=modelMatrix*instanceMatrix;
+  #endif
+  vHP=transformed*vec3(length(hM[0].xyz),length(hM[1].xyz),length(hM[2].xyz));
+  vHG=vec2((hM*vec4(transformed,1.)).y,abs(normalize(mat3(hM)*(normal/max(vec3(dot(hM[0].xyz,hM[0].xyz),dot(hM[1].xyz,hM[1].xyz),dot(hM[2].xyz,hM[2].xyz)),vec3(1e-6)))).y));
+  #if defined(USE_INSTANCING) && __VERSION__ >= 300
+    vHP+=fract(float(gl_InstanceID)*vec3(.137,.219,.173))*9.;
+  #endif`);
+    f=put(f,'void main() {',`varying vec3 vHP;varying vec2 vHG;
+float hH(vec3 p){p=fract(p*vec3(.1031,.1130,.1377));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float hN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(hH(i),hH(i+vec3(1,0,0)),f.x),mix(hH(i+vec3(0,1,0)),hH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hH(i+vec3(0,0,1)),hH(i+vec3(1,0,1)),f.x),mix(hH(i+vec3(0,1,1)),hH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main() {`);
+    f=put(f,'#include <color_fragment>',SURF_LITE?`#include <color_fragment>
+  float hD=length(vViewPosition),hF=1.-smoothstep(9.,26.,hD),hA=hN(vHP*3.1);
+  float hL=dot(diffuseColor.rgb,vec3(.3,.6,.1)),hK=mix(.36,.12,smoothstep(.25,.8,hL));
+  diffuseColor.rgb*=1.+hK*(hA-.5)*(.45+.55*hF);`:`#include <color_fragment>
+  float hD=length(vViewPosition),hF=1.-smoothstep(7.,24.,hD),hA=hN(vHP*1.9),hB=hN(vHP*vec3(17.,23.,17.));
+  float hL=dot(diffuseColor.rgb,vec3(.3,.6,.1)),hK=mix(.42,.13,smoothstep(.25,.8,hL));
+  diffuseColor.rgb*=1.+hK*(hA-.5)+hK*1.1*(hB-.5)*hF;`);
+    f=put(f,'#include <roughnessmap_fragment>','if(vHG.x>-.06)diffuseColor.rgb*=mix(1.,.58+.42*smoothstep(0.,.75,vHG.x),1.-smoothstep(.5,.9,vHG.y));\n  #include <roughnessmap_fragment>');
+    if(!SURF_LITE){f=put(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=clamp(roughnessFactor*(1.+.5*(hA-.5)+.35*(hB-.5)*hF),.04,1.);');
+      f=put(f,'#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {float hh=(hA*.02+hB*.0045)*hF*hF;vec3 hx=dFdx(-vViewPosition),hy=dFdy(-vViewPosition),sA=cross(hy,normal),sB=cross(normal,hx);float dt=dot(hx,sA);
+   vec3 hg=sign(dt)*(dFdx(hh)*sA+dFdy(hh)*sB);normal=normalize(max(abs(dt),1e-9)*normal-hg);}`)}
+    f=put(f,'vec3 outgoingLight =',`#if NUM_HEMI_LIGHTS > 0
+  {float hR=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*(diffuseColor.rgb*.5+.02)*hR*hR*hR*.45;}
+  #endif
+  vec3 outgoingLight =`);
+    L.vertexShader=THREE.ShaderLib.standard.vertexShader=v;L.fragmentShader=THREE.ShaderLib.standard.fragmentShader=f;
+  }catch(e){console.info('plain surfaces',e.message)}}
+
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
@@ -5080,7 +5120,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-23d'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-23e'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5972,7 +6012,7 @@ function looksWorld(lv){lkBuild();
   const arKey=lv>=7&&typeof AR!=='undefined'&&AR?String(AR.name||'').toLowerCase():'';
   const env=lv===5?LOOK.env.hub:lv===4?LOOK.env.shop:lv===8||arKey==='neighborhood'?LOOK.env.night:lv===6||arKey==='school'||arKey==='lobby'?LOOK.env.cold:null;
   if(LOOK.cur!==env){LOOK.cur=env;scene.environment=env||null}
-  if(lv===5){hemi.intensity=.7;renderer.toneMappingExposure=.9}
+  if(lv===5){hemi.intensity=.62;renderer.toneMappingExposure=.8}
   // dust: colour and amount per place
   const d=lv===2?[0xff8a7a,.55]:lv===3?[0xffc890,.6]:lv===6?[0xbfd4ff,.45]:lv===4?[0xffc070,.55]:lv===5?[0xffffff,.18]:arKey==='caves'?[0x9fffe0,.5]:arKey==='neighborhood'?[0xe8f0ff,.5]:arKey==='school'?[0xd0dcff,.4]:arKey==='lobby'?[0xffd0a0,.35]:lv===8?[0xfff0c0,.0]:null;
   if(LOOK.dust){LOOK.dust.visible=!!(d&&d[1]>0);if(d){LOOK.dustMat.color.set(d[0]);LOOK.dustMat.opacity=d[1]}}
