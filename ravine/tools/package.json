@@ -1,0 +1,12 @@
+{
+ "name": "ravine-tools",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node build_map.mjs && node build_lab.mjs && node build_woods.mjs && node build_monster.mjs && node build_monster.mjs lite"
+ },
+ "dependencies": {
+  "three": "0.170.0",
+  "three-mesh-bvh": "0.8.3"
+ }
+}

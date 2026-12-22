@@ -20,3 +20,25 @@ A VR horror game that runs in the browser. It's a single `index.html` file built
 - `index.html`: the whole game
 - `pics/`: screenshots and a short video
 - `PLANS.md`: plans for later (the in-world computer and multiplayer)
+
+# The Ravine
+
+A separate game in `ravine/`: a realistic night forest in a rock canyon, played Gorilla Tag style. One map, no monster yet. It shares no code with Hollow.
+
+- **Play:** open `ravine/` over `https://` (Quest Browser for VR). It can't be opened straight from a folder, because the map file has to be loaded by a web server.
+- **The map:** a giant hollow stump with a missing ranger's hideout inside (spawn: desk and radio, map, glowing mushrooms, a chained cellar hatch that does not open yet) and steps up to a second door, six tree platforms joined by plank bridges, two ramps, a picnic shelter, an empty camp, a fallen trunk, and a cave that loops from the ground up to a ledge in the cliff.
+- **`ravine/ravine.glb`:** the whole map with its textures. It also imports into Blender and Unity (use a glTF importer such as glTFast).
+- **Rebuild it:** `cd ravine/tools && npm install && npm run build`. `make_textures.py` paints the textures in `tools/tex/`, then `photo_textures.py` replaces rock, ground, bark, wood and concrete with photo scans from [Poly Haven](https://polyhaven.com) (CC0).
+- **Walkie-talkies:** four in a rack on the ranger's desk, push-to-talk. With no multiplayer yet, your message plays back to you. When multiplayer is added it connects through `walkie.onTalk`, `walkie.hear`, `walkie.talking` and `walkie.leave` (explained above the walkie-talkie code in `ravine/index.html`). Voices get more static with distance and in the cave. The mic is only on while you hold talk.
+- **Tutorial:** Moss the monkey teaches you the game over the walkie-talkie. His words are in the `lines` block of `ravine/index.html`; after changing them, record them again with `ravine/tools/make_voice.mjs` (Kokoro voice model, Apache-2.0).
+- **Campfire:** each stick burns for a minute. If the fire goes out, the monsters come (only their eyes show on this map). They can't reach you up high or in the stump.
+- **The lab:** your spawn once the tutorial is done (`ravine/lab.glb`, built by `ravine/tools/build_lab.mjs`; its textures come from `lab_textures.py`). Step into the ring to play a night. Two sealed doors are there for later maps.
+- **The endless forest:** the real game. You start in a cabin with the campfire outside. Keep the fire alive from midnight to 6 AM, about 8 minutes. The clock only moves while the fire burns, and each night the fire burns faster. The forest is made as you walk and is different every night. The farther out you go, the more places there are (camps, graves, lookout towers, stone rings, crashed planes, bunkers) and the better the fuel. The pieces are in `ravine/woods.glb`, built by `ravine/tools/build_woods.mjs` (the plants, bark, leaf litter, mossy rocks, stumps, stove, barrel, bucket and axe are CC0 scans from Poly Haven, prepared by `nature_scans.py` and `simplify_scans.mjs`); the `woods` part of `ravine/index.html` puts them together.
+- **The monster:** about 5 m tall and only in the endless forest (`ravine/monster.glb`, sculpted in code by `ravine/tools/build_monster.mjs`; phones and Quest get the lighter `monster_lite.glb`; its skin comes from `skin_textures.py`, which uses the CC0 `brown_leather` scan from Poly Haven; its behaviour is the `monster` part of `ravine/index.html`). It watches from the trees, copies Moss's voice, and creeps up when you look away. While the fire burns it stays away from it, and holding the flashlight on it drives it off. When the fire is out it hunts you and light only slows it. The cabin and the lookout towers are safe.
+
+# Ravine Radio
+
+A private chat for friends in `chat/`: open `chat/`, pick a nickname, make a room and send the invite link. Typing, live voice, blocking, and up to 10 people.
+
+- **How it connects:** straight between devices with PeerJS (`chat/lib/`, MIT), using its free public server only to find each other. One person's device passes the messages on, and somebody else takes over if they leave.
+- **Messages:** the last 300 per room are kept on each person's own device. If nobody with a copy is in the room, newcomers don't see older ones. There is no public list of rooms.
