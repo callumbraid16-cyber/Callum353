@@ -158,7 +158,7 @@ gltf('ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);
   for(const n in by){const o=by[n];o.castShadow=!/glow|signs|boards/.test(n);o.receiveShadow=true;if(n==='ground'||n==='rock')o.material=land;else if(n.startsWith('glow')){glows[+n[4]].push(o.material);o.material.vertexColors=false;o.material.emissiveIntensity=5}else{patch(o.material,n==='leaves'?{key:'leaf',sway:true}:{});if(n==='leaves')o.material.alphaToCoverage=true;if(n==='bark'||n==='wood')o.material.normalScale.setScalar(1.3)}}
   for(const n in by)MATS[n]=by[n].material;({bvh,mats}=solidMesh(by));RAV={bvh,mats};
   for(const l of INFO.lanterns){if(l.h===0)continue;const h=new T.Sprite(new T.SpriteMaterial({map:dotT,color:l.g===4?0x2f9a72:0xffa04a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.fromArray(l.p);h.scale.setScalar(l.g===3?1:l.g===4?1.5:2.4);h.userData.g=l.g;scene.add(h);halos.push(h)}
-  scene.add(map);moon.shadow.needsUpdate=true;walkie.place(INFO.walkies||[]);camp.place(by.wood.material.map);reset();loaded()});
+  scene.add(map);moon.shadow.needsUpdate=true;walkie.place([...(INFO.walkies||[]),[...walkie.table.toArray(),-.75]]);camp.place(by.wood.material.map);reset();loaded()});
 gltf('lab.glb',g=>{lab.build(g);loaded()});
 gltf('woods.glb',g=>{woodsG=g;loaded()});
 gltf(lite?'monster_lite.glb':'monster.glb',g=>{monsterG=g;loaded()});
@@ -263,6 +263,7 @@ function mood(dt){if(zone==='lab'){lab.mood(dt);return}if(tut.on||camp.life<=0)e
      walkie.talking(id,on)            that player pressed or let go of talk
      walkie.leave(id)                 that player left
    The mic is only switched on while you hold talk. Nothing is saved, and nothing leaves this page until onTalk sends it. */
+const WX=3000; // where the endless forest starts
 const walkie=(()=>{const W={said:0,mine:false,held:null,on:false,onTalk:null,stream:null},spare=[],peers=new Map(),body=new T.MeshStandardMaterial({color:0x23282a,roughness:.55}),trim=new T.MeshStandardMaterial({color:0xb8791f,roughness:.6});let me=null,bus=null,rec=null,parts=[],t0=0,asking=false,lift=0,busy=0,said=false;
   function model(){const g=new T.Group(),a=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};a(new T.BoxGeometry(.058,.125,.032),body,0,0,0);a(new T.BoxGeometry(.06,.014,.034),trim,0,.036,0);a(new T.CylinderGeometry(.0045,.0065,.11,8),body,-.018,.117,0);a(new T.CylinderGeometry(.008,.008,.014,10),trim,.017,.069,0);for(let i=0;i<5;i++)a(new T.BoxGeometry(.038,.003,.002),trim,0,.014-i*.009,.0165);a(new T.BoxGeometry(.006,.032,.016),trim,-.031,.008,0);g.lamp=a(new T.SphereGeometry(.0045,8,6),new T.MeshBasicMaterial({color:0x143018}),-.004,.066,.008);return g}
   const lamp=c=>me&&me.lamp.material.color.setHex(c);
@@ -272,9 +273,11 @@ const walkie=(()=>{const W={said:0,mine:false,held:null,on:false,onTalk:null,str
   const beep=(f,d,at=0)=>{if(!audioBus())return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.setTargetAtTime(0,t+d,.008);o.connect(g).connect(bus.in);o.start(t);o.stop(t+d+.08)};
   const click=()=>burst(2300,1.2,.05,.35);
   W.mic=async()=>{if(W.stream)return true;if(asking)return false;asking=true;const b=$('mic');try{W.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});W.stream.getAudioTracks().forEach(t=>t.enabled=!!W.open||W.on);b.textContent='Mic is on';b.disabled=true;party.mic();return true}catch(e){b.textContent='Mic is blocked here';tip('The mic is blocked on this page, so the radio will only click and hiss.');return false}finally{asking=false}};
-  W.place=L=>{for(const[x,y,z,r]of L){const m=model();m.position.set(x,y,z);m.rotation.y=r;scene.add(m);spare.push(m)}};
+  W.place=L=>{for(const[x,y,z,r]of L){const m=model();m.position.set(x,y,z);m.rotation.y=r;m.home=[m.position.clone(),r];scene.add(m);spare.push(m)}};
+  // you leave it behind when you wake up in the lab, and there is one on the cabin table every night
+  W.table=V(WX+1.62,1.068,-1.2);W.putBack=()=>{if(!W.mine)return;W.talk(false);lamp(0x143018);me.position.copy(me.home[0]);me.rotation.set(0,me.home[1],0);spare.push(me);me=null;W.held=null;W.mine=false;W.said=0};
   W.near=()=>!W.mine&&spare.some(m=>m.position.distanceTo(head)<2);
-  W.take=()=>{if(W.mine||!spare.length)return;let b=spare[0];for(const m of spare)if(m.position.distanceTo(head)<b.position.distanceTo(head))b=m;spare.splice(spare.indexOf(b),1);me=b;W.mine=true;click();beep(880,.07,.08);lamp(0x2fae4a);$('bT').textContent='Talk';if(!renderer.xr.isPresenting&&!tut.on)tip(coarse?'Hold Talk to use the radio.':'Hold T to talk on the radio.')};
+  W.take=()=>{if(W.mine||!spare.length)return;let b=spare[0];for(const m of spare)if(m.position.distanceTo(head)<b.position.distanceTo(head))b=m;spare.splice(spare.indexOf(b),1);me=b;W.mine=true;if(zone==='woods')LOOK.set(0,0,1);click();beep(880,.07,.08);lamp(0x2fae4a);$('bT').textContent='Talk';if(!renderer.xr.isPresenting&&!tut.on)tip(coarse?'Hold Talk to use the radio.':'Hold T to talk on the radio.')};
   W.talk=on=>{on=!!on&&W.mine;if(on===W.on)return;W.on=on;click();lamp(on?0xff3020:0x2fae4a);const tr=W.stream&&W.stream.getAudioTracks()[0];
     if(on){t0=performance.now();if(!W.stream&&!renderer.xr.isPresenting)W.mic();if(tr){tr.enabled=true;if(!W.onTalk&&window.MediaRecorder)try{parts=[];rec=new MediaRecorder(W.stream);rec.ondataavailable=e=>parts.push(e.data);rec.start()}catch(e){rec=null}}if(W.onTalk)W.onTalk(true,W.stream)}
     else{beep(1250,.09);if(W.onTalk)W.onTalk(false,W.stream);const r=rec;rec=null;W.said++;if(r){r.onstop=async()=>{if(tr)tr.enabled=W.on||!!W.open;if(performance.now()-t0<350)return;try{const b=await ac.decodeAudioData(await new Blob(parts,{type:r.mimeType}).arrayBuffer());parts=[];if(!W.on&&!tut.on&&!tut.talking)playBack(b)}catch(e){}};r.stop()}else if(tr)tr.enabled=!!W.open}};
@@ -286,7 +289,7 @@ const walkie=(()=>{const W={said:0,mine:false,held:null,on:false,onTalk:null,str
   // VR: grip near a walkie-talkie to hold it; let go and it clips back onto your chest
   const chest=V(),q=new T.Quaternion(),e=new T.Euler();function chestAt(){camera.getWorldDirection(_a);const y=Math.atan2(-_a.x,-_a.z);q.setFromEuler(e.set(-.25,y,0));return chest.set(-.13,-.3,-.13).applyAxisAngle(_b.set(0,1,0),y).add(head)}
   W.hand=(h,grip)=>{const was=h.grip;h.grip=grip;if(grip&&!was&&!W.held){if(!W.mine){if(spare.some(m=>m.position.distanceTo(h.last)<.22)){W.take();W.held=h}}else if(chestAt().distanceTo(h.last)<.24){W.held=h;click()}}else if(!grip&&W.held===h){W.talk(false);W.held=null}};
-  W.tick=(dt,xr)=>{const b=$('bT');b.hidden=!coarse||!W.mine;if(!W.mine)return;
+  W.tick=(dt,xr)=>{const b=$('bT');b.hidden=!coarse||!W.mine;if(!W.mine){if(ac)for(const p of peers.values()){p.g.gain.setTargetAtTime(0,ac.currentTime,.02);p.h.gain.setTargetAtTime(0,ac.currentTime,.02)}return}
     let someone=busy>0;busy-=dt;for(const p of peers.values()){const far=p.where?head.distanceTo(p.where()):0,bad=cl(far/60+(INFO&&(head.distanceTo(_a.fromArray(INFO.cave))<11||p.where&&p.where().distanceTo(_a)<11)?.45:0),0,1),t=ac.currentTime;p.g.gain.setTargetAtTime(p.on?1.6*(1-.65*bad):0,t,.02);p.h.gain.setTargetAtTime(p.on?.03+.16*bad:0,t,.02);someone=someone||p.on}
     if(!W.on)lamp(someone?0xffb020:0x2fae4a);
     if(xr){if(W.held&&!W.held.src)W.held=null;if(W.held){W.held.g.getWorldQuaternion(me.quaternion);me.position.set(0,.035,-.035).applyQuaternion(me.quaternion).add(W.held.last)}else{me.position.copy(chestAt());me.quaternion.copy(q)}}
@@ -420,7 +423,7 @@ function skinMat(m){const flesh={value:m.map},skin={value:m.normalMap};for(const
 
 /* ---------- the endless forest: made in squares around you as you walk, the same all night, new every night ----------
    Every 44 m there may be a place to find. The farther from the cabin, the more places, and the rarer ones start to show up. */
-const WX=3000;
+
 const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL=44,RAD=lite?2:3,NEAR=lite?15:30;
   const PLACES={camp:[30,'an empty camp'],shrooms:[44,'a glowing stump'],graves:[70,'some old graves'],tower:[88,'a lookout tower'],stones:[118,'a ring of stones'],plane:[160,'a crashed plane'],bunker:[215,'a sealed bunker']};
   const NOTES=['Day 1. The lab says the ring opens in a forest. They will not say where the forest is.','Day 3. I walked in a straight line for six hours. There was no edge.','Day 4. Fire keeps them back. Nothing else does.','Day 9. A plane came down last night. There are no planes on any map of this place.','Day 12. Somebody buried nine people here. We only sent eight.','Day 15. The monkey on the radio knows my name. I never told it.','Day 20. The stones move closer to the cabin when the fire is low.','Day ?. If you find this, count the tanks in the lab. One of them was me.'];
@@ -515,8 +518,8 @@ const run={on:false,t:0,won:false,nights:0,lv:0,get level(){return run.on?run.lv
   clock(){const h=Math.min(6,Math.floor(run.t/NIGHT*6));return(h||12)+' AM'}};
 try{run.nights=Math.max(0,parseInt(localStorage.getItem('ravine-nights'))||0)}catch(e){}
 // move between the lab and the forest
-function enter(z,seed){zone=z;pc.leave();const L=z==='lab',E=z==='woods';run.stop();woods.save();if(!E)woods.off();monster.off();camp.hide();camp.floor=0;moon.intensity=L?0:3;hemi.intensity=L?.9:1.7;sky.visible=!L;map.visible=z==='ravine';for(const d of doors)d.leaf.parent.visible=z==='ravine';for(const s of camp.items)s.visible=z==='ravine';scene.fog.density=L?.012:E?(lite?.046:.036):.03;scene.fog.color.set(L?0x0a1210:FOG);
-  if(L){camp.life=0;camp.sticks=0;quiet=0;lab.on();if(!walkie.mine)walkie.take()}else if(E){lab.off();woods.on(seed);camp.move(WX,0,6.6)}else{lab.off();camp.move(...INFO.fire);({bvh,mats}=RAV);START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look)}for(const h of halos)h.visible=z==='ravine';START.x+=party.side(L);reset();walkie.talk(false);$('toLab').hidden=L||tut.on}
+function enter(z,seed){zone=z;pc.leave();walkie.putBack();const L=z==='lab',E=z==='woods';run.stop();woods.save();if(!E)woods.off();monster.off();camp.hide();camp.floor=0;moon.intensity=L?0:3;hemi.intensity=L?.9:1.7;sky.visible=!L;map.visible=z==='ravine';for(const d of doors)d.leaf.parent.visible=z==='ravine';for(const s of camp.items)s.visible=z==='ravine';scene.fog.density=L?.012:E?(lite?.046:.036):.03;scene.fog.color.set(L?0x0a1210:FOG);
+  if(L){camp.life=0;camp.sticks=0;quiet=0;lab.on()}else if(E){lab.off();woods.on(seed);camp.move(WX,0,6.6);LOOK.set(1.62,0,-.8).normalize()}else{lab.off();camp.move(...INFO.fire);({bvh,mats}=RAV);START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look)}for(const h of halos)h.visible=z==='ravine';START.x+=party.side(L);reset();walkie.talk(false);$('toLab').hidden=L||tut.on}
 
 /* ---------- the monster: it got out of the broken tank. It only lives in the endless forest ----------
    gone -> watch (stands in the trees) -> flee, or stalk (creeps up while you look away) -> charge -> kill
@@ -617,7 +620,7 @@ const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:
   const how=(desk,phone,vr)=>renderer.xr.isPresenting?vr:coarse?phone:desk,vr=n=>renderer.xr.isPresenting?n+'_vr':n;
   const load=n=>bufs[n]??=fetch('./voice/'+n+'.mp3').then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>bufs[n]=b).catch(e=>{console.warn('voice',n,e);return null});
   // words go on screen even if the sound cannot play
-  W.say=n=>{const s=LINES[n];if(!s)return;if(src){try{src.stop()}catch(e){}src=null}W.talking=n;W.left=Math.max(1.8,s.length*.062)+.9;capText='Moss: '+s;if(!ac)return;Promise.resolve(load(n)).then(b=>{if(!b||W.talking!==n)return;W.left=b.duration+.6;if(walkie.mine)src=walkie.voice(b);else{const p=ac.createPanner(),g=ac.createGain();src=ac.createBufferSource();src.buffer=b;g.gain.value=1.6;p.refDistance=2;p.positionX.value=INFO.radio[0];p.positionY.value=INFO.radio[1];p.positionZ.value=INFO.radio[2];src.connect(g).connect(p).connect(out);src.start()}})};
+  W.say=n=>{const s=LINES[n];if(!s)return;if(src){try{src.stop()}catch(e){}src=null}W.talking=n;W.left=Math.max(1.8,s.length*.062)+.9;capText='Moss: '+s;if(!ac)return;Promise.resolve(load(n)).then(b=>{if(!b||W.talking!==n)return;W.left=b.duration+.6;if(walkie.mine)src=walkie.voice(b);else{const p=ac.createPanner(),g=ac.createGain();src=ac.createBufferSource();src.buffer=b;g.gain.value=1.6;p.refDistance=2;const q=zone==='lab'?[LABX+3.4,1.1,-1.2]:zone==='woods'?walkie.table.toArray():INFO.radio;p.positionX.value=q[0];p.positionY.value=q[1];p.positionZ.value=q[2];src.connect(g).connect(p).connect(out);src.start()}})};
   const S=[
    {say:()=>'call',hint:()=>how('Take a walkie-talkie from the desk (E)','Take a walkie-talkie from the desk','Take a walkie-talkie from the desk: hold grip'),tick(){if(t>13&&!W.talking){t=0;W.say('call2')}if(!camp.stump())reset()},done:()=>walkie.mine,cut:true},
    {say:()=>'hello',done:()=>true},
@@ -652,7 +655,7 @@ const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:
     camera.getWorldDirection(_a);const q=camera.getWorldQuaternion(new T.Quaternion()),p=V(0,-.42,-1.5).applyQuaternion(q).add(head);if(panel.position.distanceTo(p)>3)panel.position.copy(p);else panel.position.lerp(p,Math.min(1,dt*5));panel.lookAt(head)}
   W.tick=(dt,xr)=>{if(W.talking){W.left-=dt;if(W.left<=0){W.talking=null;src=null;capText=''}}let hint='';if(noteS&&!W.talking){noteT-=dt;capText=noteS;if(noteT<=0||fade.t){noteS='';capText=''}}
     if(W.on){if(W.step<0)go(0);t+=dt;const d=Math.hypot(head.x-at.x,head.z-at.z);if(d>.05){if(d<2)moved+=d;at.copy(head)}const s=S[W.step];if(s.tick)s.tick();if((s.cut||!W.talking)&&s.done()){if(W.step===S.length-1)free();else go(W.step+1)}else if(s.hint)hint=s.hint()}
-    if(!W.on)hint=fade.t?'':zone==='lab'?(W.talking?'':party.night()?'Step into the ring to join your friends':'Step into the ring to start night '+(run.nights+1)):run.won?'You survived the night':camp.life<=0?'The fire is out. Light it again'+(zone==='woods'?woods.way()+woods.status():camp.sticks?'':', find sticks by the tent'):'Night '+(run.level+1)+'   '+run.clock()+'   Fire '+'\u25ae'.repeat(Math.ceil(camp.life/camp.full()*8)).padEnd(8,'\u25af')+(zone==='woods'?woods.status()+woods.way():camp.sticks?'   Sticks '+camp.sticks:'');
+    if(!W.on)hint=fade.t?'':zone==='lab'?(W.talking?'':party.night()?'Step into the ring to join your friends':'Step into the ring to start night '+(run.nights+1)):run.won?'You survived the night':zone==='woods'&&!walkie.mine&&woods.inside()?(xr?'Hold grip to pick up the walkie-talkie on the table':'Pick up the walkie-talkie on the table'):camp.life<=0?'The fire is out. Light it again'+(zone==='woods'?woods.way()+woods.status():camp.sticks?'':', find sticks by the tent'):'Night '+(run.level+1)+'   '+run.clock()+'   Fire '+'\u25ae'.repeat(Math.ceil(camp.life/camp.full()*8)).padEnd(8,'\u25af')+(zone==='woods'?woods.status()+woods.way():camp.sticks?'   Sticks '+camp.sticks:'');
     if($('cap').textContent!==capText)$('cap').textContent=capText;if($('hint').textContent!==hint)$('hint').textContent=hint;show(capText||hint?capText+'\n'+hint:'',xr,dt)};
   return W})();
 
@@ -704,7 +707,7 @@ const party=(()=>{const W={lead:false},CAN=/\.github\.io$|^localhost$|^127\.0\.0
   function stream(u,s){const a=A.get(u);if(!a||!ac)return;unstream(u);a.stream=s;if(!muted.has(u))walkie.hear(u,s,()=>a.p);const src=ac.createMediaStreamSource(s),g=ac.createGain(),p=ac.createPanner();g.gain.value=0;p.refDistance=2.2;p.rolloffFactor=1.3;src.connect(g).connect(p).connect(out);a.vo={src,g,p}}
   function unstream(u){const a=A.get(u);walkie.leave(u);if(a?.vo){a.vo.src.disconnect();a.vo.p.disconnect();a.vo=null}if(a)a.stream=null}
   W.mic=()=>{if(net){net.swap(walkie.stream.getAudioTracks()[0]);show()}};
-  W.mute=say=>{quietMic=!quietMic;walkie.open=!!net.code&&!quietMic;tracks();show();if(say)tut.note(!walkie.stream?'Your mic is off. Turn it on in the menu before you enter VR.':quietMic?'Your mic is muted. Hold talk on the walkie-talkie to be heard.':'Your mic is on. Friends near you can hear you.',4)};
+  W.mute=say=>{quietMic=!quietMic;walkie.open=!!net.code&&!quietMic;tracks();show();if(say)tut.note(!walkie.stream?'Your mic is off. Turn it on in the menu before you enter VR.':quietMic?'Your mic is muted.'+(walkie.mine?' Hold talk on the walkie-talkie to be heard.':''):'Your mic is on. Friends near you can hear you.',4)};
   /* what your friends look like */
   function loadApe(){if(APE)return;APE={};new GLTFLoader().load(lite?'./ape_lite.glb':'./ape.glb',g=>{g.scene.traverse(o=>{if(o.isMesh)APE[o.name]=o.geometry});APE.ok=true},undefined,()=>{APE=null})}
   function body(a){let k=0;for(const c of a.u)k=(k*31+c.charCodeAt(0))%997;const used=[...A.values()].filter(q=>q!==a&&q.g).map(q=>q.ci);k%=8;while(used.includes(k)&&used.length<8)k=(k+1)%8;a.ci=k;const g=a.g=new T.Group(),mk=(c,r=1)=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:r});m.color.set(c);return m},fur=mk(0xffffff),sc=mk(SCARF[k],.9),ey=mk(0xffffff,.12);a.mats=[fur,sc,ey];a.b={};
