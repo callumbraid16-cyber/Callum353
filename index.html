@@ -166,6 +166,7 @@ const R=3, WALL_H=5.2, GAP=0.26, BOUND=28.5, IN=R-.35, OUT=R+1.0, SPAWN={x:0,z:.
 let seed=11;
 const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
+const SET={vol:1,bri:1,sens:1,turn:30,vig:1}; // what the player picked in Settings
 /* ---------- renderer / scene ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -2625,7 +2626,7 @@ shopDecorTick(dt);buyCardTick(dt);if(shopArmT>0){shopArmT-=dt;if(shopArmT<=0)sho
   if(renderer.xr.isPresenting){selRing.visible=!!buyIt;if(buyIt)selRing.position.set(buyIt.m.position.x,buyIt.top+.012,buyIt.m.position.z)}
   $('bu')?.classList.toggle('hide',!coarse||!best);
   // the closet button
-  {let onCl=false;if(closetBtn){if(!renderer.xr.isPresenting&&!best){_hw.subVectors(closetPos,head);const d=_hw.length();if(d<2.6&&_hw.divideScalar(d).dot(fwd)>.95)onCl=true}
+  {let onCl=false;if(closetBtn){if(!renderer.xr.isPresenting&&!best){_hw.subVectors(closetPos,head);const d=_hw.length();if(d<2.8&&_hw.divideScalar(d).dot(fwd)>.8)onCl=true}
     if(onCl!==closetLook){closetLook=onCl;if(onCl)hint(`${coarse?'Tap Use':'Press E or click'} to open your closet: wear what you've bought`,2500)}
     if(onCl)$('bu')?.classList.remove('hide');
     if(shopUseKey&&onCl){closetMenu(true);tone(900,1300,.08,'sine',.05)}
@@ -2831,7 +2832,7 @@ let ac=null,master,windGain,noiseBuf;
 function audioStart(){
   if(ac)return;
   try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-  master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
+  master=ac.createGain();master.gain.value=.8*SET.vol;master.connect(ac.destination);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const n=ac.createBufferSource();n.buffer=noiseBuf;n.loop=true;
   const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;
@@ -3032,7 +3033,7 @@ function wristDraw(main,col){if(main!==undefined){wristMain=main;wristCol=col||'
   const g=wc.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,256,96);g.textAlign='center';
   g.fillStyle=wristCol;g.font='36px "Special Elite", monospace';g.fillText(wristMain,128,44);
   g.fillStyle=popT>0?'#8dff9a':'#ffd58a';g.font='24px "Special Elite", monospace';g.fillText(popT>0?popTxt:`● ${coins} coins`,128,82);wTex.needsUpdate=true}
-function earn(n,why,noBonus){n=Math.round(n||0);if(n<=0)return 0;if(!noBonus&&mode==='nightmare')n*=2;coins+=n;saveCos();
+function earn(n,why,noBonus){n=Math.round(n||0);if(n<=0)return 0;if(why==='ore banked')chAdd('bank',n);if(why==='Be the Monster win'){chAdd('hunt');chPopT=6}if(!noBonus&&mode==='nightmare')n*=2;coins+=n;saveCos();
   popTxt=`+${n} coins`;popT=2.6;const pe=$('coinpop');pe.textContent=`+${n} coins`+(why?`  ·  ${why}`:'');pe.classList.remove('show');void pe.offsetWidth;pe.classList.add('show');
   wristDraw();tone(1320,1320,.12,'sine',.06);tone(1760,1760,.18,'sine',.05,.07);return n}
 function dailyGift(){if(level!==4)return;const day=new Date().toDateString();let last='';try{last=localStorage.getItem('hollowGift')||''}catch(e){}
@@ -4109,7 +4110,7 @@ const sbAlive=p=>p.state==='walk'||p.state==='flee'||p.state==='cower'||p.state=
 function sbPanic(x,z,r){for(const p of sbPeople){if(p.state!=='walk')continue;if(Math.hypot(p.root.position.x-x,p.root.position.z-z)<r){p.state='flee';if(p.screamCD<=0&&Math.random()<.5){p.screamCD=3+Math.random()*3;sbScream(p.root.position,.6)}}}}
 // a hit: knocks them flying (the dead too: it's a sandbox). Bigger monsters hit harder
 function sbHit(p,vx,vy,vz,cause){if(p.state==='gone')return;const pw=SB_MON().power,alive=sbAlive(p),P=p.root.position;
-  if(alive){sbKills++;updateCount();sbPanic(P.x,P.z,11);sbScream(P,.8);if(p.state==='burn')p.burnT=99}
+  if(alive){sbKills++;rampKill(cause||sbWeap);updateCount();sbPanic(P.x,P.z,11);sbScream(P,.8);if(p.state==='burn')p.burnT=99}
   p.state='fly';p.deadT=0;p.vel.set(vx*pw,Math.max(2.4,vy)*(.7+.3*pw),vz*pw);if(p.vel.length()>26)p.vel.setLength(26);
   p.root.rotation.y=Math.atan2(-vx,-vz);p.spinV=5+Math.random()*7;p.pool.visible=false;if(P.y<.02)P.y=.02;
   _sbT.set(P.x,P.y+1.1,P.z);if(goreOn)goreHit(p,vx,vy,vz,cause||sbWeap);else for(let i=0;i<14;i++)sbEmit('blood',_sbT,_sbV.set(vx*.25,2.4,vz*.25),3.2,1.1,.06);sbSquelch(P)}
@@ -4639,7 +4640,7 @@ const vigMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWri
   fragmentShader:'uniform float k;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;gl_FragColor=vec4(0.,0.,0.,smoothstep(.32,.95,r)*k);}'});
 const vig=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),vigMat);vig.position.z=-.12;vig.renderOrder=999;vig.frustumCulled=false;vig.visible=false;camera.add(vig);
 let vigK=0;
-function comfort(dt,xr){const sp=vel.length(),goal=xr?Math.min(.85,Math.abs(turnV)*.32+Math.max(0,sp-3.2)*.12):0;vigK+=(goal-vigK)*Math.min(1,dt*(goal>vigK?10:4));vigMat.uniforms.k.value=vigK;vig.visible=vigK>.01}
+function comfort(dt,xr){const sp=vel.length(),goal=xr?Math.min(.85,Math.abs(turnV)*.32+Math.max(0,sp-3.2)*.12):0;vigK+=(goal-vigK)*Math.min(1,dt*(goal>vigK?10:4));vigMat.uniforms.k.value=vigK*SET.vig;vig.visible=vigK>.01}
 /* ---------- VR loading screen: page fades don't show inside a headset, so this one is in the world with you.
    It covers your view before a map change, stays up while the map loads, then fades out ---------- */
 const vlG=new THREE.Group();vlG.visible=false;rig.add(vlG);
@@ -4706,7 +4707,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousemove',e=>{
   if(!playing||renderer.xr.isPresenting)return;
   if(document.pointerLockElement===renderer.domElement||e.buttons&1){
-    yaw-=e.movementX*.0022;pitch=Math.max(-1.45,Math.min(1.45,pitch-e.movementY*.0022));
+    yaw-=e.movementX*.0022*SET.sens;pitch=Math.max(-1.45,Math.min(1.45,pitch-e.movementY*.0022*SET.sens));
   }
 });
 const touch={move:null,look:null,mx:0,my:0};
@@ -5000,7 +5001,7 @@ function ending(kind){
   endsSeen.add(kind);try{localStorage.setItem('hollowEnds',JSON.stringify([...endsSeen]))}catch(e){}
   const nE=['free','bad','secret'].filter(k=>endsSeen.has(k)).length;$('endN').textContent=`Endings found: ${nE} / 3`+(nE<3?'. There are other ways out.':'. You found them all.');
   $('retry').textContent=level===3?'Retry the mine':'Retry Zone 14';$('retry').onclick=retryStory;$('again').textContent='Start over';$('again').onclick=againStory;$('menu').classList.remove('hide');
-  if(mode==='nightmare')$('endN').textContent+=' Nightmare cleared!';
+  if(mode==='nightmare'){$('endN').textContent+=' Nightmare cleared!';chMax('night',1);chSave()}
   {const ec=earn({free:300,bad:50,secret:150}[kind]||0,'ending');if(ec)$('endN').textContent+=`  +${ec} coins (you have ${coins}).`}
   lastRun={title:ENDS[kind][0],text:ENDS[kind][1],note:$('endN').textContent};hubBoardKey='';$('menu').textContent='Back to the lab';
   if(renderer.xr.isPresenting){if(kind!=='bad')sfx.chime();playing=true;fadeEl.style.transition='opacity 1s';fadeEl.style.opacity=0;hint(`${ENDS[kind][0]} ${ENDS[kind][1]}  Back to the lab...`,7000);setTimeout(()=>{transit=false;goHub()},6500);return}
@@ -5011,7 +5012,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-22e'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-22f'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
@@ -5362,7 +5363,7 @@ renderer.setAnimationLoop(()=>{
         // snap turning (30° steps, the default) or smooth 360° turning; click the stick to switch.
         if(src.handedness==='right'){
           const mb=!!gp.buttons[3]?.pressed;if(mb&&!modeLatch){snapMode=!snapMode;try{localStorage.setItem('hollowSnap',snapMode?'1':'0')}catch(e){}hint(snapMode?'Snap turning.':'Smooth turning.',1500)}modeLatch=mb;
-          if(snapMode){turnV=0;if(Math.abs(x)>.6&&!snapLatch){snapLatch=true;snapTurn(-Math.sign(x)*Math.PI/6);vigK=Math.max(vigK,.75);noise(.04,.03,1800)}else if(Math.abs(x)<.3)snapLatch=false}
+          if(snapMode){turnV=0;if(Math.abs(x)>.6&&!snapLatch){snapLatch=true;snapTurn(-Math.sign(x)*SET.turn*Math.PI/180);vigK=Math.max(vigK,.75);noise(.04,.03,1800)}else if(Math.abs(x)<.3)snapLatch=false}
           else{const tx=Math.abs(x)>.18?(x-Math.sign(x)*.18)/.82:0;turnV+=(tx*2.6-turnV)*Math.min(1,dt*14);
           if(Math.abs(turnV)>.01)snapTurn(-turnV*dt)}
           const tr=!!gp.buttons[0]?.pressed;if(level===8){if(tr&&!trigLatch)sbPress=true;sbHoldVR=tr}else if(tr&&!trigLatch)setFlash(!flashOn);trigLatch=tr;
@@ -5483,8 +5484,8 @@ renderer.setAnimationLoop(()=>{
     if(scareT<=0)endScare();
   }
   if(level===4)renderMirror();else if(level===5&&inStaffView())renderMirror(staffMir,staffMirMat,staffMirRT);
-  mpTick(dt);huntVis(dt);ownTick(dt);modTick(dt);clTick(dt);looksTick(dt);goreTick(dt);sbPre(dt);pcView(dt);pcPre();
-  vlTick();const wd=warmDraw();renderer.render(scene,camera);if(wd)wd.forEach(o=>{o.frustumCulled=true});pcPost();sbPost();
+  mpTick(dt);huntVis(dt);ownTick(dt);modTick(dt);clTick(dt);looksTick(dt);goreTick(dt);sbPre(dt);pcView(dt);pcPre();nightTick(dt);
+  vlTick();const wd=warmDraw(),ex=renderer.toneMappingExposure;renderer.toneMappingExposure=ex*SET.bri;renderer.render(scene,camera);renderer.toneMappingExposure=ex;if(wd)wd.forEach(o=>{o.frustumCulled=true});pcPost();sbPost();
 });
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
@@ -5666,6 +5667,120 @@ function goreTick(dt){goreCheck();{const on=goreWarm<3;goreW.forEach(o=>{o.visib
     goreStep.setMatrixAt(gsI++%GSN,_gm.compose(_gv.set(head.x+Math.cos(a)*.16*goreSide,.022,head.z-Math.sin(a)*.16*goreSide),_gq,_gs.setScalar(.6+goreFeet*.06)));goreStep.instanceMatrix.needsUpdate=true}}
 function goreBtn(){const b=$('goreB');if(b)b.textContent='Gore: '+(goreOn?'on':'off')}
 $('goreB').onclick=()=>{goreOn=!goreOn;try{localStorage.setItem('hollowGore',goreOn?'on':'off')}catch(e){}goreBtn();goreWhere=''};goreBtn();
+/* ---------- SETTINGS: volume, brightness, turning and comfort. On the start screen, or press O in the game ---------- */
+Object.assign(SET,(()=>{try{return JSON.parse(localStorage.getItem('hollowSet')||'{}')||{}}catch(e){return{}}})());
+function setApply(){for(const[k,a,b]of[['vol',0,1],['bri',.7,1.6],['sens',.3,2.5]])SET[k]=Math.max(a,Math.min(b,+SET[k]||(k==='vol'&&SET[k]===0?0:1)));
+  if(ac)master.gain.setTargetAtTime(.8*SET.vol,ac.currentTime,.05);try{localStorage.setItem('hollowSet',JSON.stringify(SET))}catch(e){}}
+{const go=document.querySelector('.go'),b=document.createElement('button');b.id='setB';b.className='ghost';b.textContent='Settings';go.appendChild(b);
+ const p=document.createElement('div');p.id='setP';p.className='screen hide panel';p.innerHTML=`<div class="card"><h1>Settings</h1>
+  <label>Volume<input type="range" id="setVol" min="0" max="1" step=".05"></label>
+  <label>Brightness<input type="range" id="setBri" min=".7" max="1.6" step=".05"></label>
+  <label>Look speed<input type="range" id="setSens" min=".3" max="2.5" step=".1"></label>
+  <div class="lbl">Turning in VR</div><div class="row" id="setTurn"></div>
+  <div class="lbl">Dark edges when you move fast in VR</div><div class="row" id="setVig"></div>
+  <button id="setDone">Done</button></div>`;document.body.appendChild(p);
+ const st=document.createElement('style');st.textContent='#setP{z-index:20;background:rgba(0,0,0,.88)}#setP label{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:12px 0;text-align:left}#setP input{flex:0 0 58%;height:32px;accent-color:#d9a25e}#setP .row .pick{min-height:44px}#rampHud{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:8;padding:8px 16px;border-radius:10px;background:rgba(40,6,6,.78);border:1px solid #ff4a3a;color:#ffe0c0;font:bold 16px Inter,sans-serif;pointer-events:none;white-space:nowrap}#rampHud.hide{display:none}';document.head.appendChild(st);
+ const turns=[[30,'30° steps'],[45,'45° steps'],[90,'90° steps'],[0,'Smooth']],draw=()=>{$('setVol').value=SET.vol;$('setBri').value=SET.bri;$('setSens').value=SET.sens;
+  const mk=(id,list,get,set)=>{$(id).textContent='';list.forEach(([v,l])=>{const x=document.createElement('button');x.className='pick'+(get()===v?' on':'');x.textContent=l;x.onclick=()=>{set(v);setApply();draw()};$(id).appendChild(x)})};
+  mk('setTurn',turns,()=>snapMode?SET.turn:0,v=>{snapMode=v>0;if(v)SET.turn=v;try{localStorage.setItem('hollowSnap',snapMode?'1':'0')}catch(e){}});
+  mk('setVig',[[1,'On'],[0,'Off']],()=>SET.vig,v=>{SET.vig=v})};
+ for(const[id,k]of[['setVol','vol'],['setBri','bri'],['setSens','sens']])$(id).addEventListener('input',e=>{SET[k]=+e.target.value;setApply()});
+ const open=()=>{draw();p.classList.remove('hide');document.exitPointerLock?.()},shut=()=>{p.classList.add('hide');if(playing&&!coarse&&!renderer.xr.isPresenting)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{})}catch(e){}};
+ b.onclick=open;$('setDone').onclick=shut;
+ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(e.code==='KeyO'&&playing&&!pcUse)p.classList.contains('hide')?open():shut()});setApply()}
+
+/* ---------- VR MESSAGES: the page's messages can't be seen in a headset, so they're shown in front of you, low down, where they don't block the view.
+   A thin strip up top carries the clock in Be the Monster and Rampage ---------- */
+const vmG=new THREE.Group();vmG.visible=false;rig.add(vmG);
+const VM={txt:'',a:0,yaw:0,top:'',ta:0};
+const vmMk=(w,h,pw,ph)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),vlM({map:t}));m.renderOrder=4000;m.frustumCulled=false;vmG.add(m);return{c,t,m}};
+const vmMsg=vmMk(1024,384,1.12,.42),vmTop=vmMk(1024,112,.86,.094);
+function vmWrap(g,s,w){const out=[];let l='';for(const k of s.split(/\s+/)){if(l&&g.measureText(l+' '+k).width>w){out.push(l);l=k}else l=l?l+' '+k:k}if(l)out.push(l);return out}
+function vmPaint(o,s,max,col){const g=o.c.getContext('2d'),W=o.c.width,H=o.c.height;let z=max,L;do{g.font=z+'px "Special Elite", monospace';L=vmWrap(g,s,W-90);z-=3}while((L.length*z*1.3>H-40||L.some(l=>g.measureText(l).width>W-60))&&z>18);
+  const lh=(z+3)*1.24,bh=L.length*lh+34,y0=(H-bh)/2,bw=Math.min(W,Math.max(...L.map(l=>g.measureText(l).width))+70);g.clearRect(0,0,W,H);g.fillStyle='rgba(6,8,14,.74)';g.fillRect((W-bw)/2,y0,bw,bh);
+  g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';L.forEach((l,i)=>g.fillText(l,W/2,y0+17+lh*(i+.5)));o.t.needsUpdate=true}
+function vmTick(dt){if(!renderer.xr.isPresenting){vmG.visible=false;return}
+  const s=hintEl.style.opacity==='1'?hintEl.textContent.trim():'',hh=$('huntHud'),rh=$('rampHud'),top=hh&&!hh.classList.contains('hide')?hh.textContent.trim():rh&&!rh.classList.contains('hide')?rh.textContent.trim():'';
+  const face=vlFace();if(s&&s!==VM.txt){VM.txt=s;vmPaint(vmMsg,s,54,'#f4ead2');if(VM.a<=0)VM.yaw=face}
+  if(top&&top!==VM.top){VM.top=top;vmPaint(vmTop,top,50,'#ffd0b0')}
+  VM.a=Math.max(0,Math.min(1,VM.a+(s?dt/.2:-dt/.5)));VM.ta=Math.max(0,Math.min(1,VM.ta+(top?dt/.2:-dt/.4)));
+  if(VM.a<=0&&VM.ta<=0){vmG.visible=false;VM.yaw=face;return}
+  let dy=face-VM.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));VM.yaw+=dy*Math.min(1,dt*(Math.abs(dy)>.35?5:1.2));
+  vmG.visible=true;vmG.position.copy(camera.position);vmG.rotation.y=VM.yaw;vmMsg.m.position.set(0,-.46,-1.25);vmMsg.m.rotation.x=-.32;vmTop.m.position.set(0,.42,-1.3);vmTop.m.rotation.x=.3;
+  vmMsg.m.material.opacity=VM.a;vmTop.m.material.opacity=VM.ta;vmMsg.m.visible=VM.a>0;vmTop.m.visible=VM.ta>0}
+
+/* ---------- GOLDEN SKULLS: one hidden in each of six maps. Listen for the ringing ---------- */
+const SKULLS=[{k:'forest',lv:1,name:'Forest',clue:'by the cliff, far from the path',at:()=>[21.7,0,12.4]},
+  {k:'zone',lv:2,name:'Zone 14',clue:'in the scaffold hall corner',at:()=>{const c=cc(8,15);return[c.x,0,c.z]}},
+  {k:'mine',lv:3,name:'The mine',clue:'where the lowest tunnel ends',at:()=>{const c=mcc(15,22);return[c.x,0,c.z]}},
+  {k:'fac',lv:6,name:'Facility',clue:'the room furthest from the door',at:()=>{const c=fcc(37,5);return[c.x,0,c.z]}},
+  {k:'shop',lv:4,name:'Root Cellar',clue:'behind everything for sale',at:()=>[SX-8.1,RM.y,-33.1]},
+  {k:'sandbox',lv:8,name:'Sandbox',clue:'past the houses, by the wall',at:()=>{const c=acc(26,1);return[c.x,0,c.z]}}];
+const CH={s:{},done:[],skulls:[]};try{const o=JSON.parse(localStorage.getItem('hollowChal')||'null');if(o){CH.s=o.s||{};CH.done=o.done||[];CH.skulls=o.skulls||[]}}catch(e){}
+function chSave(){try{localStorage.setItem('hollowChal',JSON.stringify(CH))}catch(e){}}
+function chAdd(k,n=1){CH.s[k]=(CH.s[k]||0)+n;chDirty=true}function chMax(k,v){if(v>(CH.s[k]||0)){CH.s[k]=v;chDirty=true}}let chDirty=false;
+const skGold=new THREE.MeshStandardMaterial({color:0xffc640,emissive:0xa86a10,emissiveIntensity:.7,roughness:.28,metalness:.6}),skDark=new THREE.MeshStandardMaterial({color:0x33363c,roughness:.95}),skEye=new THREE.MeshBasicMaterial({color:0x120802});
+function skullMake(mat){const g=new THREE.Group(),add=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o},S=skullMake.S||(skullMake.S=new THREE.SphereGeometry(1,16,12));
+  add(S,mat,0,.03,0,.13,.125,.145);add(S,mat,0,-.045,.05,.085,.07,.08);add(G.box,mat,0,-.12,.06,.1,.035,.09);for(const s of[-1,1]){add(S,skEye,s*.05,.015,.118,.034,.038,.03);add(S,mat,s*.085,-.03,.06,.035,.03,.05)}add(G.cone,skEye,0,-.035,.128,.014,.035,.01);
+  for(let i=-2;i<=2;i++)add(G.box,mat,i*.019,-.093,.112,.014,.026,.012);g.userData.mat=mat;return g}
+const skull=new THREE.Group(),skullIn=skullMake(skGold),skHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:0xffc850,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));skHalo.scale.set(1.1,1.1,1);skull.add(skullIn,skHalo);skull.visible=false;scene.add(skull);
+let skLv=0,skCur=null,skRing=0;
+function skullTick(dt){if(skLv!==level){skLv=level;skCur=SKULLS.find(o=>o.lv===level&&!CH.skulls.includes(o.k))||null;if(skCur){skCur.p=skCur.at();skull.position.set(...skCur.p)}}
+  skull.visible=!!skCur;if(!skCur)return;const[x,y,z]=skCur.p;skullIn.rotation.y+=dt*1.3;skull.position.y=y+1.05+Math.sin(t*2)*.05;const d=Math.hypot(x-head.x,z-head.z);
+  skRing-=dt;if(d<8&&skRing<=0){skRing=1.1+d*.12;tone(1560,1560,.5,'sine',.03*(1-d/9))}
+  if(d<1.15&&Math.abs(head.y-skull.position.y)<1.9){CH.skulls.push(skCur.k);chSave();skCur=null;skull.visible=false;sfx.chime();earn(75,'golden skull',true);hands.forEach(h=>buzz(h,.8,150));hint(`A golden skull! ${CH.skulls.length} of ${SKULLS.length} found.`,4500)}}
+
+/* ---------- CHALLENGES: goals that pay coins, on a board in the lab ---------- */
+const CHAL=[['presents','Find all five presents in the forest',1,100],['ends','See an ending of the story',1,300],['ends3','See all three endings',3,300],['surv','Survive 3 minutes on any map',180,250],['night','Finish Nightmare',1,1000],
+  ['bank','Dig up 500 coins of ore',500,200],['hunt','Win a round of Be the Monster',1,150],['kills','Get 50 kills in the Sandbox',50,150],['weaps','Kill with all five weapons',5,150],['combo','Reach a x5 combo in Rampage',5,150],['ramp','Score 3000 in Rampage',3000,250],
+  ['own','Own 5 things from the shop',5,100],['skull','Find all six golden skulls',6,500]].map(([k,n,goal,pay])=>({k,n,goal,pay}));
+function chVal(k){return k==='ends3'?['free','bad','secret'].filter(e=>endsSeen.has(e)).length:k==='ends'?(endsSeen.size?1:0):k==='surv'?Math.max(getBest(1)||0,getBest(2)||0,getBest(3)||0):k==='skull'?CH.skulls.length:k==='own'?COS.filter(c=>c.price>0&&cosOwned.has(c.id)).length
+  :k==='weaps'?SB_WEAP.filter(w=>CH.s['w_'+w.k]).length:CH.s[k]||0}
+let chT=1,chPopT=0,chKey='';
+function chalTick(dt){chPopT-=dt;chT-=dt;if(chT>0)return;chT=.7;if(level===1&&got()===5&&mode!=='survival')chMax('presents',1);
+  if(chDirty){chDirty=false;chSave()}
+  if(chPopT<=0&&!transit&&scareT<=0){const c=CHAL.find(c=>!CH.done.includes(c.k)&&chVal(c.k)>=c.goal);if(c){CH.done.push(c.k);chSave();chPopT=5;earn(c.pay,'challenge',true);sfx.chime();hint(`Challenge done: ${c.n}! +${c.pay} coins.`,4500)}}
+  if(level===5)chBoard()}
+const chMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),chShelf=[];
+function chBoard(){const key=CH.done.join()+CHAL.map(c=>Math.floor(chVal(c.k))).join()+CH.skulls.join();if(key===chKey)return;chKey=key;
+  chShelf.forEach((g,i)=>{const m=CH.skulls.includes(SKULLS[i].k)?skGold:skDark;g.traverse(o=>{if(o.material===skGold||o.material===skDark)o.material=m})});
+  const old=chMat.map;chMat.map=textPic(()=>{const c=document.createElement('canvas');c.width=1344;c.height=832;const g=c.getContext('2d'),F='"Special Elite", monospace';g.fillStyle='#10161c';g.fillRect(0,0,1344,832);g.textBaseline='middle';
+    g.fillStyle='#ffd58a';g.font='bold 56px '+F;g.textAlign='left';g.fillText('CHALLENGES',44,58);g.textAlign='right';g.font='38px '+F;g.fillText(`${CH.done.length} / ${CHAL.length} done`,1300,58);
+    CHAL.forEach((c,i)=>{const y=128+i*52,d=CH.done.includes(c.k),v=Math.min(c.goal,Math.floor(chVal(c.k)));g.globalAlpha=1;g.fillStyle=d?'#1d4630':i%2?'#151d25':'#19232d';g.fillRect(30,y-24,1284,48);
+      if(!d&&c.goal>1){g.fillStyle='#2f4a63';g.fillRect(30,y+19,1284*v/c.goal,5)}
+      g.font='33px '+F;g.textAlign='left';g.fillStyle=d?'#8dff9a':'#d8ecff';g.fillText(c.n,48,y);g.textAlign='right';g.fillText(d?'DONE':c.k==='surv'?`${fmtT(v)||'0:00'} / 3:00`:`${v} / ${c.goal}`,1090,y);g.fillStyle=d?'#5a9a68':'#ffd58a';g.fillText('+'+c.pay,1290,y)});
+    return c});chMat.needsUpdate=true;if(old){old.dispose();old.lzFree?.()}}
+{const x=HX-HW,z=-6.4,fr=new THREE.Mesh(G.box,M({color:0x22252a,roughness:.4}));fr.scale.set(.08,2.6,4.12);fr.position.set(x+.05,2.72,z);hubGroup.add(fr);
+ const b=new THREE.Mesh(new THREE.PlaneGeometry(3.94,2.44),chMat);b.position.set(x+.1,2.72,z);b.rotation.y=Math.PI/2;hubGroup.add(b);
+ const sh=new THREE.Mesh(G.box,M({color:0x5a3a24,roughness:.8}));sh.scale.set(.46,.72,4.12);sh.position.set(x+.24,.36,z);hubGroup.add(sh);hubBoxes.push([x,x+.48,z-2.06,z+2.06,.72]);
+ SKULLS.forEach((s,i)=>{const g=skullMake(skDark);g.position.set(x+.27,.88,z+1.66-i*.664);g.rotation.y=Math.PI/2;hubGroup.add(g);chShelf.push(g);
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(.62,.3),new THREE.MeshBasicMaterial({map:textPic(()=>{const c=document.createElement('canvas');c.width=496;c.height=240;const q=c.getContext('2d');q.fillStyle='#1a120b';q.fillRect(0,0,496,240);q.textAlign='center';q.textBaseline='middle';q.fillStyle='#ffd58a';q.font='bold 54px "Special Elite", monospace';q.fillText(s.name,248,48);q.fillStyle='#d8cfbd';q.font='36px "Special Elite", monospace';vmWrap(q,s.clue,460).forEach((a,j)=>q.fillText(a,248,112+j*44));return c}),toneMapped:false}));
+  l.position.set(x+.475,.44,z+1.66-i*.664);l.rotation.y=Math.PI/2;hubGroup.add(l)})}
+
+chBoard();
+/* ---------- RAMPAGE: 60 seconds in the Sandbox. Kills close together build a combo ---------- */
+const RP={st:'off',t:0,score:0,combo:0,best:0,ct:0,kills:0,latch:true,g:null,top:0};try{RP.top=+localStorage.getItem('hollowRamp')||0}catch(e){}
+{const d=document.createElement('div');d.id='rampHud';d.className='hide';document.body.appendChild(d)}
+let rpSign=null;
+function rampSign(){if(!rpSign)return;const o=rpSign.map;rpSign.map=textTex(['RAMPAGE','60 seconds. Step in to start.',RP.top?`Best score: ${RP.top}`:'No score yet'],{bg:'#1a0606',color:'#ffb060',font:'bold 58px "Special Elite", monospace',w:1024,h:340});rpSign.needsUpdate=true;if(o){o.dispose();o.lzFree?.()}}
+function rampBuild(){const c=acc(20,18),g=RP.g=new THREE.Group();g.position.set(c.x,0,c.z);RP.x=c.x;RP.z=c.z;
+  const add=(geo,m,y,rx)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;if(rx)o.rotation.x=rx;g.add(o);return o};add(new THREE.RingGeometry(.95,1.15,40),new THREE.MeshBasicMaterial({color:0xff3a20,toneMapped:false}),.03,-Math.PI/2);add(new THREE.CircleGeometry(.95,40),new THREE.MeshBasicMaterial({color:0xff3a20,transparent:true,opacity:.25,depthWrite:false}),.025,-Math.PI/2);
+  rpSign=new THREE.MeshBasicMaterial({toneMapped:false,side:THREE.DoubleSide});add(new THREE.PlaneGeometry(2.7,.9),rpSign,2.75).position.z=-1.2;rampSign();sbGroup.add(g)}
+function rampKill(cause){if(cause==='gib')cause='bomb';if(cause==='burn')cause='flame';chAdd('kills');if(!CH.s['w_'+cause])chAdd('w_'+cause);if(RP.st!=='go')return;
+  RP.combo=RP.ct>0?Math.min(9,RP.combo+1):1;RP.ct=3;RP.kills++;RP.score+=100*RP.combo;RP.best=Math.max(RP.best,RP.combo);chMax('combo',RP.combo);tone(420+RP.combo*110,600+RP.combo*140,.12,'square',.04)}
+function rampStop(){RP.st='off';$('rampHud').classList.add('hide')}
+function rampTick(dt){if(level!==8){if(RP.st!=='off')rampStop();RP.latch=true;return}if(!RP.g)rampBuild();
+  const on=Math.hypot(head.x-RP.x,head.z-RP.z)<1;if(!on)RP.latch=false;else if(RP.st==='off'&&!RP.latch&&!transit){RP.latch=true;Object.assign(RP,{st:'ready',t:3,score:0,combo:0,best:0,ct:0,kills:0});hint('RAMPAGE! Kill as many as you can in 60 seconds. Quick kills build a combo.',3200)}
+  if(RP.st==='off')return;const was=Math.ceil(RP.t);RP.t-=dt;const now=Math.ceil(RP.t),el=$('rampHud');
+  if(RP.st==='ready'){if(now!==was&&now>0)tone(500,500,.12,'square',.05);if(RP.t<=0){RP.st='go';RP.t=60;tone(900,1300,.3,'square',.06);nsfx.roar?.(0,.8)}else{el.textContent=`Rampage starts in ${now}`;el.classList.remove('hide');return}}
+  RP.ct-=dt;if(RP.ct<=0)RP.combo=0;if(now!==was&&now<=5&&now>0)tone(700,700,.1,'square',.05);
+  // bodies clear away faster so there's always someone to chase
+  for(const p of sbPeople)if(p.state==='dead'&&p.deadT>4&&p.deadT<11)p.deadT=11;
+  const s=`${Math.max(0,now)}s · Score ${RP.score}${RP.combo>1?` · COMBO x${RP.combo}`:''}`;if(el.textContent!==s)el.textContent=s;el.classList.remove('hide');
+  if(RP.t<=0){const nb=RP.score>RP.top,pay=Math.min(200,Math.round(RP.score/50));rampStop();chMax('ramp',RP.score);if(nb){RP.top=RP.score;try{localStorage.setItem('hollowRamp',RP.top)}catch(e){}rampSign()}
+    chPopT=6;if(pay)earn(pay,'Rampage',true);sfx.chime();hint(`Time! ${RP.score} points from ${RP.kills} kill${RP.kills===1?'':'s'}, best combo x${RP.best}. ${nb&&RP.score?'New best score!':'Your best is '+RP.top+'.'}`,8000)}}
+function nightTick(dt){vmTick(dt);if(!playing||won)return;skullTick(dt);chalTick(dt);rampTick(dt)}
+
 /* ---------- LOOKS: reflections, glowing trim, floating dust and a soft vignette, set per world ---------- */
 const LOOK={env:{},cur:null,dust:null,dustMat:null,vig:null,built:false};
 function lkEnv(top,mid,bot,panels){const s=new THREE.Scene();
