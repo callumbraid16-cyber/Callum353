@@ -44,6 +44,7 @@ A separate game in `ravine/`: a realistic night forest in a rock canyon, played 
 - **Multiplayer:** up to 8 friends share one forest, fire, night and monster. `ravine/net.js` moves the messages: players connect to each other with PeerJS (its free public server only introduces them), and somebody else takes over if a player leaves. `party` in `ravine/index.html` is the game side. It works on the GitHub site and localhost only.
 - **The apes:** `node build_ape.mjs` and `node build_ape.mjs lite` in `ravine/tools` sculpt what friends look like.
 - **Hands (VR):** the trigger bends the index finger, grip bends the other three, and the thumb goes down when it rests on a button. Friends see it too, and you can type on the lab computer with a fingertip. The same script sculpts them (`hand.glb`, `hand_lite.glb`), and `GRIPQ` in `ravine/index.html` sets the angle of the hand on the controller.
+- **Chopping and building:** the `work` module in `ravine/index.html`, only in the endless forest. A felled tree leaves a stump and three log piles (2 wood each). The `KIND` table sets each piece's wood cost and how many hits it takes. Pieces snap together, and breaking one brings down whatever stands on it. The monster smashes walls, and noise brings it sooner. What you build in the clearing by the cabin is saved on your device for your next night (`ravine-build`).
 
 # Ravine Radio
 
