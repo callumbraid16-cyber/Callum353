@@ -42,6 +42,7 @@ A separate game in `ravine/`: a realistic night forest in a rock canyon, played 
 - **The lab computer:** type a room code on it with your hands (VR), the keyboard (E) or a text box (phone). NEW CODE makes a code, JOIN opens or joins that room, CLEAR leaves it.
 - **Multiplayer:** up to 8 friends share one forest, fire, night and monster. `ravine/net.js` moves the messages: players connect to each other with PeerJS (its free public server only introduces them), and somebody else takes over if a player leaves. `party` in `ravine/index.html` is the game side. It works on the GitHub site and localhost only.
 - **The apes:** `node build_ape.mjs` and `node build_ape.mjs lite` in `ravine/tools` sculpt what friends look like.
+- **Hands (VR):** the trigger bends the index finger, grip bends the other three, and the thumb goes down when it rests on a button. Friends see it too, and you can type on the lab computer with a fingertip. The same script sculpts them (`hand.glb`, `hand_lite.glb`), and `GRIPQ` in `ravine/index.html` sets the angle of the hand on the controller.
 
 # Ravine Radio
 
