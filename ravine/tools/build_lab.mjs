@@ -46,4 +46,10 @@ for(const[z,c]of[[-3,0],[1.6,1]]){const x=W-.06;for(const s of[-1,1]){S('hazard'
 {S('steel',4.3,.76,-5.5,2.4,.06,.8);for(const a of[-1.1,1.1])for(const b of[-.32,.32])S('metal',4.3+a,.38,-5.5+b,.05,.76,.05);S('metal',4.3,.82,-5.35,.5,.03,.17);for(let i=0;i<3;i++)S('paint',5.1+rr(-.05,.05),.8+i*.005,-5.4+rr(-.05,.05),.21,.004,.29);tube('metal',[V(3.5,.79,-5.3),V(3.5,.9,-5.3)],()=>.042,12);S('metal',4.3,2.0,-5.93,2.24,1.32,.1);light(4.3,1.9,-5.3,0,.35)}
 sign(V(-2.9,1.75,-D+.03),V(0,0,1),2,1.5,'labsigns');
 for(let i=0;i<4;i++){const x=-4.9-i*.52;S('steel',x,1.0,-5.72,.5,2.0,.5,{tint:rr(.8,1.15)});for(let k=0;k<4;k++)S('metal',x,1.75-k*.05,-5.465,.26,.014,.012);S('metal',x+.17,1.05,-5.46,.03,.12,.03)} // lockers
-await save('lab.glb','The lab',{spawn:[1.4,.02,3.2],look:[-.19,0,-1],ring:RING.toArray(),ringR:RR,screen:[4.3,2.0,-5.87,2.1,1.18],tanks:TANKS,half:[W,H,D],lanterns});
+/* ---------- the computer: its keys and screen are made in index.html ---------- */
+const PC=[3.4,-1.2,-.427];{const q=Q(PC[2]),at=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(V(PC[0],0,PC[1])),b=(m,x,y,z,a,c,d,rx=0,t=1)=>box(m,at(x,y,z),V(a,c,d),q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),rx)),{tint:t});
+  b('steel',0,.05,-.05,.8,.1,.62);b('steel',0,.36,-.1,.62,.58,.42,0,.85);b('hazard',0,.12,.262,.8,.03,.01);for(let i=0;i<5;i++)b('metal',0,.24+i*.06,.115,.4,.014,.012);
+  b('steel',0,.7,.13,.94,.07,.5,.3);b('steel',0,.72,-.2,.94,.14,.34,0,.9);b('paint',0,1.13,-.24,.74,.6,.3,-.08,.62);b('paint',0,1.11,-.44,.5,.42,.22,-.08,.5);b('metal',0,.82,-.22,.34,.06,.26);
+  for(const s of[-1,1]){b('paint',s*.35,1.13,-.075,.05,.6,.06,-.08,.7);b('paint',0,1.125+s*.275,-.075-s*.02,.74,.05,.06,-.08,.7)}
+  tube('rope',[at(.2,.95,-.52),at(.3,.5,-.6),at(.25,.06,-.6),at(.6,.03,-1.3),at(.3,.04,-2.1)],()=>.022,7,{cap:false});const l=at(0,1.15,.35);light(l.x,l.y,l.z,4,.2)}
+await save('lab.glb','The lab',{spawn:[1.4,.02,3.2],look:[-.19,0,-1],ring:RING.toArray(),ringR:RR,screen:[4.3,2.0,-5.87,2.1,1.18],tanks:TANKS,pc:PC,half:[W,H,D],lanterns});
