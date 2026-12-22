@@ -69,7 +69,7 @@ function stump(){const m=mat('bark'),nt=104,ny=46,C=V(STUMP.x,STUMP.y,STUMP.z),t
   const nn=(a,k,o)=>{const e=.02,u=at(a+e,k,o).sub(at(a-e,k,o)),v=at(a,Math.min(ny,k+.3),o).sub(at(a,Math.max(0,k-.3),o)),n=v.cross(u).normalize();return o?n:n.negate()};
   const ids=[0,1].map(o=>[...Array(ny+1)].map((_,k)=>[...Array(nt+1)].map((_,j)=>vtx(m,at(A(j),k,o),nn(A(j),k,o),j/nt*(o?12:9),k/ny*7,o?1:.8))));
   const isO=(j,k)=>{j=(j+nt)%nt;return k>=0&&k<ny&&cellO(j,k)};
-  const side=(a,b,c,d,n)=>{const v=[a,b,c,d].map((p,i)=>vtx(m,p,n,i&1,i>>1,.7)),f=V().subVectors(b,a).cross(V().subVectors(c,a)).dot(n)>0;m.I.push(...(f?[v[0],v[1],v[2],v[0],v[2],v[3]]:[v[0],v[2],v[1],v[0],v[3],v[2]]))};
+  const side=(a,b,c,d,n)=>{const v=[a,b,c,d].map((p,i)=>vtx(m,p,n,(p.x+p.z)*.45,p.y*.6,.7)),f=V().subVectors(b,a).cross(V().subVectors(c,a)).dot(n)>0;m.I.push(...(f?[v[0],v[1],v[2],v[0],v[2],v[3]]:[v[0],v[2],v[1],v[0],v[3],v[2]]))};
   for(let k=0;k<ny;k++)for(let j=0;j<nt;j++){if(isO(j,k))continue;const q=o=>[ids[o][k][j],ids[o][k][j+1],ids[o][k+1][j+1],ids[o][k+1][j]];let[a,b,c,d]=q(1);m.I.push(a,c,b,a,d,c);[a,b,c,d]=q(0);m.I.push(a,b,c,a,c,d);
     const e=(j1,k1,j2,k2,n)=>side(at(A(j1),k1,1),at(A(j2),k2,1),at(A(j2),k2,0),at(A(j1),k1,0),n),am=A(j+.5),tg=V(-Math.sin(am),0,Math.cos(am));
     if(isO(j-1,k))e(j,k,j,k+1,tg.clone().negate());if(isO(j+1,k))e(j+1,k,j+1,k+1,tg.clone());if(k&&isO(j,k-1))e(j,k,j+1,k,V(0,-1,0));if(k===ny-1||isO(j,k+1))e(j,k+1,j+1,k+1,V(0,1,0))}

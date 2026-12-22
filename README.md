@@ -28,4 +28,4 @@ A separate game in `ravine/`: a realistic night forest in a rock canyon, played 
 - **Play:** open `ravine/` over `https://` (Quest Browser for VR). It can't be opened straight from a folder, because the map file has to be loaded by a web server.
 - **The map:** a giant hollow stump (spawn) with steps up the inside, six tree platforms joined by plank bridges, two ramps, a picnic shelter, an empty camp, a fallen trunk, and a cave that loops from the ground up to a ledge in the cliff.
 - **`ravine/ravine.glb`:** the whole map with its textures. It also imports into Blender and Unity (use a glTF importer such as glTFast).
-- **Rebuild it:** `cd ravine/tools && npm install && npm run build`. `make_textures.py` repaints the textures in `tools/tex/`.
+- **Rebuild it:** `cd ravine/tools && npm install && npm run build`. `make_textures.py` paints the textures in `tools/tex/`, then `photo_textures.py` replaces rock, ground, bark, wood and concrete with photo scans from [Poly Haven](https://polyhaven.com) (CC0).

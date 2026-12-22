@@ -98,7 +98,7 @@ new GLTFLoader().load('./ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fro
   for(const l of INFO.lanterns){const h=new T.Sprite(new T.SpriteMaterial({map:dotT,color:0xffa04a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));h.position.fromArray(l.p);h.scale.setScalar(l.g===3?1:2.4);h.userData.g=l.g;scene.add(h);halos.push(h)}
   scene.add(map);moon.shadow.needsUpdate=true;reset();ready=true;$('play').disabled=false;$('play').textContent='Play'},
  e=>{const t=e.total&&e.total>=e.loaded?e.total:INFO_SIZE;$('play').textContent='Loading '+Math.min(99,Math.round(e.loaded/t*100))+'%'},e=>{console.error(e);$('play').textContent='The map did not load. Refresh to try again.'});
-const INFO_SIZE=16.1e6;
+const INFO_SIZE=14.7e6;
 
 /* ---------- mist and floating dust ---------- */
 const puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random()*30,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.6,s=12+Math.random()*20,k=g.createRadialGradient(x,y,0,x,y,s);k.addColorStop(0,'rgba(255,255,255,.07)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
