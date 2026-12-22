@@ -39,7 +39,7 @@ small{display:block;color:#958e80;margin-top:12px;font-size:13px}
 .mpBox{margin:4vh auto;box-sizing:border-box;background:#0b1410;border:1px solid #2f6b45;border-radius:10px;padding:20px 22px;max-width:440px;width:100%;color:#dff5e4;font:15px Inter,sans-serif}
 .mpBox h2{margin:0 0 8px;font:28px "Special Elite",monospace;color:#6dff9a}.mpBox label{display:block;margin:10px 0}.mpBox input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:22px "Special Elite",monospace;text-transform:uppercase;padding:8px 10px;background:#06100a;color:#6dff9a;border:1px solid #2f6b45;border-radius:6px}
 #mpStatus{color:#ffd58a;min-height:1.4em}
-#count{position:fixed;left:16px;top:14px;font:18px "Special Elite",monospace;color:#ffd58a;text-shadow:0 0 8px #000;pointer-events:none}
+#count{position:fixed;left:16px;top:14px;max-width:calc(100% - 150px);line-height:1.25;font:18px "Special Elite",monospace;color:#ffd58a;text-shadow:0 0 8px #000;pointer-events:none}
 #flash{position:fixed;inset:0;background:#4a0000;opacity:0;pointer-events:none;transition:opacity .9s}
 #tbtns{position:fixed;right:14px;bottom:18px;display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:flex-end;max-height:calc(100vh - 70px);gap:10px;z-index:5}
 @media (max-height:500px){#tbtns{gap:8px}#tbtns button{min-height:48px}}
@@ -3592,7 +3592,7 @@ function arMerge(root,keep,cell){root.updateMatrixWorld(true);const B=new Map(),
       for(let j=0;j<p.count;j++){const i=flip?j-j%3+(2-j%3):j;v.fromBufferAttribute(p,i).applyMatrix4(mtx);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);U.push(u?u.getX(i):0,u?u.getY(i):0);if(vc)C.push(c?c.getX(i):1,c?c.getY(i):1,c?c.getZ(i):1)}}
     const G=new THREE.BufferGeometry(),f=(k,a,n)=>G.setAttribute(k,new THREE.Float32BufferAttribute(a,n));f('position',P,3);f('normal',N,3);f('uv',U,2);if(vc)f('color',C,3);const m=new THREE.Mesh(G,L[0].material);m.userData.merged=true;root.add(m);L.forEach(o=>{if(o.children.length)o.layers.disableAll();else o.parent.remove(o)})}}
 function arBuild(key){if(arKey===key)return;arKey=key;arGroup.userData.lkGlow=false;AR=Object.assign({},AR_MAPS[key]);AR.w=AR.grid[0].length;AR.hh=AR.grid.length;
-  while(arGroup.children.length){const o=arGroup.children.pop();o.traverse?.(n=>{if(n.isInstancedMesh)n.dispose?.();if(n.userData.merged)n.geometry.dispose()})}arSolids.length=0;
+  while(arGroup.children.length){const o=arGroup.children.pop();o.traverse?.(n=>{if(n.isInstancedMesh)n.dispose?.();n.geometry?.dispose?.();for(const m of n.material?[].concat(n.material):[])for(const k of['map','bumpMap','emissiveMap','roughnessMap'])m[k]?.dispose?.()})}arSolids.length=0;
   const cs=AR.cs,H=AR.h,W=AR.w*cs,D=AR.hh*cs,cx=AOX+W/2,cz=AOZ+D/2,g=arGroup,rnd=(a,b)=>a+Math.random()*(b-a);
   const cells=ch=>{const o=[];for(let z=0;z<AR.hh;z++)for(let x=0;x<AR.w;x++)if(AR.grid[z][x]===ch)o.push(acc(x,z));return o};
   const inst=(geo,mat,list,set)=>{if(!list.length)return;const m=new THREE.InstancedMesh(geo,mat,list.length),d=new THREE.Object3D();list.forEach((c,i)=>{d.position.set(0,0,0);d.rotation.set(0,0,0);d.scale.set(1,1,1);set(d,c,i);d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.instanceMatrix.needsUpdate=true;g.add(m);return m};
@@ -3774,7 +3774,7 @@ function arBuild(key){if(arKey===key)return;arKey=key;arGroup.userData.lkGlow=fa
       arSolids.push({x:c.x,z:c.z,r:.5,top:.8});AR.sbTables.push({k:w.k,x:c.x,z:c.z,mesh:piv});
       const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.3),new THREE.MeshBasicMaterial({map:textTex([w.name.toUpperCase()],{bg:'#101218',color:'#'+new THREE.Color(w.col).getHexString(),font:'bold 60px Inter, sans-serif',w:440,h:120}),toneMapped:false}));
       sg.position.set(c.x,1.8,c.z);g.add(sg)});
-    {const sg=plane(new THREE.MeshBasicMaterial({map:textTex(['SANDBOX','','Step on a ring to become that monster.','Walk up to a table to grab a weapon.','Then hunt the townsfolk.'],{bg:'#101218',color:'#7affc8',font:'bold 46px "Special Elite", monospace',w:900,h:440}),toneMapped:false}),3.6,1.76,Ps.x,4.3,(cells('3')[0]||Ps).z-2.7,0,0)}
+    {const sg=plane(new THREE.MeshBasicMaterial({map:textTex(['SANDBOX','','Step on a ring to become that monster.','Walk up to a table to grab a weapon.','Then hunt the creatures.'],{bg:'#101218',color:'#7affc8',font:'bold 46px "Special Elite", monospace',w:900,h:440}),toneMapped:false}),3.6,1.76,Ps.x,4.3,(cells('3')[0]||Ps).z-2.7,0,0)}
     light(Ps.x,4.5,Ps.z-3,0xfff0d8,1.1,16);
     arMerge(g,AR.sbTables.map(t=>t.mesh).concat(AR.sbStat),18);AR.fog=[0x0c1222,22,95];AR.hemi=[0x8a9ac8,0x2a2a22,.95];AR.exp=1.3}
   else{ // school
@@ -3979,12 +3979,12 @@ function huntVis(dt){if(level!==7)huntHostTick();const on=HUNT.on&&level===7,now
   // monster speed: faster hand launches in VR (walking speed on screen is in the movement code)
   if(typeof GL_BASE!=='undefined'){const mon=huntIsMon(),sb=level===8?SB_MON():null;GL.maxJump=mods.speed?13:mon?10:sb?Math.min(13,GL_BASE.maxJump*(.65+.35*sb.jump)):GL_BASE.maxJump;GL.mult=mods.speed?1.7:mon?1.55:sb?Math.min(1.75,GL_BASE.mult*(.7+.3*sb.speed)):GL_BASE.mult}}
 
-/* ---------- SANDBOX: be any monster from the game and hunt the townsfolk with claws, an axe, spears, a flamethrower or bombs ---------- */
+/* ---------- SANDBOX: be any monster from the game and hunt the creatures with claws, an axe, spears, a flamethrower or bombs ---------- */
 const SB_MONS=[
   {k:'bone',ch:'1',name:'The Bone Thing',col:0xff3a2a,speed:1.3,jump:1.35,notice:13,power:1.2,desc:'fast, with a snapping jaw'},
-  {k:'beast',ch:'2',name:'The Beast',col:0xd8e4ff,speed:1.55,jump:1.8,notice:17,power:1.3,desc:'the fastest, with huge leaps, but people hear it coming'},
+  {k:'beast',ch:'2',name:'The Beast',col:0xd8e4ff,speed:1.55,jump:1.8,notice:17,power:1.3,desc:'the fastest, with huge leaps, but they hear it coming'},
   {k:'mut',ch:'3',name:'Subject 9',col:0x9aff6a,speed:1.4,jump:1.45,notice:10,power:1.1,desc:'quick and quiet'},
-  {k:'miner',ch:'4',name:'The Miner',col:0xffb040,speed:1.0,jump:1.0,notice:13,power:2.3,desc:'slow, but every hit sends people flying'},
+  {k:'miner',ch:'4',name:'The Miner',col:0xffb040,speed:1.0,jump:1.0,notice:13,power:2.3,desc:'slow, but every hit sends them flying'},
   {k:'mourner',ch:'5',name:'The Hooded One',col:0xb08aff,speed:1.2,jump:1.2,notice:4.5,power:1.0,desc:'nobody notices it until it is right next to them'}];
 const SB_WEAP=[
   {k:'claws',ch:'c',name:'Claws',col:0xffe0c0},
@@ -4174,12 +4174,12 @@ const sbHandPrev=[new THREE.Vector3(),new THREE.Vector3()],sbHandCD=[0,0];
 function sbVRMelee(dt){const w=sbWeap;grips.forEach((g,i)=>{const src=g.userData.src;if(!src||i>1)return;g.getWorldPosition(_sbA);g.getWorldQuaternion(_sbQ);_sbF.set(0,0,-1).applyQuaternion(_sbQ);
   const right=src.handedness==='right',stab=w==='spear'&&right,on=w==='claws'||(w==='axe'&&right)||stab;if(stab){const c=ctrls.find(c=>c.userData.hand==='right');if(c){c.getWorldPosition(_sbA);c.getWorldQuaternion(_sbQ);_sbF.set(0,0,-1).applyQuaternion(_sbQ)}}
   const tip=_sbB.copy(_sbA).addScaledVector(_sbF,w==='axe'?.72:stab?1.3:.14),prev=sbHandPrev[i];
-  if(!sbHandInit||!on){prev.copy(tip);return}const v=_sbC.subVectors(tip,prev),mx=(prev.x+tip.x)/2,mz=(prev.z+tip.z)/2,px=prev.x,pz=prev.z;v.divideScalar(Math.max(dt,1/120));prev.copy(tip);sbHandCD[i]-=dt;if(v.length()<1.5||sbHandCD[i]>0)return;let best=null,bd=9;
+  sbHandCD[i]-=dt;if(!sbHandInit||!on){prev.copy(tip);rig.worldToLocal(prev);return}rig.localToWorld(prev);const v=_sbC.subVectors(tip,prev),mx=(prev.x+tip.x)/2,mz=(prev.z+tip.z)/2,px=prev.x,pz=prev.z;v.divideScalar(Math.max(dt,1/120));prev.copy(tip);rig.worldToLocal(prev);if(v.length()<1.5||sbHandCD[i]>0)return;let best=null,bd=9;
   for(const p of sbPeople){if(p.state==='gone'||p.gibbed)continue;const c=p.root.position,d=Math.min(Math.hypot(tip.x-c.x,tip.z-c.z),Math.hypot(mx-c.x,mz-c.z),Math.hypot(px-c.x,pz-c.z));if(d>(w==='axe'?.95:stab?.6:.85)||tip.y<c.y-.2||tip.y>c.y+2)continue;const q=d+(sbAlive(p)?0:5);if(q<bd){bd=q;best=p}}
   if(best){const p=best,k=Math.min(1,6/v.length())*(w==='axe'?1.6:1.1);sbHit(p,v.x*k,Math.max(2.6,v.y*k*.5+2.6),v.z*k);sbHandCD[i]=.25;buzz(hands[i],.9,60)}});sbHandInit=true}
 function sbRoar(){if(level!==8||sbRoarCD>0)return;sbRoarCD=5;nsfx.roar?.(0,1);sbShake=Math.max(sbShake,.25);let n=0;
   for(const p of sbPeople){if(p.state!=='walk'&&p.state!=='flee')continue;const c=p.root.position;if(Math.hypot(c.x-head.x,c.z-head.z)<14){p.state='cower';p.cowerT=3;n++}}
-  hint(n?`ROAR! ${n} ${n>1?'people':'person'} froze in fear.`:'ROAR!',1400)}
+  hint(n?`ROAR! ${n} ${n>1?'creatures':'creature'} froze in fear.`:'ROAR!',1400)}
 
 // ---- sounds (made on the fly, like the rest of the game's)
 function sbPan(P){camera.getWorldDirection(_sbS);const dx=P.x-head.x,dz=P.z-head.z,d=Math.hypot(dx,dz)||1;return Math.max(-1,Math.min(1,(dx*-_sbS.z+dz*_sbS.x)/d))}
@@ -4193,7 +4193,7 @@ function sbBoomSnd(P){const v=Math.max(.25,sbVol(P));const d=aOut(sbPan(P));if(!
 // ---- what you hold: on a screen a weapon in view (first person) or your monster in front of you (third person); in VR on your controllers
 const sbView=new THREE.Group();camera.add(sbView);sbView.visible=false;
 const sbVRR=new THREE.Group(),sbVRL=new THREE.Group(),sbTPW=new THREE.Group();sbVRR.visible=sbVRL.visible=false;sbGroup.add(sbTPW);
-function sbViewSet(){goreWet=0;for(const g of[sbView,sbVRR,sbVRL,sbTPW])while(g.children.length)g.remove(g.children[0]);const w=sbWeap;
+function sbViewSet(){goreWet=0;sbHandInit=false;for(const g of[sbView,sbVRR,sbVRL,sbTPW])while(g.children.length)g.remove(g.children[0]);const w=sbWeap;
   if(w==='claws'){const l=sbWeaponMesh('claws'),r=sbWeaponMesh('claws');l.position.set(-.26,-.27,-.42);r.position.set(.26,-.27,-.42);sbView.add(l,r);sbVRR.add(sbWeaponMesh('claws'));sbVRL.add(sbWeaponMesh('claws'))}
   else{const v=sbWeaponMesh(w);v.position.set(.27,-.28,-.42);if(w==='spear')v.position.z=.15;if(w==='bomb')v.position.set(.24,-.22,-.45);if(w==='flame'){v.position.set(.24,-.27,-.5);v.scale.setScalar(.75)}sbView.add(v);sbVRR.add(sbWeaponMesh(w))}
   const t=sbWeaponMesh(w);t.scale.setScalar(1.3);sbTPW.add(t)}
@@ -4279,7 +4279,7 @@ addEventListener('mouseup',e=>{if(e.button===0)sbHold=false});addEventListener('
 function buildSandboxStand(){const x=HX+HW-.65,z=7,col=0x30e0a0,white=M({color:0xf2f0ea,roughness:.6});
   const b=(m,cx,cy,cz,sx,sy,sz)=>{const o=new THREE.Mesh(G.box,m);o.scale.set(sx,sy,sz);o.position.set(cx,cy,cz);hubGroup.add(o);return o};
   b(white,x,.4,z,.8,.8,1.6);b(M({color:col,roughness:.5}),x,.805,z,.82,.012,1.62);hubBoxes.push([x-.4,x+.4,z-.8,z+.8,.8]);
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.5),new THREE.MeshBasicMaterial({map:textTex(['SANDBOX','play as any monster','','Pick a monster, grab a weapon','(claws, axe, spears, flamethrower,','bombs) and hunt the townsfolk.'],{bg:'#06180f',color:'#7affc8',font:'bold 52px "Special Elite", monospace',w:900,h:520}),toneMapped:false}));
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.5),new THREE.MeshBasicMaterial({map:textTex(['SANDBOX','play as any monster','','Pick a monster, grab a weapon','(claws, axe, spears, flamethrower,','bombs) and hunt the creatures.'],{bg:'#06180f',color:'#7affc8',font:'bold 52px "Special Elite", monospace',w:900,h:520}),toneMapped:false}));
   scr.position.set(HX+HW-.04,2.55,z);scr.rotation.y=-Math.PI/2;hubGroup.add(scr);b(M({color:0x2a2d33}),HX+HW-.02,2.55,z,.02,1.64,2.74);
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.7),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3}));fl.rotation.x=-Math.PI/2;fl.position.set(x-1.1,.006,z);hubGroup.add(fl);
   const btn=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.1,24),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.6,roughness:.3}));btn.position.set(x+.05,.86,z);hubGroup.add(btn);
@@ -4952,7 +4952,7 @@ function ending(kind){
 
 
 /* ---------- MULTIPLAYER: rooms by code (PeerJS), other players as creatures ---------- */
-const MP_VER=2,GAME_VER='2026-12-22b'; // bump GAME_VER with every update: it says which game is newer
+const MP_VER=2,GAME_VER='2026-12-22c'; // bump GAME_VER with every update: it says which game is newer
 const GAME_HASH=(()=>{let h=5381;const sc=(document.currentScript||document.scripts[document.scripts.length-1]).textContent;for(let i=0;i<sc.length;i++)h=(h*33^sc.charCodeAt(i))>>>0;return h.toString(36)})(); // any change at all = a different game
 const OWNER_HASH='e10de06d19a6cf6c3803a1347fc29f41546fb766435d816bbafdf6a85100f54f';let mpOwnerCode='';try{mpOwnerCode=localStorage.getItem('hollowOwner')||''}catch(e){}
 async function mpSha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t||'').toUpperCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
