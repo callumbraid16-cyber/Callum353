@@ -1,5 +1,5 @@
 // Builds The Ravine: node build_map.mjs  ->  ../ravine.glb   (y is up, 1 unit = 1 metre)
-import {T,log,R,reseed,clump,boulder,setGround,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save} from './kit.mjs';
+import {T,log,R,reseed,clump,boulder,setGround,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save,keep} from './kit.mjs';import {scan,tent} from './places.mjs';
 /* ---------- the land ---------- */
 const STUMP={x:-4,z:-17,y:2.7,r:4.95,ri:4.1,h:12.5},PAV={x:11,z:-7,y:1.1};
 function ground0(x,z){return 1.1*noise(x*.07,3.3,z*.07)+.55*noise(x*.19,8.1,z*.19)+.16*noise(x*.6,1.7,z*.6)+3*Math.exp(-((x-STUMP.x)**2+(z-STUMP.z)**2)/95)-1.1*Math.exp(-((x-z*.25-1)**2)/10)*ss(-9,-2,z)+.5}
@@ -129,8 +129,10 @@ for(let i=0;i<34;i++){const a=i/34*6.283+rr(-.07,.07),r=wallR(a)+rr(1.5,5);tree(
 for(const[x,z,s]of[[7.5,-14,1.5],[-19,-7,1.8],[19.5,5.5,1.3],[20.5,-5.5,1.6],[-7.5,17.5,1.6],[10.5,13,1.1],[-2,-7.2,.7],[5.2,-3.4,.8],[-15,-12.5,1.2],[18,11.5,1.7],[-1.5,21,1.8],[8.5,1.6,.6],[-6.2,2.8,.9]])boulder(x,z,s);
 for(let i=0;i<60;i++){const a=R()*6.28,r=rr(8,24),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x-STUMP.x,z-STUMP.z)<7||Math.abs(x-PAV.x)<3.8&&Math.abs(z-PAV.z)<3)continue;const m=mat('leaves');for(let k=0;k<2;k++)clump(V(x+rr(-.6,.6),ground(x,z)-.05,z+rr(-.6,.6)),V(rr(-.7,.7),1,rr(-.7,.7)).normalize(),rr(.55,.95))}
 // the empty camp: sagging tent, cold fire ring, a lantern still burning
-{const m=mat('cloth'),q=Q(.5),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(TENT),n=8;for(const s of[-1,1])for(const f of[1,-1]){const b=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=i/n,v=j/n,p=L(mix(-1.3,1.3,u),1.45*(1-v)-.12*Math.sin(u*3.14)*(1-v)-.02,s*(v*1.15-.16*Math.sin(v*3.14))+.03*noise(u*6,v*6,s)),nn=V(.0,.62,s*.78).applyQuaternion(q).multiplyScalar(f);b.push(vtx(m,p.addScaledVector(nn,f*.004),nn,u*2,v*1.5,f>0?1:.6))}for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=b[j*(n+1)+i],B=a+1,d=a+n+1,c=d+1;m.I.push(...((s>0)===(f>0)?[a,c,B,a,d,c]:[a,B,c,a,c,d]))}}
-  for(const x of[-1.32,1.32]){beam('wood',L(x,-.2,0),L(x,1.52,0),.05)}lantern(L(1.9,.14,.7),1,1,0);const F=L(3.1,0,-.4);F.y=ground(F.x,F.z);for(let i=0;i<9;i++)boulder(F.x+Math.cos(i*.7)*.62,F.z+Math.sin(i*.7)*.62,.17,.1);for(let i=0;i<4;i++)beam('bark',F.clone().add(V(Math.cos(i*1.5)*.4,.06,Math.sin(i*1.5)*.4)),F.clone().add(V(-Math.cos(i*1.5)*.15,.28,-Math.sin(i*1.5)*.15)),.07,.07,{tint:.35})}
+{const q=Q(.5),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(TENT);
+  R();R();R();R();R();R(); // (the old tent poles used these)
+  keep(77,()=>{const g=(x,z,y=0)=>{const p=L(x,0,z);p.y=ground(p.x,p.z)+y;return p};tent(L,.5);scan('stool',0,g(3.5,1.25),1.1,1);scan('pot',0,g(2.45,.75),2,1);scan('boots',0,g(1.75,-.45),2.2,1);for(const[x,z]of[[2.6,.95],[2.75,.72]])scan('tin',0,g(x,z),x*3,.9)});
+  lantern(L(1.9,.14,.7),1,1,0);const F=L(3.1,0,-.4);F.y=ground(F.x,F.z);for(let i=0;i<9;i++)boulder(F.x+Math.cos(i*.7)*.62,F.z+Math.sin(i*.7)*.62,.17,.1);for(let i=0;i<4;i++)beam('bark',F.clone().add(V(Math.cos(i*1.5)*.4,.06,Math.sin(i*1.5)*.4)),F.clone().add(V(-Math.cos(i*1.5)*.15,.28,-Math.sin(i*1.5)*.15)),.07,.07,{tint:.35})}
 // lantern posts on two platforms, signs, and the cave's candles
 for(const[i,a]of[[1,2.2],[3,-1.2],[5,1.9]]){const p=PL[i],b=V(p.x+Math.cos(a)*(p.r-.2),p.y-.1,p.z+Math.sin(a)*(p.r-.2)),t=b.clone().add(V(0,2,0)),e=t.clone().add(V(-Math.cos(a)*.55,-.05,-Math.sin(a)*.55));beam('wood',b,t,.1);beam('wood',t,e,.07);lantern(e.clone().add(V(0,-.45,0)),2,1.15,.25)}
 {const x=1.6,z=-9.4,y=ground(x,z),n=V(-.25,0,-1).normalize();beam('wood',V(x,y-.4,z),V(x,y+1.75,z),.1);sign(V(x,y+1.4,z).addScaledVector(n,.07),n,1,.7)}
@@ -140,4 +142,5 @@ for(const[i,a]of[[1,2.2],[3,-1.2],[5,1.9]]){const p=PL[i],b=V(p.x+Math.cos(a)*(p
   const b=CAVE[2][0];let y=b.y;while(solid(b.x,y,b.z)<0)y+=.03;lantern(V(b.x,y-.5,b.z),3,.9,.35)}
 twigs.sort(()=>R()-.5).slice(0,9).forEach(p=>effigy(p));
 const extras={walkies:WALKIES,stump:[STUMP.x,STUMP.y,STUMP.z],doors:[[doorA,.95,.7,1.75],[UP.a,UP.y+.95,.8,1.15]],fire:(p=>[p.x,ground(p.x,p.z),p.z])(V(3.1,0,-.4).applyQuaternion(Q(.5)).add(TENT)),platforms:PL.map(p=>[p.x,p.y,p.z,p.r]),radio:RADIO.toArray(),spawn:[STUMP.x-Math.cos(doorA)*1.7,STUMP.y+.1,STUMP.z-Math.sin(doorA)*1.7],look:[Math.cos(doorA),0,Math.sin(doorA)],lanterns,cave:CAVE[4][0].toArray()};
-await save('ravine.glb','The Ravine',extras);
+const more={canvas:{c:'canvas.jpg',n:'canvas_n.jpg'},seat:{c:'seat.jpg',n:'seat_n.jpg'}};more.bedding=more.canvas;for(const n of['stool','pot','boots','tin'])more['s_'+n]={c:`s_${n}.jpg`,n:`s_${n}_n.jpg`};
+await save('ravine.glb','The Ravine',extras,true,more);

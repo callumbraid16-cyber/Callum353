@@ -150,7 +150,7 @@ const MATS={};let RAVG,RAV,bvh,mats=[],map,INFO,glows=[[],[],[],[]],ready=false;
 const got={},gltf=(f,done)=>new GLTFLoader().load('./'+f,done,e=>{got[f]=e.loaded;const n=Object.values(got).reduce((a,b)=>a+b,0);if(!ready)$('play').textContent='Loading '+Math.min(99,Math.round(n/INFO_SIZE*100))+'%'},e=>{console.error(e);$('play').textContent='The map did not load. Refresh to try again.'});
 let waiting=4,woodsG,monsterG;const loaded=()=>{if(--waiting)return;woods.build(woodsG);monster.build(monsterG);ready=true;$('play').disabled=false;$('play').textContent='Play';tut.boot()};
 // one collision mesh out of everything solid
-function solidMesh(by){const mats=[],P=[],I=[];let nv=0;for(const n in by){if(/leaves|glow|signs|boards|wax|fungus/.test(n))continue;const q=by[n].geometry,b=nv;P.push(q.attributes.position.array);const ix=q.index.array,a=new Uint32Array(ix.length);for(let i=0;i<ix.length;i++)a[i]=ix[i]+b;I.push(a);nv+=q.attributes.position.count;mats.push([nv,n])}
+function solidMesh(by){const mats=[],P=[],I=[];let nv=0;for(const n in by){if(/leaves|glow|signs|boards|wax|fungus|soft|decal/.test(n))continue;const q=by[n].geometry,b=nv;P.push(q.attributes.position.array);const ix=q.index.array,a=new Uint32Array(ix.length);for(let i=0;i<ix.length;i++)a[i]=ix[i]+b;I.push(a);nv+=q.attributes.position.count;mats.push([nv,n])}
   const cat=(L,A)=>{const o=new A(L.reduce((s,a)=>s+a.length,0));let k=0;for(const a of L){o.set(a,k);k+=a.length}return o},cg=new T.BufferGeometry();cg.setAttribute('position',new T.BufferAttribute(cat(P,Float32Array),3));cg.setIndex(new T.BufferAttribute(cat(I,Uint32Array),1));const bvh=new MeshBVH(cg);bvh.geo=cg;return{bvh,mats}}
 gltf('ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);LOOK.fromArray(INFO.look);const by={};
   map.traverse(o=>{if(o.isMesh)by[o.name]=o});const an=lite?4:8;for(const n in by){const t=by[n].material;for(const k of['map','normalMap'])if(t[k])t[k].anisotropy=an}
@@ -162,7 +162,7 @@ gltf('ravine.glb',g=>{map=g.scene;INFO=map.userData;START.fromArray(INFO.spawn);
 gltf('lab.glb',g=>{lab.build(g);loaded()});
 gltf('woods.glb',g=>{woodsG=g;loaded()});
 gltf(lite?'monster_lite.glb':'monster.glb',g=>{monsterG=g;loaded()});
-const INFO_SIZE=33.2e6;
+const INFO_SIZE=39.2e6;
 
 /* ---------- mist and floating dust ---------- */
 const puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random()*30,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.6,s=12+Math.random()*20,k=g.createRadialGradient(x,y,0,x,y,s);k.addColorStop(0,'rgba(255,255,255,.07)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
@@ -438,12 +438,13 @@ const woods=(()=>{const W={bag:{log:0,can:0},places:0,best:0,notes:0},CS=22,CELL
   const H=(x,z)=>{const[k,y]=flat(x,z);return k>=1?y:raw(x,z)*(1-k)+y*k};
   W.height=(x,z)=>H(x-WX,z);W.home=()=>Math.hypot(head.x-WX,head.z);W.inside=(q=head)=>Math.abs(q.x-WX)<3&&Math.abs(q.z)<2.6&&q.y<4;
   /* what everything is made of */
-  const ALIAS={pine:'bark',logs:'wood',plank:'wood',heart:'wood',chink:'rock',pane:'glass',rug:'cloth',s_mossrock:'rock',s_stump:'bark',s_deadlog:'bark',s_twigs:'bark',s_stove:'metal',s_barrel:'wood',s_bucket:'wood',s_axe:'wood'};let cover={};
+  const ALIAS={pine:'bark',logs:'wood',plank:'wood',heart:'wood',chink:'rock',pane:'glass',rug:'cloth',s_mossrock:'rock',s_stump:'bark',s_deadlog:'bark',s_twigs:'bark',s_stove:'metal',s_barrel:'wood',s_bucket:'wood',s_axe:'wood',hull:'metal',frame:'metal',stripe:'metal',iron:'metal',steel:'metal',canvas:'cloth',bedding:'cloth',seat:'cloth',soil:'ground',grave:'rock',epitaph:'rock',s_suitcase:'wood',s_spade:'metal',s_lamp:'wood',s_vest:'cloth',s_pot:'metal',s_stool:'wood',s_tin:'metal',s_boots:'cloth',s_firepit:'rock'};let cover={};
   function look(m,o){for(const k of['map','normalMap'])if(o[k])o[k].anisotropy=lite?3:8;
     if(m==='logs'||m==='plank'){const w=MATS.wood,q=new T.MeshStandardMaterial({map:w.map,normalMap:w.normalMap,roughness:m==='logs'?.95:.8});q.normalScale.setScalar(1.7);q.color.setRGB(...(m==='logs'?[.31,.36,.41]:[.34,.35,.38]));return patch(q,m==='logs'?{key:'logs',...MOSS('.2*smoothstep(1.1,.0,vWP.y)-.08','.16*smoothstep(.55,.95,vWN.y)*smoothstep(2.6,3.2,vWP.y)')}:{})}
     if(m==='heart'){const h=MATS.heart,q=new T.MeshStandardMaterial({map:h.map,normalMap:h.normalMap,roughness:.95});q.color.setRGB(.42,.45,.48);return patch(q,{})}
     if(m==='pine'){o.normalScale.setScalar(1.8);return patch(o,{key:'pine',...MOSS('.26*smoothstep(2.4,.0,vWP.y)-.05','.14*vWN.y+.07*vWN.x')})}
     if(m==='leavesplants'){o.side=T.DoubleSide;o.alphaToCoverage=true;for(const[k,f]of[['fern',lite?17:27],['grass',lite?11:19]]){const c=new T.MeshStandardMaterial({map:o.map,alphaTest:.4,side:T.DoubleSide,roughness:.9,alphaToCoverage:true});if(k==='grass')c.color.setRGB(.6,.56,.43);else c.color.setRGB(.78,.78,.66);cover[k]=patch(c,{key:k,wind:'.03',fade:f})}return patch(o,{key:'fir',wind:'.045'})}
+    if(m==='hull'||m==='stripe'||m==='frame'){o.roughness=.62;o.metalness=.25;o.normalScale.setScalar(1.2);return patch(o,{})}if(m==='soil'){o.normalScale.setScalar(1.1);return patch(o,{})}if(/^(canvas|bedding|seat)$/.test(m)){o.roughness=m==='seat'?.6:.85;return patch(o,{})}if(/^(grave|epitaph)$/.test(m)){o.normalScale.setScalar(1.5);o.color.setScalar(.72);return patch(o,{})}if(m==='decal'){o.alphaToCoverage=true;return patch(o,{})}
     if(m==='chink')o.color.multiplyScalar(.45);if(m==='pane'){o.transparent=true;o.opacity=.45;o.roughness=.12;o.depthWrite=false}if(/^s_/.test(m)){o.normalScale.setScalar(1.4);if(m==='s_mossrock')o.color.setScalar(.62);if(m==='s_stove')o.roughness=.6}else if(!/^(rug|chink|heart)$/.test(m))o.side=T.DoubleSide;return patch(o,{})}
   let floor;function skins(own){const G=RAVG,L=own.litter;floor=patch(new T.MeshStandardMaterial({roughness:.96}),{...FLOOR,u:{tG:{value:G.map},tGn:{value:G.normalMap},tR:{value:L.map},tRn:{value:L.normalMap}}})}
   /* pieces from woods.glb */
