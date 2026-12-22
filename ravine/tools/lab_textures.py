@@ -26,7 +26,7 @@ def labsigns(n=1024):
     Y='#c98a1c'; K='#15130f'; W='#e6e2d2'
     cell(0,0,Y,[('SECTOR 2',84,120,K),('SEALED',104,230,'#7d1410'),('nobody goes in',40,370,K)],True)
     cell(1,0,Y,[('SECTOR 3',84,120,K),('SEALED',104,230,'#7d1410'),('something came out',40,370,K)],True)
-    cell(0,1,W,[('NIGHT SHIFT RULES',46,34,'#7d1410'),('1. Keep the fire alive',36,130,K),('2. Sticks are by the tent',36,196,K),('3. No fire? Get up high',36,262,K),('4. Stay until 6 AM',36,328,K),('5. Do not count the tanks',36,414,'#7d1410')])
-    cell(1,1,'#12302e',[('THE RAVINE',74,110,'#bff5e6'),('STEP INTO',56,250,W),('THE RING',56,318,W)])
+    cell(0,1,W,[('NIGHT SHIFT RULES',46,34,'#7d1410'),('1. Keep the fire alive',36,130,K),('2. Go far, find more',36,196,K),('3. No fire? Get up high',36,262,K),('4. Stay until 6 AM',36,328,K),('5. Do not count the tanks',36,414,'#7d1410')])
+    cell(1,1,'#12302e',[('THE FOREST',74,110,'#bff5e6'),('STEP INTO',56,250,W),('THE RING',56,318,W)])
     im.save(f'{OUT}/labsigns.jpg',quality=88)
 if __name__=='__main__': tile(); panel(); labsigns()

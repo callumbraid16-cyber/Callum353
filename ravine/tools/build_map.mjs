@@ -1,5 +1,5 @@
 // Builds The Ravine: node build_map.mjs  ->  ../ravine.glb   (y is up, 1 unit = 1 metre)
-import {T,log,R,reseed,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save} from './kit.mjs';
+import {T,log,R,reseed,clump,boulder,setGround,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save} from './kit.mjs';
 /* ---------- the land ---------- */
 const STUMP={x:-4,z:-17,y:2.7,r:4.95,ri:4.1,h:12.5},PAV={x:11,z:-7,y:1.1};
 function ground0(x,z){return 1.1*noise(x*.07,3.3,z*.07)+.55*noise(x*.19,8.1,z*.19)+.16*noise(x*.6,1.7,z*.6)+3*Math.exp(-((x-STUMP.x)**2+(z-STUMP.z)**2)/95)-1.1*Math.exp(-((x-z*.25-1)**2)/10)*ss(-9,-2,z)+.5}
@@ -26,8 +26,6 @@ function terrain(){const S=.62,X0=-46,Z0=-46,Y0=-6,nx=149,nz=149,ny=59,D=new Flo
   const tri=(a,b,c)=>{const A=pos[a],r=Math.hypot(A.x,A.z);if(r>34&&A.y>12||r>43)return;const n=V().subVectors(pos[b],A).cross(V().subVectors(pos[c],A)).normalize(),up=n.y>.6,ax=up?1:Math.abs(n.x)>Math.abs(n.z)?0:2,m=mat(up?'ground':'rock');m.I.push(put(a,ax,m,up),put(b,ax,m,up),put(c,ax,m,up))};
   for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const s=D[id(i,j,k)]>0;for(let ax=0;ax<3;ax++){const o=ax===0?id(i+1,j,k):ax===1?id(i,j+1,k):id(i,j,k+1);if(s===D[o]>0)continue;
     const g=(a,b)=>ax===0?vi[id(i,j-a,k-b)]:ax===1?vi[id(i-b,j,k-a)]:vi[id(i-a,j-b,k)];let q=[g(0,0),g(1,0),g(1,1),g(0,1)];if(q.some(v=>v<0))continue;if(!s)q.reverse();tri(q[0],q[1],q[2]);tri(q[0],q[2],q[3])}}}
-function boulder(x,z,s,sink=.35,y){const g=new T.IcosahedronGeometry(1,5),p=g.attributes.position,o=R()*99,sc=V(rr(.8,1.3),rr(.6,.95),rr(.8,1.2)),f=v=>{let q=1+.34*noise(v.x*1.1+o,v.y*1.1+o,v.z*1.1)+.13*noise(v.x*2.7+o,v.y*2.7+o,v.z*2.7)+.05*noise(v.x*6+o,v.y*6+o,v.z*6);return v.clone().multiply(sc).multiplyScalar(s*q)};
-  const m=mat('rock'),c=V(x,(y??ground(x,z))+s*(sc.y-sink-.3),z),map=new Map();for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),key=v.toArray().map(q=>q.toFixed(4)).join();if(!map.has(key)){const a=V(0,1,0).cross(v);if(a.lengthSq()<1e-6)a.set(1,0,0);a.normalize();const b=v.clone().cross(a),e=.05,w=f(v),n=f(v.clone().addScaledVector(a,e).normalize()).sub(w).cross(f(v.clone().addScaledVector(b,e).normalize()).sub(w)).normalize();if(n.dot(v)<0)n.negate();const u=w.add(c);map.set(key,vtx(m,u,n,(u.x+u.z*.5)/3,(u.y+u.z*.5)/3))}m.I.push(map.get(key))}}
 /* ---------- the giant hollow stump ---------- */
 const doorA=1.25,winA=[[-.9,7.1],[3.3,6.5],[4.6,8.2]],UP={a:2.45,y:6.2}; // angles measured from +x towards +z
 function stump(){const m=mat('bark'),hm=mat('heart'),nt=132,ny=46,C=V(STUMP.x,STUMP.y,STUMP.z),top=a=>STUMP.h+1.1*noise(Math.cos(a)*2.2,4,Math.sin(a)*2.2)+.7*noise(Math.cos(a)*7,1,Math.sin(a)*7);
@@ -94,9 +92,6 @@ const segD=(x,z,a,b)=>{const ex=b.x-a.x,ez=b.z-a.z,t=cl(((x-a.x)*ex+(z-a.z)*ez)/
 function blocked(p){for(const q of PL)if(Math.hypot(p.x-q.x,p.z-q.z)<q.r+.35&&p.y>q.y-1.3&&p.y<q.y+2.1)return true;for(const[a,b]of[...LINKS,...RAMPS]){const[d,y]=segD(p.x,p.z,a,b);if(d<1.05&&p.y>y-1.4&&p.y<y+1.9)return true}
   if(Math.hypot(p.x-STUMP.x,p.z-STUMP.z)<5.6&&p.y<STUMP.y+13.5)return true;if(Math.abs(p.x-PAV.x)<4.1&&Math.abs(p.z-PAV.z)<3.4&&p.y<5.8)return true;return Math.hypot(p.x,p.z)>25.5&&p.y<27}
 const twigs=[];let treeN=0;
-function clump(p,d,s){const m=mat('leaves'),tint=rr(.7,1.12);for(let i=0;i<4;i++){const dir=d.clone().multiplyScalar(.9).add(V(rr(-1,1),rr(-.45,.7),rr(-1,1))).normalize(),side=V().crossVectors(dir,V(rr(-.5,.5),1,rr(-.5,.5))).normalize(),nrm=V().crossVectors(side,dir).normalize();if(nrm.y<0)nrm.negate();const L=s*rr(.85,1.25),o=p.clone().addScaledVector(dir,-.12*L),id=[];
-    for(let k=0;k<=2;k++)for(const u of[-.5,.5]){const f=k/2,q=o.clone().addScaledVector(dir,L*f).addScaledVector(side,u*L).add(V(0,-.22*L*f*f,0));id.push(vtx(m,q,nrm.clone().multiplyScalar(.6).add(V(0,.5,0)).addScaledVector(dir,.35*f).addScaledVector(side,u*.5).normalize(),u+.5,1-f,tint*mix(.55,1,f)))}
-    m.I.push(id[0],id[1],id[3],id[0],id[3],id[2],id[2],id[3],id[5],id[2],id[5],id[4])}}
 function tree(x,z,H,r,o={}){reseed(7001+treeN++*131);const y0=(o.y??ground(x,z))-.35,l=o.lean??.6,la=R()*6.28,f1=R()*9,path=[],K=o.far?6:13,at=t=>V(x+Math.cos(la)*l*t*t+.35*noise(f1,t*3,1)*H*.08,y0+H*t,z+Math.sin(la)*l*t*t+.35*noise(f1,t*3,9)*H*.08);
   const pin=o.pin?at((o.pin-y0)/H).sub(V(x,o.pin,z)):V();const P=t=>{const p=at(t);p.x-=pin.x*Math.min(1,t*4);p.z-=pin.z*Math.min(1,t*4);return p};for(let i=0;i<=K;i++)path.push(P(Math.pow(i/K,1.25)));
   const rad=t=>r*(1-.72*t);tube('bark',path,(i,_,a)=>{const h=path[i].y-y0;return rad(h/H)*(1+.07*Math.sin(a*3+h)+.06*Math.sin(a*5-h*.7))+(o.far?0:r*1.15*Math.exp(-h/.38)*(.35+.65*Math.pow(.5+.5*Math.sin(a*5+f1),2)))},o.far?6:12,{ur:Math.max(2,Math.round(r*7)),vs:1.7});
@@ -123,7 +118,7 @@ function pavilion(){const C=V(PAV.x,PAV.y,PAV.z),W=3.1,D=2.3,H=2.5,rg=1.35;box('
 function effigy(p,s=1){const c=p.clone().add(V(0,-rr(.7,1.3),0));rope(p,c.clone().add(V(0,.3*s,0)),0,.007,1);const q=Q(R()*6),L=(x,y)=>V(x*s,y*s,0).applyQuaternion(q).add(c),k=(a,b)=>tube('bark',[a,a.clone().lerp(b,.5).add(V(rr(-.01,.01),0,rr(-.01,.01))),b],()=>.013*s,5,{vs:.5});
   k(L(0,.32),L(0,-.12));k(L(-.24,.12),L(.24,.14));k(L(0,-.1),L(-.17,-.42));k(L(0,-.1),L(.17,-.42));k(L(-.09,.2),L(.09,.36));k(L(.09,.2),L(-.09,.36));for(const y of[.13,-.1,.28])box('rope',L(0,y),V(.05,.05,.05),q)}
 /* ---------- put it all together ---------- */
-log('terrain');terrain();log('props');stump();PL.forEach(platform);LINKS.forEach(bridge);RAMPS.forEach(ramp);pavilion();
+setGround(ground);log('terrain');terrain();log('props');stump();PL.forEach(platform);LINKS.forEach(bridge);RAMPS.forEach(ramp);pavilion();
 const spots=PL.map(p=>({x:p.x,z:p.z}));PL.forEach((p,i)=>tree(p.x,p.z,[16.5,19,15.5,14.5,19.5,18][i],i===1?.62:.46,{pin:p.y,lean:.5}));
 const TENT=V(-17.5,0,2);TENT.y=ground(TENT.x,TENT.z);
 for(let k=0;k<4000&&spots.length<33;k++){const a=R()*6.283,r=Math.sqrt(R())*22.5,x=Math.cos(a)*r,z=Math.sin(a)*r;if(spots.some(s=>Math.hypot(s.x-x,s.z-z)<3.5)||Math.hypot(x-STUMP.x,z-STUMP.z)<7.9||Math.abs(x-PAV.x)<5.6&&Math.abs(z-PAV.z)<4.6||Math.hypot(x-TENT.x,z-TENT.z)<4||Math.hypot(x-20.5,z)<4||Math.hypot(x+1,z+9)<3.4)continue;

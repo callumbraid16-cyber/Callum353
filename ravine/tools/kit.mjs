@@ -8,7 +8,9 @@ const PM=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i;i--
 const gr=(h,x,y,z)=>{h&=15;const u=h<8?x:y,v=h<4?y:h===12||h===14?x:z;return((h&1)?-u:u)+((h&2)?-v:v)},fd=t=>t*t*t*(t*(t*6-15)+10);
 function noise(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);x-=X;y-=Y;z-=Z;const u=fd(x),v=fd(y),w=fd(z),i=X&255,j=Y&255,k=Z&255,A=PM[i]+j,AA=PM[A&255]+k,AB=PM[(A+1)&255]+k,B=PM[i+1]+j,BA=PM[B&255]+k,BB=PM[(B+1)&255]+k;
   return mix(mix(mix(gr(PM[AA],x,y,z),gr(PM[BA],x-1,y,z),u),mix(gr(PM[AB],x,y-1,z),gr(PM[BB],x-1,y-1,z),u),v),mix(mix(gr(PM[AA+1],x,y,z-1),gr(PM[BA+1],x-1,y,z-1),u),mix(gr(PM[AB+1],x,y-1,z-1),gr(PM[BB+1],x-1,y-1,z-1),u),v),w)}
-const M={};const mat=n=>M[n]||(M[n]={P:[],N:[],U:[],C:[],I:[],k:n==='leaves'?1:0});
+// a part is a separate thing in the same file; its pieces are named part|material
+let part='';const setPart=p=>{part=p?p+'|':''};
+const M={};const mat=n=>M[part+n]||(M[part+n]={P:[],N:[],U:[],C:[],I:[],k:n==='leaves'?1:0});
 const vtx=(m,p,n,u,v,c=1)=>{m.P.push(p.x,p.y,p.z);m.N.push(n.x,n.y,n.z);m.U.push(u,v);m.C.push(c);return m.P.length/3-1};
 /* ---------- shapes ---------- */
 // box: centre, size (x is the long, grain direction), rotation
@@ -38,7 +40,13 @@ function blob(n,c,s,q=Q(),A=12,B=8,tint=1,pw=1){const m=mat(n),id=[];for(let i=0
 function sign(c,n,cell,w,sheet='signs'){const m=mat(sheet),r=V(0,1,0).cross(n).normalize(),u0=cell%2*.5,v0=(cell>>1)*.5,b=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>vtx(m,c.clone().addScaledVector(r,i*w/2).add(V(0,j*w/2,0)).addScaledVector(n,.03),n,u0+(i+1)/4,v0+(1-j)/4));m.I.push(b[0],b[1],b[2],b[0],b[2],b[3]);
   if(cell<2||sheet==='boards')box('wood',c.clone().addScaledVector(n,.005),V(w+.05,w+.05,.04),new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(r,V(0,1,0),n)))}
 // bake the light and write ../<file>
-async function save(file,title,extras){
+let ground=()=>0;const setGround=f=>{ground=f};
+function boulder(x,z,s,sink=.35,y){const g=new T.IcosahedronGeometry(1,5),p=g.attributes.position,o=R()*99,sc=V(rr(.8,1.3),rr(.6,.95),rr(.8,1.2)),f=v=>{let q=1+.34*noise(v.x*1.1+o,v.y*1.1+o,v.z*1.1)+.13*noise(v.x*2.7+o,v.y*2.7+o,v.z*2.7)+.05*noise(v.x*6+o,v.y*6+o,v.z*6);return v.clone().multiply(sc).multiplyScalar(s*q)};
+  const m=mat('rock'),c=V(x,(y??ground(x,z))+s*(sc.y-sink-.3),z),map=new Map();for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),key=v.toArray().map(q=>q.toFixed(4)).join();if(!map.has(key)){const a=V(0,1,0).cross(v);if(a.lengthSq()<1e-6)a.set(1,0,0);a.normalize();const b=v.clone().cross(a),e=.05,w=f(v),n=f(v.clone().addScaledVector(a,e).normalize()).sub(w).cross(f(v.clone().addScaledVector(b,e).normalize()).sub(w)).normalize();if(n.dot(v)<0)n.negate();const u=w.add(c);map.set(key,vtx(m,u,n,(u.x+u.z*.5)/3,(u.y+u.z*.5)/3))}m.I.push(map.get(key))}}
+function clump(p,d,s){const m=mat('leaves'),tint=rr(.7,1.12);for(let i=0;i<4;i++){const dir=d.clone().multiplyScalar(.9).add(V(rr(-1,1),rr(-.45,.7),rr(-1,1))).normalize(),side=V().crossVectors(dir,V(rr(-.5,.5),1,rr(-.5,.5))).normalize(),nrm=V().crossVectors(side,dir).normalize();if(nrm.y<0)nrm.negate();const L=s*rr(.85,1.25),o=p.clone().addScaledVector(dir,-.12*L),id=[];
+    for(let k=0;k<=2;k++)for(const u of[-.5,.5]){const f=k/2,q=o.clone().addScaledVector(dir,L*f).addScaledVector(side,u*L).add(V(0,-.22*L*f*f,0));id.push(vtx(m,q,nrm.clone().multiplyScalar(.6).add(V(0,.5,0)).addScaledVector(dir,.35*f).addScaledVector(side,u*.5).normalize(),u+.5,1-f,tint*mix(.55,1,f)))}
+    m.I.push(id[0],id[1],id[3],id[0],id[3],id[2],id[2],id[3],id[5],id[2],id[5],id[4])}}
+async function save(file,title,extras,textured=true){
 log('bake');
 /* ---------- bake ---------- */
 const names=Object.keys(M),sab=(A,a)=>{const s=new SharedArrayBuffer(a.length*4);new A(s).set(a);return s};let P=[],N=[],kind=[],oP=[],oI=[];
@@ -51,16 +59,16 @@ const bin=[],views=[],acc=[];let off=0;const view=(b,target)=>{b=Buffer.from(b.b
 const accessor=(a,ct,type,count,target,x={})=>{acc.push({bufferView:view(a,target),componentType:ct,count,type,...x});return acc.length-1};
 const images=[],textures=[],tex=f=>{const mime=f.endsWith('png')?'image/png':'image/jpeg';images.push({bufferView:view(fs.readFileSync(new URL('./tex/'+f,import.meta.url))),mimeType:mime,name:f});textures.push({source:images.length-1,sampler:0});return{index:textures.length-1}};
 const materials=[],meshes=[],nodes=[];const TX={ground:1,rock:1,bark:1,wood:1,shingle:1,concrete:1,heart:1,rings:1,tile:1,panel:1};
-for(const n of names){const m=M[n],c=m.P.length/3;if(!c)continue;const col=new Uint8Array(c*4),gl=new Uint8Array(c*4),sk=new Uint8Array(c*4);
+for(const full of names){const n=full.split('|').pop(),m=M[full],c=m.P.length/3;if(!c||n==='occl')continue;const col=new Uint8Array(c*4),gl=new Uint8Array(c*4),sk=new Uint8Array(c*4);
   for(let i=0;i<c;i++){const k=m.o+i,a=cl(mix(.22,1,Math.pow(ao[k],1.15))*m.C[i],0,1)*255;col.set([a,a,a,255],i*4);for(let q=0;q<4;q++)gl[i*4+q]=cl(Math.sqrt(glow[k*5+q]/6),0,1)*255;sk[i*4]=cl(sky[k]*1.25,0,1)*255;sk[i*4+1]=cl(Math.sqrt(glow[k*5+4]/6),0,1)*255}
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<m.P.length;i++){const v=Math.fround(m.P[i]);lo[i%3]=Math.min(lo[i%3],v);hi[i%3]=Math.max(hi[i%3],v)}
   const nb={normalized:true},pr={attributes:{POSITION:accessor(new Float32Array(m.P),5126,'VEC3',c,34962,{min:lo,max:hi}),NORMAL:accessor(new Float32Array(m.N),5126,'VEC3',c,34962),TEXCOORD_0:accessor(new Float32Array(m.U),5126,'VEC2',c,34962),COLOR_0:accessor(col,5121,'VEC4',c,34962,nb),_GLOW:accessor(gl,5121,'VEC4',c,34962,nb),_SKY:accessor(sk,5121,'VEC4',c,34962,nb)},indices:c<65536?accessor(new Uint16Array(m.I),5123,'SCALAR',m.I.length,34963):accessor(new Uint32Array(m.I),5125,'SCALAR',m.I.length,34963),material:materials.length};
-  const g=n.startsWith('glow'),k={name:n,pbrMetallicRoughness:{metallicFactor:n==='metal'?.6:0,roughnessFactor:n==='metal'?.55:n==='wood'?.82:.95}};if(TX[n]){k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');k.normalTexture=tex(n+'_n.jpg')}if(n==='leaves'){k.pbrMetallicRoughness.baseColorTexture=tex('leaves.png');k.alphaMode='MASK';k.alphaCutoff=.4;k.doubleSided=true}if(/signs|boards/.test(n))k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');
+  const g=n.startsWith('glow'),k={name:n,pbrMetallicRoughness:{metallicFactor:n==='metal'?.6:0,roughnessFactor:n==='metal'?.55:n==='wood'?.82:.95}};if(textured&&TX[n]){k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');k.normalTexture=tex(n+'_n.jpg')}if(textured&&n==='leaves'){k.pbrMetallicRoughness.baseColorTexture=tex('leaves.png');k.alphaMode='MASK';k.alphaCutoff=.4;k.doubleSided=true}if(textured&&/signs|boards/.test(n))k.pbrMetallicRoughness.baseColorTexture=tex(n+'.jpg');
   const f={metal:[.05,.045,.04,1],rope:[.2,.15,.09,1],cloth:[.13,.15,.1,1],wax:[.62,.54,.4,1],fungus:[.45,.62,.5,1],glass:[.5,.8,.7,1],steel:[.2,.22,.24,1],paint:[.55,.56,.53,1],hazard:[.7,.38,.03,1]}[n];if(f)k.pbrMetallicRoughness.baseColorFactor=f;if(n==='fungus')k.emissiveFactor=[.008,.11,.07];if(g){k.emissiveFactor=[1,.62,.25];k.pbrMetallicRoughness.baseColorFactor=[1,.7,.35,1]}
-  materials.push(k);meshes.push({name:n,primitives:[pr]});nodes.push({name:n,mesh:meshes.length-1});log(n.padEnd(9),c,'verts',m.I.length/3,'tris')}
+  materials.push(k);meshes.push({name:full,primitives:[pr]});nodes.push({name:full,mesh:meshes.length-1});log(full.padEnd(9),c,'verts',m.I.length/3,'tris')}
 const js={asset:{version:'2.0',generator:'ravine build_map.mjs'},scene:0,scenes:[{name:title,nodes:nodes.map((_,i)=>i),extras}],nodes,meshes,materials,textures,images,samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],accessors:acc,bufferViews:views,buffers:[{byteLength:off}]};
 let J=Buffer.from(JSON.stringify(js));J=Buffer.concat([J,Buffer.alloc((4-J.length%4)%4,32)]);const h=Buffer.alloc(20);h.write('glTF',0);h.writeUInt32LE(2,4);h.writeUInt32LE(28+J.length+off,8);h.writeUInt32LE(J.length,12);h.writeUInt32LE(0x4E4F534A,16);const bh=Buffer.alloc(8);bh.writeUInt32LE(off,0);bh.writeUInt32LE(0x004E4942,4);
 fs.writeFileSync(new URL('../'+file,import.meta.url),Buffer.concat([h,J,bh,...bin]));log('done',((28+J.length+off)/1e6).toFixed(1)+' MB',nv,'verts',lanterns.length,'lights');
 }
 const reseed=n=>{seed=n};
-export {T,log,R,reseed,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save};
+export {T,log,R,reseed,setPart,setGround,boulder,clump,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save};
