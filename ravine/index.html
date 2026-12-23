@@ -27,9 +27,10 @@ button.go{background:#e8a24a;border-color:#e8a24a;color:#17100a}button:disabled{
 #tip{position:absolute;left:0;right:0;bottom:12%;text-align:center;text-shadow:0 1px 6px #000,0 0 2px #000;transition:opacity .6s;opacity:0;padding:0 16px}
 #volL{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:600}#vol{width:150px;accent-color:#e8a24a}
 #cap{position:absolute;left:50%;transform:translateX(-50%);bottom:19%;width:min(680px,88%);text-align:center;text-shadow:0 1px 6px #000,0 0 3px #000;font-size:19px;line-height:1.35}
+#vit{position:absolute;left:14px;top:62px;font-size:13px;color:#f0e8d2;text-shadow:0 1px 4px #000}#vit[hidden]{display:none}#vit div{display:flex;align-items:center;gap:7px;margin-bottom:5px}#vit span{width:48px}#vit b{display:block;width:120px;height:11px;border:1px solid #000a;border-radius:6px;background:#0009;overflow:hidden}#vit i{display:block;height:100%;width:100%;border-radius:6px}#vF{background:#d98a2b}#vH{background:#b3261e}#vit .low{animation:vl .7s infinite alternate}@keyframes vl{to{opacity:.4}}
 #hint{white-space:pre-wrap;position:absolute;left:0;right:0;top:18px;padding:0 90px;text-align:center;color:#ffd48a;text-shadow:0 1px 6px #000,0 0 3px #000}
 #act{position:absolute;left:0;right:0;top:57%;text-align:center;text-shadow:0 1px 6px #000,0 0 3px #000}
-#bE{right:112px;bottom:112px}#bB{right:200px;bottom:148px}#bR{right:112px;bottom:200px}#bX{right:200px;bottom:68px}#bN{right:200px;bottom:228px}#hud button[hidden]{display:none}
+#bE{right:112px;bottom:112px}#bB{right:200px;bottom:148px}#bR{right:112px;bottom:200px}#bX{right:200px;bottom:68px}#bN{right:200px;bottom:228px}#bF{left:14px;top:116px}#hud button[hidden]{display:none}
 #pcBox{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(460px,94vw);background:#0b0f10f0;border:2px solid #e9e0c4;border-radius:6px;padding:14px 16px 0}#pcBox[hidden]{display:none}#pcBox label{font-weight:600}#pcIn{width:100%;height:52px;margin:6px 0 12px;padding:0 12px;font:600 24px monospace;letter-spacing:2px;text-transform:uppercase;background:#07130d;color:#7df2a4;border:2px solid #2c7a4c;border-radius:3px;-webkit-user-select:text;user-select:text}#pcBox .row{gap:8px;margin-bottom:14px}#pcBox button{min-height:46px;padding:0 16px}#pcBox [hidden]{display:none}#pcTabs button{flex:1;padding:0 4px}#pcTabs button.on{background:#e9e0c4;color:#10140f}#pcL{display:block;margin-bottom:6px}
 #room{border-top:1px solid #e9e0c455;padding-top:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}#room[hidden]{display:none}#nick{height:44px;width:180px;margin-left:6px;padding:0 10px;font:inherit;background:#07130d;color:#e9e0c4;border:2px solid #e9e0c4;border-radius:3px;-webkit-user-select:text;user-select:text}#who{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-wrap:wrap;gap:8px 18px}#who li{display:flex;gap:8px;align-items:center}#who button{min-height:36px;padding:0 10px}
 @media(pointer:coarse){#cap{width:calc(100% - 430px);min-width:46%;font-size:16px;bottom:6%}#act{display:none}}
@@ -81,7 +82,7 @@ button.go{background:#e8a24a;border-color:#e8a24a;color:#17100a}button:disabled{
 </head>
 <body>
 <div id="vig"></div><div id="hurt"></div>
-<div id="hud" class="off"><div id="stick"><i></i></div><div id="tip"></div><div id="cap"></div><div id="hint"></div><div id="act"></div><button id="bE" hidden>Take</button><button id="bL">Light</button><button id="bJ">Jump</button><button id="bT" hidden>Talk</button><button id="bB" hidden>Build</button><button id="bR" hidden>Turn</button><button id="bX" hidden>Undo</button><button id="bN" hidden>Next</button><button id="bF" hidden>Eat</button><button id="bM">Menu</button></div>
+<div id="hud" class="off"><div id="stick"><i></i></div><div id="tip"></div><div id="cap"></div><div id="hint"></div><div id="vit" hidden><div><span>Food</span><b><i id="vF"></i></b></div><div><span>Health</span><b><i id="vH"></i></b></div></div><div id="act"></div><button id="bE" hidden>Take</button><button id="bL">Light</button><button id="bJ">Jump</button><button id="bT" hidden>Talk</button><button id="bB" hidden>Build</button><button id="bR" hidden>Turn</button><button id="bX" hidden>Undo</button><button id="bN" hidden>Next</button><button id="bF" hidden>Eat</button><button id="bM">Menu</button></div>
 <main id="menu"><h1>The Ravine</h1>
 <p>The park closed three years ago. The lanterns are still lit. Keep the campfire alive, or the monsters will come for you.</p>
 <div class="row"><button class="go" id="play" disabled>Loading 0%</button><button id="vr" hidden>Enter VR</button><button id="mic">Turn on mic</button><button id="skip">Skip tutorial</button><button id="toLab" hidden>Back to the lab</button><button id="gore">Blood and gore: on</button><button id="friends" hidden>Chat with friends</button><label id="volL">Volume <input id="vol" type="range" min="0" max="100" value="50"></label></div>
@@ -923,7 +924,7 @@ const keep=(()=>{const W={},KEY='ravine-runs',TREE=/^-?\d{1,5},-?\d{1,5}t\d$/,WO
   W.end=()=>{if(act===null)return;W.flush();act=null;W.share()};
   // it got you. With friends still out there the run goes on, and you can go back in and help
   W.lose=()=>{if(act===null)return;if(party.alive()){lost=-2;W.flush();return}lost=run.lv;const r=all[act];all[act]={...fresh(),e:r.e+1};store();const a=act;act=null;W.share(undefined,a)};
-  W.tell=()=>{if(lost===-2)tut.note('Your friends are still out there. Step into the ring to help them.',9);else if(lost>=0)tut.note('It got you on night '+(lost+1)+'. Your run is over: back to night 1, in a new forest.',10);lost=-1};
+  W.tell=(how='It got you')=>{if(lost===-2)tut.note('Your friends are still out there. Step into the ring to help them.',9);else if(lost>=0)tut.note(how+' on night '+(lost+1)+'. Your run is over: back to night 1, in a new forest.',10);lost=-1};
   /* rooms */
   W.share=(to,a=code())=>{if(party.on&&a&&a===code()&&all[a])party.send({t:'run',r:all[a],...(to&&{to})})};
   W.got=d=>{const r=clean(d),k=code();if(!r||!k)return;load();const m=all[k];if(m&&(r.e-m.e||r.n-m.n||r.v-m.v)<=0||act===k&&run.on)return;const over=m&&r.e>m.e&&(m.n||m.b.length)&&lost===-1;all[k]=r;store();if(zone==='lab'){lab.board();if(over)tut.note('It got everyone. Back to night 1, in a new forest.',8)}};
@@ -1088,7 +1089,7 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
    One player's game moves them all (the same one that moves the monster); everyone sees the same animals, wounds and meat.
    graze -> alert (it heard or saw you) -> flee; a light in its eyes makes it freeze for a few seconds. A boar turns on you.
    A hurt animal bleeds, slows down and leaves a trail. Dead, it can be cut open with the axe for meat, which you cook on the campfire. */
-const beasts=(()=>{const W={raw:0,cooked:0,food:100,list:new Map(),killed:0,gore:true},root=new T.Group(),SRC={},pool={},_v=V(),_w=V(),_u=V(),_n=V(),_q=new T.Quaternion(),_m=new T.Matrix4(),_e=new T.Euler();
+const beasts=(()=>{const W={raw:0,cooked:0,food:100,hp:100,list:new Map(),killed:0,gore:true},root=new T.Group(),SRC={},pool={},_v=V(),_w=V(),_u=V(),_n=V(),_q=new T.Quaternion(),_m=new T.Matrix4(),_e=new T.Euler();
   const KIND={deer:{hp:3,meat:4,run:8,walk:.9,see:7.5,r:.34,gait:2.3,amp:.75,drop:.17,name:'deer'},boar:{hp:4,meat:3,run:6.6,walk:.8,see:7,r:.36,gait:3.4,amp:.7,drop:.19,name:'boar'},rabbit:{hp:1,meat:1,run:7,walk:.7,see:6,r:.3,gait:5,amp:.9,drop:.05,name:'rabbit'}},NAMES=Object.keys(KIND);
   const MAXN=lite?4:6,LIMIT=6,R=(a,b)=>a+Math.random()*(b-a),H=(x,z)=>woods.height(x,z);let spawnT=3,sendT=0,scrT=0,told={},hurtT=0,n=0,slowT=0,sick=0,bloody=0;
   try{W.gore=localStorage.getItem('ravine-gore')!=='off'}catch(e){}
@@ -1156,11 +1157,15 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
   W.eat=()=>{if(zone!=='woods')return false;if(!W.cooked){if(W.raw)tut.note('Cook it on the campfire first.',3);return false}if(W.food>95){tut.note('You are full.',2);return false}W.cooked--;W.food=Math.min(100,W.food+40);for(let i=0;i<4;i++)burst(700+Math.random()*500,1.6,.09,1.1,null,'bandpass',i*.22);tut.note('You eat. '+(W.food>90?'You are full.':'That is better.'),3);return true};
   W.fire=p=>{if(zone!=='woods'||!atFire(p||head,p?1.1:2.3))return null;if(ready_()&&W.cooked<LIMIT)return['Take','take the cooked meat',takeCooked];if(W.raw&&camp.life>0&&pans.length<4)return['Cook','cook the meat',cook];return null};
   W.mouth=h=>{if(zone!=='woods'||!W.cooked)return false;camera.getWorldQuaternion(_q);_v.copy(h.last).sub(head).applyQuaternion(_q.invert());return _v.z<.02&&_v.length()<.27&&W.eat()};
-  // starving does not kill you, but you cannot run from anything
+  // an empty food bar slows you down and drains your health: about a minute until you die
   W.pace=()=>{if(zone!=='woods'||!run.on)return 1;return(W.food<=0?.68:W.food<20?.84:1)*(slowT>0?.6:1)};
-  W.status=()=>'   Food '+'\u25ae'.repeat(Math.ceil(W.food/20)).padEnd(5,'\u25af')+(W.raw?'   Raw meat '+W.raw:'')+(W.cooked?'   Cooked meat '+W.cooked:'');
+  W.status=()=>(W.raw?'   Raw meat '+W.raw:'')+(W.cooked?'   Cooked meat '+W.cooked:'');
   W.what=()=>{const f=W.aim();return f?[f.a.s==='dead'?'Cut':'Hit',f.a.s==='dead'?'cut open the '+f.a.K.name:'hit the '+f.a.K.name,()=>work.press(true)]:null};
-  W.drop=()=>{W.raw=W.cooked=0};W.start=fresh=>{W.clear();W.drop();W.food=100;spawnT=2;told={}};
+  W.drop=()=>{W.raw=W.cooked=0};W.start=fresh=>{W.clear();W.drop();W.food=W.hp=100;dying=false;beatT=0;spawnT=2;told={}};
+  let dying=false,beatT=0;W.bars=()=>zone==='woods'&&run.on&&!run.won;
+  function bars(){const on=W.bars();if($('vit').hidden===on)$('vit').hidden=!on;if(!on)return;for(const[id,v]of[['vF',W.food],['vH',W.hp]]){const o=$(id),w=Math.ceil(v)+'%';if(o.style.width!==w){o.style.width=w;o.parentNode.parentNode.className=v<=20?'low':''}}}
+  // starved: the run is lost, just as if the monster had got you
+  function starve(){if(dying||fade.t||monster.state==='kill')return;dying=true;W.drop();keep.lose();party.send({t:'got',h:1});walkie.talk(false);burst(70,1.2,1.2,3,null,'lowpass');fade.go(()=>{enter('lab');const w=setInterval(()=>{if(!fade.t){clearInterval(w);keep.tell('You starved')}},100)},1.5)}
   W.clear=()=>{for(const a of[...W.list.values()])remove(a);for(const q of[...pans])unpan(q);for(const d of decals){d.i=0;d.o.count=0}for(const l of lumps)l.o.visible=false;for(let i=0;i<PN;i++){pv[i][3]=0;pp[i*3+1]=-99}pg.attributes.position.needsUpdate=true;bloody=0;hurtT=slowT=0;redV(0)};
   W.setGore=on=>{W.gore=on;try{localStorage.setItem('ravine-gore',on?'on':'off')}catch(e){}for(const a of W.list.values())a.o.u.uGore.value=on?1:0;for(const d of decals)d.o.visible=on;for(const l of lumps)if(!on)l.o.visible=false;label()};const label=()=>$('gore').textContent='Blood and gore: '+(W.gore?'on':'off');label();$('gore').onclick=()=>W.setGore(!W.gore);
   const redV=k=>{$('hurt').style.opacity=k};
@@ -1210,7 +1215,7 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
     case'ah':{const a=typeof d.id==='string'&&W.list.get(d.id);if(!a||a.s==='dead'||!Array.isArray(d.w)||d.w.length!==3||!ok(...d.w,d.h,d.x,d.z))return;hit(a,d.w.map(v=>cl(v,-2,2)),cl(Math.min(d.h|0,a.hp-1),0,9),cl(d.x,-1,1),cl(d.z,-1,1));return}
     case'ab':{const a=typeof d.id==='string'&&W.list.get(d.id);if(a&&ok(d.c))open(a,cl(d.c|0,1,3));return}
     case'ag':{const a=typeof d.id==='string'&&W.list.get(d.id);if(a)gored(a);return}}};
-  W.off=()=>{root.visible=false;W.clear();$('bF').hidden=true};
+  W.off=()=>{root.visible=false;W.clear();$('bF').hidden=$('vit').hidden=true};
   W.bloody=()=>bloody;
   W.tick=(dt,xr)=>{root.visible=true;const boss=party.boss(),L=party.prey(true);for(const q of L){const o=q.bp||(q.bp=q.p.clone()),v=Math.hypot(q.p.x-o.x,q.p.z-o.z)/Math.max(dt,.001);speeds.set(q,(speeds.get(q)||0)*.9+Math.min(v,12)*.1);o.copy(q.p)}
     if(boss){for(const a of[...W.list.values()]){think(a,dt,L);if(a.s==='dead')a.dt=(a.dt||0)+dt;const far=Math.min(...L.map(q=>Math.hypot(q.p.x-a.x,q.p.z-a.z)));if(far>(a.s==='dead'?90:62)||a.s==='dead'&&a.cut>=3&&a.dt>150)remove(a)}if((spawnT-=dt)<0){spawnT=R(3,8);spawn(L)}if(party.on&&(sendT-=dt)<0){sendT=.16;party.send({t:'an',l:W.pack()})}}
@@ -1222,9 +1227,9 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
     // the fire
     for(const q of pans){if(camp.life>0)q.t+=dt;const k=cl(q.t/14,0,1);q.m.color.setRGB(1.5-.9*k,1.3+1.2*k,1+.2*k).multiplyScalar(camp.life>0?1:.1);if(!q.rung&&q.t>=14){q.rung=1;burst(2600,3,.25,1.2,camp.F);if(Math.hypot(head.x-camp.F.x,head.z-camp.F.z)<30)tut.note('The meat is cooked.',3)}}if(pans.length&&camp.life>0&&(sizzle-=dt)<0){sizzle=.1+Math.random()*.25;burst(3500+Math.random()*2500,1,.1,.35,camp.F,'highpass')}
     // hunger
-    if(run.on&&!run.won){const was=W.food;W.food=Math.max(0,W.food-dt/3.4);for(const[v,s]of[[45,'You are getting hungry. Hunt an animal, then cook the meat on the campfire.'],[20,'You are very hungry. You cannot run as fast.'],[0,'You are starving. You can hardly run.']])if(was>v&&W.food<=v)tut.note(s,5);if(W.food<20&&(scrT-=dt)<0){scrT=R(7,13);burst(95,3,.9,1.1,null,'lowpass');burst(140,4,.5,.7,null,'bandpass',.5)}}
-    if(slowT>0)slowT-=dt;if(hurtT>0||W.food<20){hurtT=Math.max(0,hurtT-dt*.7);redV(Math.max(hurtT*.75,W.food<20?.14+.05*Math.sin(U.time.value*2.4):0))}else redV(0);
-    if(bloody>.25)bloody=Math.max(.25,bloody-dt*.004);if(coarse&&!xr){$('bF').hidden=!W.cooked}};
+    if(run.on&&!run.won&&!dying){const was=W.food,was_hp=W.hp;W.food=Math.max(0,W.food-dt/3.4);for(const[v,s]of[[45,'You are getting hungry. Hunt an animal, then cook the meat on the campfire.'],[20,'You are very hungry. You cannot run as fast.'],[0,'You are starving to death! Eat something, fast.']])if(was>v&&W.food<=v)tut.note(s,5);if(W.food<=0){W.hp=Math.max(0,W.hp-dt/.6);if((beatT-=dt)<0){beatT=.55+W.hp/140;burst(60,1.4,.16,2.4,null,'lowpass');burst(52,1.4,.16,1.8,null,'lowpass',.2);if(renderer.xr.isPresenting)for(const h of hands)try{h.src.gamepad.hapticActuators[0].pulse(.35,60)}catch(e){}}if(was_hp>50&&W.hp<=50)tut.note('You are dying of hunger! Eat now!',5);if(W.hp<=0)starve()}else if(W.food>20)W.hp=Math.min(100,W.hp+dt*2.5);if(W.food<20&&(scrT-=dt)<0){scrT=R(7,13);burst(95,3,.9,1.1,null,'lowpass');burst(140,4,.5,.7,null,'bandpass',.5)}}
+    if(slowT>0)slowT-=dt;if(hurtT>0||W.food<20||W.hp<100){hurtT=Math.max(0,hurtT-dt*.7);redV(Math.max(hurtT*.75,(W.food<20?.14+.05*Math.sin(U.time.value*2.4):0)+(100-W.hp)*.0075))}else redV(0);
+    if(bloody>.25)bloody=Math.max(.25,bloody-dt*.004);bars();if(coarse&&!xr){$('bF').hidden=!W.cooked||work.on}};
   return W})();
 
 /* ---------- Moss, the monkey on the radio ---------- */
@@ -1267,7 +1272,7 @@ const tut=(()=>{const LINES=JSON.parse($('lines').textContent),W={on:false,step:
   // words on screen that Moss does not say; they wait for him to finish
   let noteT=0,noteS='';W.note=(s,sec)=>{noteS=s;noteT=sec};
   function show(text,xr,dt){if(!xr){if(panel)panel.visible=false;return}if(!panel){pc=document.createElement('canvas');pc.width=1024;pc.height=360;pt=new T.CanvasTexture(pc);pt.colorSpace=T.SRGBColorSpace;panel=new T.Mesh(new T.PlaneGeometry(1.15,.404),new T.MeshBasicMaterial({map:pt,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));panel.renderOrder=99;scene.add(panel)}
-    panel.visible=!!text;if(text!==shown){shown=text;const g=pc.getContext('2d');g.clearRect(0,0,1024,360);const[a,b,...rest]=text.split('\n');g.textAlign='center';g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#000c';let y=48;for(const[s,c,z]of[[b,'#ffd48a',38],...rest.map(q=>[q,'#b9c4c9',28]),[a,'#f0e8d2',38]]){if(!s)continue;g.font='600 '+z+'px sans-serif';g.fillStyle=c;let l='';const put=()=>{g.strokeText(l,512,y);g.fillText(l,512,y);y+=48;l=''};for(const w of s.split(' ')){if(l&&g.measureText(l+' '+w).width>960)put();l=l?l+' '+w:w}put();y+=8}pt.needsUpdate=true}
+    const bar=beasts.bars(),key=bar?text+'|'+Math.ceil(beasts.food/2)+'|'+Math.ceil(beasts.hp/2):text;panel.visible=!!text||bar;if(key!==shown){shown=key;const g=pc.getContext('2d');g.clearRect(0,0,1024,360);const[a,b,...rest]=text.split('\n');g.textAlign='center';g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#000c';let y=48;for(const[s,c,z]of[[b,'#ffd48a',38],...rest.map(q=>[q,'#b9c4c9',28]),[a,'#f0e8d2',38]]){if(!s)continue;g.font='600 '+z+'px sans-serif';g.fillStyle=c;let l='';const put=()=>{g.strokeText(l,512,y);g.fillText(l,512,y);y+=48;l=''};for(const w of s.split(' ')){if(l&&g.measureText(l+' '+w).width>960)put();l=l?l+' '+w:w}put();y+=8}if(bar){y=Math.min(y-26,316);g.textAlign='left';g.font='600 28px sans-serif';for(const[x,n,v,c]of[[150,'Food',beasts.food,'#d98a2b'],[530,'Health',beasts.hp,'#c22d24']]){g.strokeText(n,x,y+22);g.fillStyle=v<=20?'#ff8a70':'#f0e8d2';g.fillText(n,x,y+22);const X=x+105;g.fillStyle='#000b';g.fillRect(X-3,y-3,226,30);g.fillStyle=c;g.fillRect(X,y,2.2*v,24)}}pt.needsUpdate=true}
     camera.getWorldDirection(_a);const q=camera.getWorldQuaternion(new T.Quaternion()),p=V(0,-.42,-1.5).applyQuaternion(q).add(head);if(panel.position.distanceTo(p)>3)panel.position.copy(p);else panel.position.lerp(p,Math.min(1,dt*5));panel.lookAt(head)}
   W.tick=(dt,xr)=>{if(W.talking){W.left-=dt;if(W.left<=0){W.talking=null;src=null;capText=''}}else if(queue.length&&!fade.t){if(zone==='lab')W.say(queue.shift());else queue=[]}let hint='';if(noteS&&!W.talking){noteT-=dt;capText=noteS;if(noteT<=0||fade.t){noteS='';capText=''}}
     if(W.on){if(W.step<0)go(0);t+=dt;const d=Math.hypot(head.x-at.x,head.z-at.z);if(d>.05){if(d<2)moved+=d;at.copy(head)}const s=S[W.step];if(s.tick)s.tick();if((s.cut||!W.talking)&&s.done()){if(W.step===S.length-1)free();else go(W.step+1)}else if(s.hint)hint=s.hint()}
@@ -1313,7 +1318,7 @@ const party=(()=>{const W={lead:false},CAN=/\.github\.io$|^localhost$|^127\.0\.0
     case'bang':if(woodsOn)monster.bangs();return;
     case'lure':if(woodsOn&&/^lure[12]$/.test(d.n))monster.lure(d.n);return;
     case'kill':if(woodsOn&&!run.won)monster.grab();return;
-    case'got':tut.note('It got '+name(f)+'. They are back in the lab.',5);if(woodsOn)monster.rest();return}}
+    case'got':if(d.h){tut.note(name(f)+' starved. They are back in the lab.',5);return}tut.note('It got '+name(f)+'. They are back in the lab.',5);if(woodsOn)monster.rest();return}}
   /* the room */
   const show=()=>{const L=net.list,inR=!!net.code;$('roomS').textContent=!inR?'Friends join from the computer in the lab.':(status?status.charAt(0)+status.slice(1).toLowerCase()+'...':'Room '+net.code+', '+L.length+' of 8 here');$('invite').hidden=$('out').hidden=!inR;$('who').replaceChildren(...L.map(q=>{const li=document.createElement('li'),b=document.createElement('button');li.append(q.u===net.me?q.n+' (you)':q.n);if(q.u!==net.me){b.textContent=muted.has(q.u)?'Unmute':'Mute';b.onclick=()=>{muted.has(q.u)?muted.delete(q.u):muted.add(q.u);if(muted.has(q.u))walkie.leave(q.u);else{const a=A.get(q.u);if(a?.stream)walkie.hear(q.u,a.stream,()=>a.p)}show()};li.append(b)}return li}));
     const b=$('mic');if(walkie.stream){b.disabled=!inR;b.textContent=inR?(quietMic?'Unmute mic':'Mute mic'):'Mic is on'}};
