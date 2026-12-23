@@ -118,4 +118,33 @@ const tx={leavesplants:{c:'plants.png',mask:.42},pine:{c:'pine.jpg',n:'pine_n.jp
 for(const n of['hull','canvas','soil','seat','grave','epitaph'])tx[n]={c:n+'.jpg',n:n+'_n.jpg'};tx.stripe=tx.frame=tx.hull;tx.bedding=tx.canvas;tx.decal={c:'decal.png',mask:.4};
 // the leaf litter only comes along for its textures
 piece('litter',P=>cb('litter',P(0,0,0),V(.1,.1,.1)));
+/* ---------- later finds. They stand after everything else, so the older pieces come out exactly as before ---------- */
+// a camper somebody lived in. You can hide in it: the monster cannot see you in there while your light is off
+piece('camper',P=>{const L=4.4,W=2.1,f=.42,t=.07,top=2.5,hw=W/2,hl=L/2,wall=(m,x0,x1,y0,y1,z)=>cb(m,P((x0+x1)/2,(y0+y1)/2,z),V(x1-x0,y1-y0,t),Q(),{su:2});
+  cb('wood',P(0,f-.05,0),V(L,.1,W));cb('metal',P(0,f-.17,0),V(L-.3,.14,W-.5));
+  // back wall with a long window, front wall with the door and a small one
+  wall('hull',-hl,hl,f,1.3,-hw);wall('hull',-hl,hl,1.86,top,-hw);wall('hull',-hl,-1.5,1.3,1.86,-hw);wall('hull',-.2,hl,1.3,1.86,-hw);
+  wall('hull',-hl,.35,f,1.3,hw);wall('hull',-hl,.35,1.86,top,hw);wall('hull',-hl,-1.4,1.3,1.86,hw);wall('hull',-.5,.35,1.3,1.86,hw);wall('hull',1.2,hl,f,top,hw);wall('hull',.35,1.2,2.3,top,hw);
+  for(const s of[-1,1])cb('hull',P(s*hl,(f+top)/2,0),V(t,top-f,W),Q(),{su:2});cb('hull',P(0,top+.03,0),V(L-.16,.08,W-.16),Q(),{su:2});
+  for(const s of[-1,1]){tube('hull',[P(-hl,top-.05,s*(hw-.05)),P(0,top-.05,s*(hw-.05)),P(hl,top-.05,s*(hw-.05))],()=>.12,8,{ur:1,vs:2});tube('hull',[P(s*(hl-.05),top-.05,-hw),P(s*(hl-.05),top-.05,0),P(s*(hl-.05),top-.05,hw)],()=>.12,8,{ur:1,vs:2});for(const k of[-1,1])tube('hull',[P(s*(hl-.02),f-.1,k*(hw-.02)),P(s*(hl-.02),1.4,k*(hw-.02)),P(s*(hl-.02),top,k*(hw-.02))],()=>.07,7,{ur:1,vs:2})}
+  for(const[x0,x1]of[[-hl,.35],[1.2,hl]])cb('stripe',P((x0+x1)/2,.98,hw+.04),V(x1-x0,.15,.012));cb('stripe',P(0,.98,-hw-.04),V(L,.15,.012));
+  // what is left of the windows, and rags for curtains
+  cb('pane',P(-1.18,1.58,-hw),V(.6,.54,.012));cb('pane',P(-1.2,1.44,hw),V(.36,.26,.012),Q(0,0,.12));for(const[x,z,w]of[[-1.42,-hw+.09,.22],[-.3,-hw+.09,.3],[-.56,hw-.09,.26]]){for(let i=0;i<3;i++)cb('bedding',P(x+(i-1)*w/3,1.52+rr(-.02,.02),z+rr(-.015,.015)),V(w/3+.02,.74+rr(-.1,.06),.02),Q(rr(-.25,.25)))}tube('metal',[P(-1.6,1.9,-hw+.09),P(-.9,1.88,-hw+.09),P(-.1,1.9,-hw+.09)],()=>.011,5);
+  // the door hangs open, with a plank up to it
+  cb('hull',P(1.42,1.36,hw+.42),V(.84,1.8,.05),Q(-1.15),{su:2});cb('wood',P(.78,.2,hw+.52),V(.66,.05,1.16),Q(0,.4));
+  // inside: benches and a table at one end, a bed at the other
+  cb('wood',P(-1.85,.62,0),V(.55,.4,1.9),Q(),{tint:.7});cb('seat',P(-1.85,.88,0),V(.56,.14,1.88));cb('seat',P(-2.08,1.16,0),V(.12,.46,1.88));cb('wood',P(-1.12,1.06,-.35),V(.62,.04,.9));beam('metal',P(-1.12,f,-.35),P(-1.12,1.05,-.35),.05);
+  cb('wood',P(1.72,.6,-.1),V(.86,.36,1.8),Q(),{tint:.6});cb('bedding',P(1.72,.85,-.1),V(.84,.16,1.76));cb('bedding',P(1.68,.95,.15),V(.9,.07,1.0),Q(.12,.03,.05));cb('bedding',P(1.72,.98,-.78),V(.6,.12,.34),Q(.2));
+  cb('glow1',P(-1.2,1.17,-.55),V(.07,.12,.07));for(const y of[1.095,1.245])cb('metal',P(-1.2,y,-.55),V(.11,.025,.11));lanterns.push({p:P(-1.0,1.5,-.2).toArray(),g:1,i:.55});
+  // flat wheels, the hitch, and what they left outside
+  for(const s of[-1,1]){tube('iron',[P(-.45,.2,s*(hw-.12)),P(-.45,.2,s*(hw+.1))],()=>.31,18,{tint:.3});tube('metal',[P(-.45,.2,s*(hw+.1)),P(-.45,.2,s*(hw+.115))],()=>.15,12)}
+  for(const s of[-1,1])beam('metal',P(hl,.3,s*.6),P(hl+1.0,.22,0),.07);tube('metal',[P(hl+.9,.0,0),P(hl+.9,.5,0)],()=>.04,8);cb('wood',P(-1.9,.1,.6),V(.4,.3,.4));
+  scan('stool',0,P(-1.0,0,2.35),.6);scan('pot',0,P(-.45,0,2.7),1.1);scan('boots',0,P(.1,.0,1.5),2.4);boulder(O.x-2.9,1.3,.4,-.05)},{r:5,loot:[[-.35,-.62,.42],[-3.2,-.8]],page:[-1.12,-.12,1.085]});
+// an old well with a little roof. Something is down there
+piece('well',P=>{const n=13;for(let k=0;k<4;k++)for(let i=0;i<n;i++){const a=(i+k*.5)/n*6.2832+rr(-.03,.03),r=.92+rr(-.03,.03);cb('rock',P(Math.cos(a)*r,-.02+k*.235+rr(-.012,.012),Math.sin(a)*r),V(.27+rr(-.03,.03),.225,.435+rr(-.02,.02)),Q(-a,rr(-.05,.05),rr(-.05,.05)),{su:1.6,tint:rr(.62,1)})}
+  tube('rock',[P(0,.7,0),P(0,.1,0),P(0,-.1,0)],()=>.83,20,{ur:4,vs:1.4,cap:false,tint:.25});disc('rock',P(0,.12,0),.84,.04);
+  for(const s of[-1,1]){beam('wood',P(s*1.02,-.2,0),P(s*.98,2.15,0),.14,.12);beam('wood',P(s*.98,1.75,-.02),P(s*.98,2.12,.42),.07,.06);beam('wood',P(s*.98,1.75,.02),P(s*.98,2.12,-.42),.07,.06)}
+  roof(P,.95,.62,2.15,.55,.22);tube('wood',[P(-1.15,1.62,0),P(0,1.62,0),P(1.15,1.62,0)],()=>.065,10);tube('rope',[...Array(25)].map((_,i)=>P(-.3+i*.024,1.62+Math.cos(i*1.3)*.08,Math.sin(i*1.3)*.08)),()=>.016,5,{cap:false});tube('rope',[P(.2,1.56,.07),P(.21,1.0,.06),P(.2,.3,.05)],()=>.015,5);
+  tube('metal',[P(1.15,1.62,0),P(1.27,1.62,0),P(1.29,1.38,.02),P(1.42,1.38,.02)],()=>.02,6);scan('bucket',0,P(1.35,0,.75),.8);for(let i=0;i<4;i++){const a=2.2+i*.7;boulder(O.x+Math.cos(a)*1.6,Math.sin(a)*1.6,rr(.14,.28),-.03)}
+  tube('rope',[P(-.5,.94,.6),P(-.6,.97,.8),P(-.68,.72,.93),P(-.72,.1,1.0),P(-.5,.02,1.4),P(-.05,.02,1.55)],()=>.016,5);for(let i=0;i<3;i++){const a=.4+i*.16;cb('rock',P(Math.cos(a)*1.5,.0,Math.sin(a)*1.5),V(.1,.03,.05))}},{r:5,loot:[[-1.8,1.0],[1.9,-1.2]],page:[.0,1.45]});
 await save('woods.glb','The endless forest',{parts},tx);
