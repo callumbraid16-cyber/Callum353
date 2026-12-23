@@ -5,6 +5,7 @@ const LITE=process.argv[2]==='lite',Q=LITE?.62:1,TAU=6.28318;reseed(4417);const 
 const SEG=16,GAP=.5,ARMS=[1,2,4,6,8,10],B=[];for(let i=0;i<SEG;i++)B.push(['s'+i,-1,0,0,-i*GAP]);
 for(let k=0;k<4;k++){const a=(k+.5)*TAU/4;B.push(['jaw'+k,0,Math.cos(a)*.27,Math.sin(a)*.27,.34])}
 for(const i of ARMS)for(const s of[1,-1]){const n=(s>0?'L':'R')+i,b=B.length;B.push(['arm'+n,i,s*rad(i*GAP)*.86,-.05,-i*GAP],['fore'+n,b,s*(rad(i*GAP)*.86+.42),.12,-i*GAP+.1])}
+for(const s of[1,-1]){const n=s>0?'L':'R',b=B.length;B.push(['reach'+n,0,s*.085,-.02,-.95],['grasp'+n,b,s*.085,-.02,-.33])} // two more, inside its throat
 function rad(d){return d<.3?mix(.36,.4,d/.3):d<1.6?mix(.4,.45,ss(.3,1.6,d)):.45*Math.pow(cl(1-(d-1.6)/6.3,0,1),.72)+.012}
 const id=Object.fromEntries(B.map((b,i)=>[b[0],i])),J=B.map(b=>V(b[2],b[3],b[4]));
 const P=[],N=[],C=[],JN=[],WT=[],I=[];const vert=(p,n,c,w)=>{P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);C.push(...c.slice(0,3).map(v=>cl(v,0,1)*255),cl(c[3]??0,0,1)*255);w=w.slice(0,4);while(w.length<4)w.push([0,0]);const t=w.reduce((a,q)=>a+q[1],0);JN.push(...w.map(q=>q[0]));WT.push(...w.map(q=>q[1]/t));return P.length/3-1};
@@ -41,8 +42,19 @@ const arm=(t,p)=>{const b=pale(p.clone().multiplyScalar(2.2),.75);return b.map((
 for(const i of ARMS)for(const s of[1,-1]){const n=(s>0?'L':'R')+i,S=J[id['arm'+n]],E=J[id['fore'+n]],H=E.clone().add(V(s*.16,-.56,.3)),a=one('arm'+n),f=one('fore'+n);
   tube(curve([S.clone().add(V(-s*.09,-.02,0)),S.clone().lerp(E,.35),E],n_(14)),(t,q)=>(.066-.024*t+.012*Math.sin(t*3.14))*(1+.07*Math.sin(q*3+t*9))*(t<.02?1.3:1),n_(12,7),(t,p)=>arm(0,p),t=>t>.8?[[id['arm'+n],1.8-t],[id['fore'+n],t-.6]]:[[id['arm'+n],1]]);
   tube(curve([E.clone().add(V(-s*.01,.01,0)),E.clone().lerp(H,.3).add(V(s*.015,0,-.012)),H],n_(14)),(t,q)=>(t<.05?.04:.046-.022*t+.008*Math.sin(t*3))*(1+.06*Math.sin(q*2+t*7)),n_(12,7),(t,p)=>arm(t,p),f);
-  const d=V(s*.12,-.42,.9).normalize(),side=V(1,0,-s*.1).normalize();tube([H.clone().addScaledVector(d,-.03),H.clone().addScaledVector(d,.03),H.clone().addScaledVector(d,.09),H.clone().addScaledVector(d,.12)],(t,q)=>[.024,.036,.042,.028][Math.round(t*3)]*(1+.35*Math.abs(Math.cos(q))),n_(12,7),(t,p)=>arm(1,p),f);
+  {const w=one('fore'+n);sheet(n_(12,8),n_(8,6),(u,v)=>{const a=-u*TAU,q=v*3.1416;return E.clone().add(V(Math.cos(a)*Math.sin(q),Math.cos(q),Math.sin(a)*Math.sin(q)).multiplyScalar(.05))},p=>arm(0,p),w,true)}
+  hand(H,V(s*.12,-.42,.9).normalize(),V(1,0,-s*.1).normalize(),s,f)}
+function hand(H,d,side,s,f){tube([H.clone().addScaledVector(d,-.03),H.clone().addScaledVector(d,.03),H.clone().addScaledVector(d,.09),H.clone().addScaledVector(d,.12)],(t,q)=>[.024,.036,.042,.028][Math.round(t*3)]*(1+.35*Math.abs(Math.cos(q))),n_(12,7),(t,p)=>arm(1,p),f);
   for(let k=0;k<5;k++){const th=k===4,o=H.clone().addScaledVector(d,th?.03:.11).addScaledVector(side,th?-s*.05:(k-1.5)*.023),L=th?.1:[.15,.18,.17,.13][k],e=th?V(-s*.6,-.4,.6).normalize():d.clone().addScaledVector(side,(k-1.5)*.13);tube([o,o.clone().addScaledVector(e,L*.4).add(V(0,.022,0)),o.clone().addScaledVector(e,L*.75).add(V(0,.005,0)),o.clone().addScaledVector(e,L).add(V(0,-.04,0)),o.clone().addScaledVector(e,L*1.18).add(V(0,-.075,0))],t=>t>.7?mix(.0085,.001,(t-.7)/.3):.0115+.003*Math.abs(Math.cos(t*8)),6,t=>t>.7?[.05,.04,.03,.2]:[.1,.075,.075,.6],f)}}
+for(const s of[1,-1]){const n=s>0?'L':'R',S=J[id['reach'+n]].clone().add(V(0,0,-.1)),H=J[id['grasp'+n]],a=one('reach'+n);
+  tube(curve([S,S.clone().lerp(H,.45).add(V(s*.03,.02,0)),H],n_(18)),(t,q)=>(.04-.014*t+.007*Math.sin(t*7))*(1+.08*Math.sin(q*3+t*11)),n_(12,7),(t,p)=>wet(p,1.1).map((c,i)=>mix(c,arm(.6,p)[i],.45)),a);hand(H,V(s*.05,.05,1).normalize(),V(1,0,0),s,one('grasp'+n))}
+/* faces: whoever it ate is still in there, pushing at the skin */
+const g2=(x,y,a,b,sx,sy)=>Math.exp(-Math.pow((x-a)/sx,2)-Math.pow((y-b)/sy,2));
+[[.76,.95,1.15],[1.5,.75,1.05],[2.5,1.05,1],[3.5,.8,.92],...(LITE?[]:[[4.45,1.1,.8]])].forEach(([d0,an,k],q)=>{for(const s of[1,-1]){const A=s>0?an+.1*q%.2:3.1416-an+.12,d=d0+(s>0?0:-.16),r0=rad(d),tilt=rr(-.35,.35),gape=rr(.75,1.25),ax=s>0?1:-1;
+  const f=(u,v)=>{let x=u*2-1,y=v*2-1;const R2=x*x+y*y,e=ss(1,.55,Math.sqrt(R2));let h=.075*Math.sqrt(Math.max(0,1-R2*.95))*e;
+    h+=e*(.02*g2(x,y,0,.42,.62,.13)-.05*(g2(x,y,.33,.2,.17,.13)+g2(x,y,-.33,.2,.17,.13))+.036*g2(x,y,0,.02,.1,.24)+.016*(g2(x,y,.5,-.1,.18,.2)+g2(x,y,-.5,-.1,.18,.2))-.07*gape*g2(x,y,0,-.46,.2,.23*gape)+.012*g2(x,y,0,-.84,.3,.1)+.004*Math.sin(x*21+y*5));
+    const X=x*Math.cos(tilt)-y*Math.sin(tilt),Y=x*Math.sin(tilt)+y*Math.cos(tilt),a=A+ax*Y*.2*k/r0,r=r0*(1+.05*noise(Math.cos(a)*2.2,Math.sin(a)*2.2,d*2.1))+(.055*e-.05*(1-e)+h)*k;return V(Math.cos(a)*r*1.04,Math.sin(a)*r*.96,-(d-ax*X*.145*k))};
+  sheet(n_(34,22),n_(42,26),f,(p,u,v)=>{const x=u*2-1,y=v*2-1,pit=Math.min(1,1.25*(g2(x,y,.33,.2,.16,.12)+g2(x,y,-.33,.2,.16,.12)+g2(x,y,0,-.46,.17,.21*gape))),b=pale(p),st=.4*(g2(x,y,.33,-.15,.06,.3)+g2(x,y,-.33,-.15,.06,.3));return b.map((c,i)=>mix(mix(i<3?c*1.15:c,[.14,.02,.02,.3][i],st),[.012,.004,.005,.5][i],pit))},back,true)}});log('faces',P.length/3);
 // a fin down the tail, thin enough to be torn
 for(const up of[1,-1])sheet(n_(3,3),n_(90),(u,v)=>{const d=mix(4.2,7.7,v),h=.2*Math.sin(v*3.14)*(.7+.3*Math.abs(Math.sin(v*40+noise(v*20,1,2)*3)));return V((up>0?1:-1)*.003,up*(rad(d)*.8+u*h),-d)},(p,u)=>[mix(.35,.45,u),mix(.12,.2,u),mix(.12,.19,u),.4],back);
 log('all',P.length/3,'verts',I.length/3,'tris');
