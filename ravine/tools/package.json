@@ -3,7 +3,7 @@
  "private": true,
  "type": "module",
  "scripts": {
-  "build": "node build_map.mjs && node build_lab.mjs && node build_woods.mjs && node build_monster.mjs && node build_monster.mjs lite && node build_ape.mjs && node build_ape.mjs lite"
+  "build": "node build_map.mjs && node build_lab.mjs && node build_woods.mjs && node build_monster.mjs && node build_monster.mjs lite && node build_ape.mjs && node build_ape.mjs lite && node build_mine.mjs && node build_maw.mjs && node build_maw.mjs lite"
  },
  "dependencies": {
   "three": "0.170.0",
