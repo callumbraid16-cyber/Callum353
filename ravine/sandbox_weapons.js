@@ -1,0 +1,52 @@
+// The sandbox's weapons, modelled here. Each one is a single mesh with the hand at 0,0,0: the handle runs up +y (axe, bat...), and guns point along -z.
+import {mergeGeometries} from './lib/BufferGeometryUtils.js';
+export const WEAPONS=[
+  {id:'axe',name:'Axe',kind:'swing',dmg:46,r:.075,len:.075,reach:1.75,time:.62,cut:1,tip:[0,.56,-.1],mid:[0,.4,-.05]},
+  {id:'machete',name:'Machete',kind:'swing',dmg:34,r:.05,len:.13,reach:1.65,time:.4,cut:.8,tip:[0,.56,0],mid:[0,.3,0]},
+  {id:'bat',name:'Spiked bat',kind:'swing',dmg:32,r:.045,len:.03,reach:1.8,time:.55,cut:.12,knock:4.5,many:3,tip:[0,.74,0],mid:[0,.5,0]},
+  {id:'spear',name:'Spear',kind:'stab',dmg:48,r:.045,len:.02,reach:2.7,time:.6,cut:0,deep:1,tip:[0,1.18,0],mid:[0,.95,0]},
+  {id:'saw',name:'Chainsaw',kind:'saw',dmg:15,r:.07,len:.05,reach:1.45,time:.11,cut:.55,tip:[0,.02,-.86],mid:[0,.02,-.5]},
+  {id:'bow',name:'Crossbow',kind:'bolt',dmg:62,r:.032,len:0,reach:60,time:1.15,cut:0},
+  {id:'gun',name:'Shotgun',kind:'shot',dmg:17,r:.042,len:0,reach:32,time:.95,cut:.3,pellets:9,knock:5}];
+export function makeWeapons({T}){
+  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),c0=new T.Color();
+  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:0});mat.onBeforeCompile=s=>{s.uniforms.uB=mat.userData.uB;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 mr;varying vec3 vMR;varying vec3 vP3;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMR=mr;vP3=position;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vMR,vP3;uniform float uB;float bz=0.;
+float wh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float wn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(wh(i),wh(i+vec3(1,0,0)),f.x),mix(wh(i+vec3(0,1,0)),wh(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh(i+vec3(0,0,1)),wh(i+vec3(1,0,1)),f.x),mix(wh(i+vec3(0,1,1)),wh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+     .replace('#include <color_fragment>',`#include <color_fragment>
+float g1=wn(vP3*vec3(70.,70.,70.)),g2=wn(vMR.x>.5?vP3*vec3(160.,18.,160.):vP3*vec3(150.,9.,150.)),g3=wn(vP3*19.);
+diffuseColor.rgb*=vMR.x>.5?.72+.4*g2*g1+.2*g3:.55+.75*g2;float rust=vMR.x>.5?smoothstep(.62,.86,g3*.7+g1*.4)*.75:0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.06,.025)*(.6+g1),rust);
+bz=smoothstep(.62-uB*.55,.72-uB*.5,g3*.75+g1*.3)*step(.01,uB)*vMR.z;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.006,.005)*(.6+.8*g1),bz*.95);`)
+     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(clamp(vMR.y+(g1-.5)*.28,.08,1.),.85,rust),.16,bz);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.x*(1.-rust)*(1.-bz);')};mat.userData.uB={value:0};
+  // one part: geometry, colour, metal, roughness, and whether blood sticks to it
+  let L=[];const add=(g,c,m=0,r=.6,b=0)=>{g=g.index?g.toNonIndexed():g;const n=g.attributes.position.count,C=new Float32Array(n*3),M=new Float32Array(n*3);c0.set(c);for(let i=0;i<n;i++){C.set([c0.r,c0.g,c0.b],i*3);M.set([m,r,b],i*3)}for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('mr',new T.BufferAttribute(M,3));L.push(g);return g};
+  const done=()=>{const g=mergeGeometries(L);L=[];g.computeBoundingSphere();return g};
+  const box=(x,y,z,a,b,c,rx=0,ry=0,rz=0)=>new T.BoxGeometry(a,b,c).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z);
+  const rod=(P,r,n=12)=>{const c=new T.CatmullRomCurve3(P.map(p=>V(...p))),q=new T.TubeGeometry(c,Math.max(2,P.length*4),1,n,false),k=P.length*4,o=q.attributes.position,m=c.getSpacedPoints(Math.max(2,k));for(let i=0;i<=Math.max(2,k);i++)for(let j=0;j<=n;j++){const a=i*(n+1)+j,t=i/Math.max(2,k),R=typeof r==='function'?r(t):r;o.setXYZ(a,m[i].x+(o.getX(a)-m[i].x)*R,m[i].y+(o.getY(a)-m[i].y)*R,m[i].z+(o.getZ(a)-m[i].z)*R)}q.computeVertexNormals();return q};
+  const lathe=(P,n=18)=>new T.LatheGeometry(P.map(([r,y])=>new T.Vector2(r,y)),n);
+  // a blade: an outline in the y (up) and z (edge towards -z) plane, thick at the back and sharp at the edge
+  const blade=(pts,thick,bevel=.004)=>{const s=new T.Shape(pts.map(([z,y])=>new T.Vector2(z,y))),g=new T.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel*1.6,bevelSegments:2,curveSegments:10});g.translate(0,0,-thick/2);g.rotateY(-Math.PI/2);return g}; // shape x becomes z
+  const wrap=(y0,y1,r,c,n=7)=>{for(let i=0;i<n;i++){const y=y0+(y1-y0)*(i+.5)/n;add(new T.TorusGeometry(r,.0052,7,16).rotateX(Math.PI/2+.16).translate(0,y,0),c,0,.85)}};
+  const G={};
+  // axe
+  add(rod([[0,-.26,.012],[0,-.1,-.004],[0,.15,.004],[0,.4,0],[0,.57,0]],t=>.0165+.004*Math.pow(Math.abs(t-.12),1.4)*2),'#8a5a30',0,.6);wrap(-.15,.02,.0205,'#2a1c12');{const g=blade([[.052,.44],[.052,.53],[.0,.545],[-.07,.56],[-.145,.60],[-.166,.53],[-.168,.455],[-.15,.375],[-.075,.43],[0,.438]],.022,.007);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(z<-.03)p.setX(i,p.getX(i)*Math.max(.05,1-(-z-.03)/.125))}g.computeVertexNormals();add(g,'#8b9196',1,.32,1)}add(box(0,.575,0,.012,.02,.02),'#4a2f18');G.axe=done();
+  // machete
+  {const g=blade([[.022,.09],[.024,.3],[.018,.5],[-.012,.585],[-.044,.56],[-.05,.46],[-.036,.28],[-.026,.09]],.003,.0016);add(g,'#9aa1a6',1,.26,1)}add(blade([[.018,-.09],[.02,.08],[-.02,.08],[-.018,.0],[-.022,-.09]],.022,.005),'#1b1a19',0,.7);for(const y of[-.05,.0,.05])add(new T.CylinderGeometry(.005,.005,.036,10).rotateZ(Math.PI/2).translate(0,y,0),'#b9a266',1,.3);G.machete=done();
+  // spiked bat
+  add(lathe([[0,-.14],[.024,-.138],[.026,-.125],[.0155,-.105],[.0155,.05],[.02,.25],[.031,.5],[.0345,.68],[.03,.76],[.016,.785],[0,.79]]),'#a87a45',0,.5,1);wrap(-.09,.09,.0165,'#23201e',11);for(let i=0;i<17;i++){const y=.44+i%6*.055,a=i*2.4;add(new T.ConeGeometry(.0042,.062,7).translate(0,.031,0).rotateX(Math.PI/2).rotateY(a).translate(Math.sin(a)*.026,y,Math.cos(a)*.026),'#a5a8aa',1,.35,1)}G.bat=done();
+  // spear
+  add(rod([[0,-.62,0],[.004,-.2,.003],[-.003,.3,0],[0,.92,0]],t=>.0165+.002*Math.sin(t*14)),'#7a5432',0,.75);{const g=blade([[0,1.27],[-.03,1.1],[-.034,1.03],[-.012,.97],[-.01,.9],[.01,.9],[.012,.97],[.034,1.03],[.03,1.1]],.006,.004);add(g,'#8f969b',1,.3,1)}for(let i=0;i<9;i++)add(new T.TorusGeometry(.0185,.0042,6,14).rotateX(Math.PI/2+.12).translate(0,.8+i*.012,0),'#b09a72',0,.95);for(let i=0;i<3;i++)add(rod([[.015,.8,.01],[.03+.01*i,.74,.02],[.03,.66-.03*i,.03-.02*i]],.0035,6),'#6b1712',0,.9);G.spear=done();
+  // chainsaw: the back handle is at 0
+  add(box(0,.03,-.17,.115,.135,.2),'#c8401c',0,.35,.5);add(box(0,.105,-.16,.09,.03,.15),'#e0532a',0,.35);add(new T.CylinderGeometry(.052,.052,.022,24).rotateZ(Math.PI/2).translate(-.066,.03,-.16),'#26282a',0,.6);for(let i=0;i<5;i++)add(box(-.079,.03+(i-2)*.016,-.16,.004,.006,.075),'#0d0e0f',0,.6);add(rod([[0,.0,-.07],[0,-.022,0],[0,-.03,.05],[0,.03,.085],[0,.085,.03],[0,.09,-.07]],.014),'#1c1d1f',0,.7);add(rod([[.07,.02,-.23],[.085,.13,-.23],[.03,.185,-.22],[-.05,.18,-.22],[-.082,.1,-.22],[-.07,.02,-.22]],.0115),'#1c1d1f',0,.7);add(box(0,.12,-.29,.1,.09,.012,-.3),'#1c1d1f',0,.6);
+  {const s=[];for(let i=0;i<=14;i++){const a=-Math.PI/2+Math.PI*i/14;s.push([-.80-Math.cos(a)*.042,.025+Math.sin(a)*.042])}const g=blade([[-.27,.067],...s.reverse(),[-.27,-.017]],.006,.001);add(g,'#a9adb0',1,.28,1);const P=[];for(let i=0;i<30;i++)P.push([-.28-.52*i/30,.071,0]);for(let i=0;i<8;i++){const a=Math.PI/2+Math.PI*i/8;P.push([-.80+Math.cos(a)*.046,.025+Math.sin(a)*.046,a-Math.PI/2])}for(let i=0;i<30;i++)P.push([-.8+.52*i/30,-.021,Math.PI]);P.forEach(([z,y,a],i)=>{add(box(0,0,0,.011,.007,.0165).rotateX(-a).translate(0,y,z),'#3a3c3f',1,.4,1);if(i%2)add(box(0,.0065,-.003,.009,.008,.007,.5).rotateX(-a).translate(0,y,z),'#8d9194',1,.3,1)})}G.saw=done();
+  // crossbow
+  {const st=blade([[.27,-.045],[.27,.06],[.12,.045],[.02,.028],[-.36,.03],[-.36,-.004],[-.06,-.012],[-.01,-.03],[.015,-.11],[.05,-.115],[.05,-.03],[.13,-.02]],.03,.006);add(st,'#4a3322',0,.55);add(box(0,.036,-.16,.012,.008,.4),'#33363a',1,.35);for(const s of[-1,1])add(rod([[0,.022,-.36],[s*.12,.024,-.37],[s*.24,.022,-.325],[s*.3,.02,-.25]],t=>.0125-.006*t),'#2a2c30',.8,.4);add(rod([[-.298,.022,-.25],[0,.043,-.04],[.298,.022,-.25]],.0017,5),'#d8d2c0',0,.8);add(box(0,.05,-.035,.026,.028,.04),'#44484c',1,.35);add(rod([[0,-.03,-.005],[0,-.055,-.01],[0,-.062,.015],[0,-.04,.03]],.003,6),'#44484c',1,.4);add(rod([[-.045,.0,-.36],[-.045,-.02,-.42],[.045,-.02,-.42],[.045,.0,-.36]],.005,7),'#44484c',1,.45);add(rod([[0,.047,-.02],[0,.047,-.4]],.0042,8),'#2a2523',0,.6);add(new T.ConeGeometry(.009,.045,8).rotateX(-Math.PI/2).translate(0,.047,-.42),'#9ba1a5',1,.3);G.bow=done()}
+  // a bolt on its own, tip at 0
+  add(rod([[0,0,.02],[0,0,.34]],.0045,8),'#2a2523',0,.6);add(new T.ConeGeometry(.01,.05,8).rotateX(-Math.PI/2).translate(0,0,0),'#9ba1a5',1,.3,1);for(let i=0;i<3;i++)add(box(0,.012,.3,.002,.02,.06).rotateZ(i*2.094),'#c03a28',0,.8);G.bolt=done();
+  // pump shotgun
+  {add(blade([[.38,-.13],[.385,.0],[.2,.008],[.06,.022],[.05,-.03],[.02,-.05],[.03,-.085],[.07,-.075],[.12,-.05],[.26,-.1]],.034,.008),'#5a3820',0,.45);add(box(0,.026,-.06,.042,.068,.23),'#25282b',1,.38);add(new T.CylinderGeometry(.0125,.0125,.52,16,1,true).rotateX(Math.PI/2).translate(0,.044,-.42),'#1c1e21',1,.3);add(new T.CylinderGeometry(.0135,.0135,.012,16).rotateX(Math.PI/2).translate(0,.044,-.674),'#101113',1,.35);add(new T.CylinderGeometry(.0125,.0125,.4,14).rotateX(Math.PI/2).translate(0,.012,-.36),'#24272a',1,.35);add(new T.CylinderGeometry(.0245,.0245,.17,16).rotateX(Math.PI/2).translate(0,.012,-.34),'#5a3820',0,.5);for(let i=0;i<7;i++)add(new T.TorusGeometry(.0248,.0022,5,16).translate(0,.012,-.275-i*.021),'#3a2413',0,.6);add(rod([[0,-.006,-.07],[0,-.045,-.06],[0,-.046,-.01],[0,-.01,.02]],.0036,7),'#1c1e21',1,.4);add(box(0,.063,-.66,.004,.012,.008),'#c8b060',1,.3);add(box(.0215,.03,-.05,.002,.024,.07),'#0c0d0e',1,.3);G.gun=done()}
+  const blood={};
+  const M=id=>{const m=mat.clone();m.onBeforeCompile=mat.onBeforeCompile;m.userData={uB:{value:0}};m.onBeforeCompile=s=>{mat.onBeforeCompile(s);s.uniforms.uB=m.userData.uB};m.customProgramCacheKey=()=>'weapon';return m};
+  const all=[];return{G,mats:all,make(id){const m=new T.Mesh(G[id],M(id));m.castShadow=true;all.push(m.material);return m},blood(m,v){m.material.userData.uB.value=v}}}

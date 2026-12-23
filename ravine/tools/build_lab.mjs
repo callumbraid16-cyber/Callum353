@@ -42,7 +42,7 @@ const TANKS=[];for(const[z,full]of[[-2.3,1],[0,0],[2.3,1]]){const x=-6.75,c=(y)=
     for(let i=0;i<7;i++){const s=i%2?1:-1,px=x+1.1+i*.46,pz=z+s*.13+i*.12;blob('cloth',V(px,.006,pz),V(.1,.006,.065),Q(-.25),10,5,.25);for(let t=0;t<4;t++)blob('cloth',V(px+.12,.006,pz+(t-1.5)*.04),V(.035,.005,.014),Q(-.25),8,4,.25)}}} // wet prints leading out of the broken one
 /* ---------- the sector doors ---------- */
 // all of them stand open: the leaves have slid back into the frame and a portal fills the gap (made in index.html). a = which way the door faces
-const DOORS=[[2,12,-D,0,4],[3,E,-3.7,-Math.PI/2,2],[4,E,1.1,-Math.PI/2,3],[5,12,D,Math.PI,2],[6,15.8,D,Math.PI,2]].map(([n,x,z,a,g])=>{const q=Q(a),at=(u,y,d)=>V(u,y,d).applyQuaternion(q).add(V(x,0,z)),b=(m,u,y,d,w,h,t,o={})=>box(m,at(u,y,d),V(w,h,t),q,{tint:1,...o}),gl=g===3?'glow3':'glow2';
+const DOORS=[[2,12,-D,0,4],[7,15.8,-D,0,2],[3,E,-3.7,-Math.PI/2,2],[4,E,1.1,-Math.PI/2,3],[5,12,D,Math.PI,2],[6,15.8,D,Math.PI,2]].map(([n,x,z,a,g])=>{const q=Q(a),at=(u,y,d)=>V(u,y,d).applyQuaternion(q).add(V(x,0,z)),b=(m,u,y,d,w,h,t,o={})=>box(m,at(u,y,d),V(w,h,t),q,{tint:1,...o}),gl=g===3?'glow3':'glow2';
   for(const s of[-1,1]){b('hazard',s*1.35,1.4,.11,.22,2.8,.28);for(let i=0;i<3;i++)b('steel',s*1.2,.45+i*.88,.16,.09,.84,.1,{tint:rr(.8,1.1)});b(gl,s*1.25,1.4,.26,.02,2.6,.015)}b('hazard',0,2.86,.11,2.92,.2,.28);{const p=at(0,3.12,.22);blob(gl,p,V(.08,.07,.08),q0,12,8)}b('steel',0,3.12,.12,.3,.24,.08);
   for(const s of[-.8,0,.8]){const p=at(s,1.5,.56);light(p.x,p.y,p.z,g,.35)}{const p=at(0,3.05,.5);light(p.x,p.y,p.z,g,g===3?.9:.4)}const p=at(0,1.4,.16);return[n,p.x,p.y,p.z,a,2.5,2.76]});
 // the board next to Sector 4 where you choose the map (its face is made in index.html)

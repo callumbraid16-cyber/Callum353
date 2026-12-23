@@ -39,5 +39,6 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
     W.by=by;W.small=(by.small||[]).map(o=>({o,c:(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld)),r:28}));return by};
   // 'day', 'eve' or 'night'
   const envs={};W.time=k=>{W.now=k;uD.value=k==='night'?0:1;uE.value=k==='eve'?1:0;const e=envs[k]??=env(uD.value),n=k!=='day';for(const m of mats){m.envMap=e;m.envMapIntensity=k==='day'?.75:1.1}for(const m of W.pane||[])m.envMap=e;const g=k==='day'?[1.5,0,.35,.12]:k==='eve'?[2.6,3.6,2.4,.65]:[3.2,5.5,3,.9];uG.value.set(g[0],g[1]);for(const m of glows)m.color.set(m.kind==='glow1'?0xffe2b0:m.kind==='glow2'?0xb8c8ff:0xfff4e2).multiplyScalar(m.kind==='glow1'?g[2]:m.kind==='glow2'?1.3:1.55);if(W.signM)W.signM.emissiveIntensity=g[3]};
+  W.env=()=>envs[W.now];
   W.tick=(p,t)=>{skyM.uniforms.time.value=t;sky.position.copy(p);const far=lite?48:86;for(const s of W.small||[])s.o.visible=s.c.distanceTo(p)<far+s.r};
   return W}
