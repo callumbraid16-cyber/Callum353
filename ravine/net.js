@@ -10,6 +10,7 @@ export function makeNet(H,OPT={}){
   function stop(){run++;clearTimeout(retry);for(const g of conns.values())g.c.close();conns.clear();poses.clear();up=null;N.host=false;for(const q of calls.values()){q.c.close();H.unstream(q.u)}calls.clear();if(peer){peer.destroy();peer=null}}
   function again(why){stop();N.list=[];H.roster([]);tries++;H.state(why||'RECONNECTING');retry=setTimeout(connect,Math.min(8000,400+tries*600+Math.random()*900))}
   N.join=async(code,name)=>{N.leave();N.code=code;N.name=str(name,16).trim()||'Ape';H.state('CONNECTING');const c=code;try{await load();const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('the-ravine:'+code));if(N.code!==c)return;hostId='rvg-'+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){if(N.code===c){N.code='';H.state('THIS BROWSER CANNOT CONNECT',true)}return}tries=0;beat=now();connect()};
+  N.rename=n=>{N.name=str(n,16).trim()||'Ape';if(!N.code)return;if(N.host)roster();else if(up?.open)up.send({k:'nm',n:N.name})};
   N.leave=()=>{if(!N.code)return;N.code='';stop();N.list=[];H.roster([])};
   function connect(){stop();const r=run,ok=()=>r===run;H.state('CONNECTING');heard=now();peer=new Peer(OPT);
     peer.on('open',()=>{if(!ok())return;const c=peer.connect(hostId,{reliable:true});up=c;c.on('open',()=>{if(ok()){heard=now();c.send({k:'hi',v:VERSION,u:N.me,n:N.name})}});c.on('data',d=>ok()&&fromHost(d));c.on('close',()=>ok()&&again())});
@@ -26,7 +27,7 @@ export function makeNet(H,OPT={}){
   function fromGuest(g,d){const t=now();g.seen=t;if(d.k==='ping')return;if(t-g.ht>1000){g.ht=t;g.hits=0}if(++g.hits>90)return;
     if(d.k==='hi'){if(!okId(d.u)||d.u===N.me||[...conns.values()].some(q=>q!==g&&q.u===d.u&&t-q.seen<8000))return g.c.close();const bad=d.v!==VERSION?'old':conns.size>=MAX-1&&!conns.has(g.c.peer)?'full':'';if(bad){g.c.send({k:bad});setTimeout(()=>g.c.close(),500);return}
       for(const[p,q]of conns)if(q.u===d.u&&q!==g){conns.delete(p);q.c.close()}g.u=d.u;g.n=str(d.n,16)||'Ape';conns.set(g.c.peer,g);roster();return}
-    if(!conns.has(g.c.peer))return;if(d.k==='p'){if(goodPose(d.a)){poses.set(g.u,d.a);H.pose(g.u,d.a);flush()}}else if(d.k==='e'&&d.d&&typeof d.d==='object')route(d.d,g.u,g)}
+    if(!conns.has(g.c.peer))return;if(d.k==='nm'){const v=str(d.n,16).trim()||'Ape';if(v!==g.n){g.n=v;roster()}}else if(d.k==='p'){if(goodPose(d.a)){poses.set(g.u,d.a);H.pose(g.u,d.a);flush()}}else if(d.k==='e'&&d.d&&typeof d.d==='object')route(d.d,g.u,g)}
   function roster(){N.list=[{u:N.me,n:N.name,p:hostId},...[...conns].map(([p,g])=>({u:g.u,n:g.n,p}))];tell({k:'who',l:N.list});H.state('');H.roster(N.list);ring()}
   function fromHost(d){heard=now();if(!d||typeof d!=='object')return;if(d.k==='ps'){for(const q of Array.isArray(d.l)?d.l:[])if(q[0]!==N.me&&goodPose(q[1]))H.pose(q[0],q[1])}
     else if(d.k==='e'){if(d.d&&typeof d.d==='object')H.event(d.d,d.f)}else if(d.k==='who'&&Array.isArray(d.l)){tries=0;N.list=d.l.slice(0,MAX).filter(q=>okId(q.u)).map(q=>({u:q.u,n:str(q.n,16)||'Ape',p:str(q.p,80)}));H.state('');H.roster(N.list);ring()}
