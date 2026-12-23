@@ -3,10 +3,10 @@
 import {T,log,R,rr,V,mix,mat,vtx,box,Q,beam,tube,rope,lanterns,disc,blob,sign,save} from './kit.mjs';
 const W=8,D=6,H=4.4,q0=Q(),S=(m,x,y,z,a,b,c,o={})=>box(m,V(x,y,z),V(a,b,c),q0,{tint:1,...o}),light=(x,y,z,g,i)=>lanterns.push({p:[x,y,z],g,i,h:0});
 // a flat surface cut into small squares, so the baked light has somewhere to land
-function sheet(m,o,u,v,s=2,step=.36,tint=()=>1){m=mat(m);const n=V().crossVectors(u,v).normalize(),U=u.length(),X=v.length(),a=Math.max(1,Math.round(U/step)),b=Math.max(1,Math.round(X/step)),base=m.P.length/3;for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=o.clone().addScaledVector(u,i/a).addScaledVector(v,j/b);vtx(m,p,n,i/a*U/s,j/b*X/s,tint(p))}for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=base+j*(a+1)+i;m.I.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
+function sheet(m,o,u,v,s=2,step=.27,tint=()=>1){m=mat(m);const n=V().crossVectors(u,v).normalize(),U=u.length(),X=v.length(),a=Math.max(1,Math.round(U/step)),b=Math.max(1,Math.round(X/step)),base=m.P.length/3;for(let j=0;j<=b;j++)for(let i=0;i<=a;i++){const p=o.clone().addScaledVector(u,i/a).addScaledVector(v,j/b);vtx(m,p,n,i/a*U/s,j/b*X/s,tint(p))}for(let j=0;j<b;j++)for(let i=0;i<a;i++){const k=base+j*(a+1)+i;m.I.push(k,k+1,k+a+2,k,k+a+2,k+a+1)}}
 const grime=p=>rr(.86,1)*(p.y<.4?.72:1);
 sheet('tile',V(-W,0,D),V(2*W,0,0),V(0,0,-2*D),2);
-sheet('panel',V(-W,0,-D),V(2*W,0,0),V(0,H,0),2.2,.36,grime);sheet('panel',V(W,0,D),V(-2*W,0,0),V(0,H,0),2.2,.36,grime);sheet('panel',V(-W,0,D),V(0,0,-2*D),V(0,H,0),2.2,.36,grime);sheet('panel',V(W,0,-D),V(0,0,2*D),V(0,H,0),2.2,.36,grime);
+sheet('panel',V(-W,0,-D),V(2*W,0,0),V(0,H,0),2.2,.27,grime);sheet('panel',V(W,0,D),V(-2*W,0,0),V(0,H,0),2.2,.27,grime);sheet('panel',V(-W,0,D),V(0,0,-2*D),V(0,H,0),2.2,.27,grime);sheet('panel',V(W,0,-D),V(0,0,2*D),V(0,H,0),2.2,.27,grime);
 sheet('concrete',V(-W,H,-D),V(2*W,0,0),V(0,0,2*D),2.6,.4,()=>.7);
 // solid backs, so nobody can slip through the thin walls
 for(const s of[-1,1]){S('steel',s*(W+.3),H/2,0,.56,H+1,2*D+1);S('steel',0,H/2,s*(D+.3),2*W+1,H+1,.56)}S('steel',0,-.3,0,2*W+1,.56,2*D+1);S('steel',0,H+.3,0,2*W+1,.56,2*D+1);
@@ -30,9 +30,10 @@ const RING=V(0,1.62,-4.1),RR=1.42;{disc('steel',V(0,.13,-4.1),1.9);tube('hazard'
 /* ---------- specimen tanks ---------- */
 const TANKS=[];for(const[z,full]of[[-2.3,1],[0,0],[2.3,1]]){const x=-6.75,c=(y)=>V(x,y,z);tube('steel',[c(0),c(.2),c(.42)],i=>[.72,.72,.62][i],28);tube('steel',[c(2.55),c(2.7),c(2.95)],i=>[.62,.7,.6][i],28);tube('steel',[c(2.95),c(3.5),V(x-.3,3.9,z),V(x-1.2,4,z)],()=>.13,10,{cap:false});
   TANKS.push([x,.42,z,2.13,full]);
-  if(full){tube('glass',[c(.42),c(1.5),c(2.55)],()=>.56,28,{cap:false});for(const y of[.75,1.5,2.2])for(const[a,b]of[[.75,0],[0,.75],[0,-.75]])light(x+a,y,z+b,4,.3);
-    if(z<0){const m='metal',k=(a,b,d,r,s,t=0)=>blob(m,V(x+a,1.45+b,z+d),V(...s),Q(0,0,t),14,10,.5);k(0,0,0,0,[.17,.3,.16],.25);k(.1,.42,0,0,[.13,.14,.12]);k(.2,.38,0,0,[.07,.06,.07]);for(const s of[-1,1]){tube(m,[V(x+.04,1.68,z+s*.14),V(x+.2,1.42,z+s*.24),V(x+.24,1.12,z+s*.12)],()=>.045,8,{tint:.5});tube(m,[V(x+.0,1.22,z+s*.1),V(x+.24,1.22,z+s*.14),V(x+.14,.92,z+s*.1)],()=>.055,8,{tint:.5})}}}
-  else{for(let i=0;i<22;i++){const a=i/22*6.28318,h=a>2.0&&a<3.9?rr(.7,1.5):rr(.05,.35);box('glass',V(x+Math.cos(a)*.56,.42+h/2,z+Math.sin(a)*.56),V(.16,h,.012),Q(-a+Math.PI/2),{tint:1})}for(let i=0;i<34;i++){const r=rr(.75,2),a=rr(-1.1,1.1);box('glass',V(x+Math.cos(a)*r,.012,z+Math.sin(a)*r),V(rr(.03,.14),.01,rr(.03,.1)),Q(R()*6))}
+  if(full){tube('glass',[c(.42),c(1.5),c(2.55)],()=>.56,28,{cap:false});for(const y of[.75,1.5,2.2])for(const[a,b]of[[.75,0],[0,.75],[0,-.75]])light(x+a,y,z+b,4,.17);}
+  else{const g=mat('glass'),tri=(a,b,c)=>{const n=V().subVectors(b,a).cross(V().subVectors(c,a)).normalize(),k=[a,b,c].map(p=>vtx(g,p,n,0,0,1));g.I.push(...k)},rim=a=>{const f=Math.max(0,Math.cos(a-2.95));return .1+1.35*f*f},P=(a,y)=>V(x+Math.cos(a)*.56,.42+y,z+Math.sin(a)*.56);
+    for(let i=0;i<30;i++){const a=i/30*6.28318,b=(i+1)/30*6.28318,h=rim(a)*rr(.55,1),h2=rim(b)*rr(.55,1),m=(a+b)/2,t=Math.max(h,h2)*rr(1,1.55);tri(P(a,0),P(b,0),P(b,h2*.55));tri(P(a,0),P(b,h2*.55),P(a,h*.55));tri(P(a,h*.55),P(b,h2*.55),P(m+rr(-.07,.07),t))}
+    for(let i=0;i<60;i++){const r=.7+1.7*Math.pow(R(),1.4),a=rr(-1.25,1.25),c=V(x+Math.cos(a)*r,.008+R()*.01,z+Math.sin(a)*r),k=rr(.03,.15),t=R()*6.28;tri(...[0,1,2].map(q=>c.clone().add(V(Math.cos(t+q*2.1+rr(-.5,.5))*k*rr(.4,1.2),rr(0,.012),Math.sin(t+q*2.1+rr(-.5,.5))*k*rr(.4,1.2)))))}
     for(let i=0;i<7;i++){const s=i%2?1:-1,px=x+1.1+i*.46,pz=z+s*.13+i*.12;blob('cloth',V(px,.006,pz),V(.1,.006,.065),Q(-.25),10,5,.25);for(let t=0;t<4;t++)blob('cloth',V(px+.12,.006,pz+(t-1.5)*.04),V(.035,.005,.014),Q(-.25),8,4,.25)}}} // wet prints leading out of the broken one
 /* ---------- the sealed doors ---------- */
 // Sector 2 stands open: the leaves have slid back into the frame and a portal fills the gap (made in index.html)
