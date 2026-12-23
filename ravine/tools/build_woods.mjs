@@ -88,7 +88,7 @@ piece('cabin',P=>{const W=3,D=2.5,F=.22,H=2.75,lg=(a,b)=>{const L=a.distanceTo(b
   // everything leans a little
   for(const n in M)if(n.startsWith('cabin|')){const p=M[n].P;for(let i=0;i<p.length;i+=3){const x=p[i]-O.x,y=p[i+1];if(y<.3||Math.abs(p[i+2])>3.4&&y<1.2)continue;p[i]+=.013*(y-.3);p[i+1]+=.02*noise(x*.45,2,p[i+2]*.45)*Math.min(1,y-.3)}}},{r:9});
 piece('ring',P=>{for(let i=0;i<11;i++){const a=i*.571+rr(-.1,.1);scan('mossrock',[0,1,3,5][i%4],P(Math.cos(a)*.7,.045,Math.sin(a)*.7),R()*6,rr(.12,.17),{tint:.5})}for(let i=0;i<6;i++){const a=i*1.05+rr(-.2,.2);slog('pine',P(Math.cos(a)*.42,.05,Math.sin(a)*.42),P(-Math.cos(a)*.08,.3,-Math.sin(a)*.08),.04,{s:7,tint:.22,end:.15})}
-  for(const a of[.7,2.5,3.9]){const d=V(Math.cos(a),0,Math.sin(a)),s=V(-d.z,0,d.x),c=P(d.x*2.15,.17,d.z*2.15);slog('pine',c.clone().addScaledVector(s,-.75),c.clone().addScaledVector(s,.75),.2,{s:13,end:.8,tint:.62})}});
+  for(const a of[.7,2.5,3.9]){const d=V(Math.cos(a),0,Math.sin(a)),s=V(-d.z,0,d.x),c=P(d.x*2.15,.17,d.z*2.15);const yw=Math.atan2(-s.z,s.x),k=0.436,mid=V(0.088*k,0,0.009*k).applyQuaternion(Q(yw));scan('deadlog',0,c.clone().sub(mid).setY(c.y-.17-(-0.315)*k-.03),yw,k,{tint:.8})}});
 /* ---------- places to find ---------- */
 piece('camp',P=>{tent(P);scan('firepit',0,P(3.05,-.09,0),.4,.86);for(let i=0;i<5;i++){const a=i*1.26+.3;slog('pine',P(3.05+Math.cos(a)*.4,.04,Math.sin(a)*.4),P(3.05-Math.cos(a)*.08,.24,-Math.sin(a)*.08),.04,{s:7,tint:.2,end:.12})}
   scan('pot',0,P(3.75,0,.72),2.1,1);scan('stool',0,P(2.75,0,1.35),.5,1);scan('stool',0,P(4.25,.14,-.35),0,1,{q:Q(.7,1.35,.2)});scan('boots',0,P(1.72,0,-.42),1.75,1);for(const[x,z,t]of[[3.95,.3,0],[4.05,.42,1.57],[2.3,.75,1.57],[3.3,-1.15,0]])scan('tin',0,P(x,t?.055:0,z),0,.85,{q:Q(x*3,t,0)});
