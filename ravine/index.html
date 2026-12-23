@@ -638,7 +638,7 @@ const work=(()=>{const CUT=.62,RISE=1.35,W={on:false,i:0,pieces:new Map(),cuts:n
     axe=new T.Group();{const m=woods.mat.s_axe,q=lim(new T.MeshStandardMaterial({map:m.map,normalMap:m.normalMap,roughness:.6,metalness:.15}));q.normalScale.setScalar(1.6);
       // the scan lies in the chopping stump by the cabin: turn it upright, blade forward, hand on the handle
       const g=woods.axeGeo,h=g.clone().applyMatrix4(new T.Matrix4().compose(V(3.95,.5,5),new T.Quaternion().setFromEuler(new T.Euler(0,.5,2.5,'YXZ')),V(1.1,1.1,1.1)).invert()).rotateY(Math.PI).scale(1.13,1.13,1.13).translate(0,.089,0);for(const n of['color','_glow','_sky'])h.deleteAttribute(n);h.computeBoundingBox();axe.userData.box=h.boundingBox;axe.add(new T.Mesh(h,q));
-      stuck=new T.Mesh(g,m);stuck.position.x=WX;stuck.castShadow=stuck.receiveShadow=true;woods.root.add(stuck)}
+      stuck=new T.Mesh(g,m);stuck.position.set(WX+.22,-.1,-.13);stuck.castShadow=stuck.receiveShadow=true;woods.root.add(stuck)}
     axe.traverse(o=>{o.castShadow=false;o.frustumCulled=false});axe.visible=false;scene.add(axe)};
   /* pieces */
   const solidOf=q=>woods.solid(q.t,q.x-WX,q.y,q.z,q.yaw);
@@ -750,7 +750,7 @@ const work=(()=>{const CUT=.62,RISE=1.35,W={on:false,i:0,pieces:new Map(),cuts:n
   /* hands on */
   W.dim=1;W.press=on=>{held=on;if(on)want=true};W.wood=0;
   // the axe by the cabin door is yours to take. It is only there to be found: you never lose the one on your back
-  const AXE=V(WX+3.95,.65,5),mine=()=>{stuck.visible=false;burst(1300,2,.1,.9,AXE);burst(420,3,.1,1.2,AXE);tut.note(renderer.xr.isPresenting?'You have the axe. Let go and it hangs behind your shoulder: reach back and hold grip to get it.':coarse?'You have the axe. Walk up to a tree and hold Chop.':'You have the axe. Walk up to a tree and hold the mouse button.',6);hAxe=1;swingT=.01};
+  const AXE=V(WX+4.11,.4,4.94),mine=()=>{stuck.visible=false;burst(1300,2,.1,.9,AXE);burst(420,3,.1,1.2,AXE);tut.note(renderer.xr.isPresenting?'You have the axe. Let go and it hangs behind your shoulder: reach back and hold grip to get it.':coarse?'You have the axe. Walk up to a tree and hold Chop.':'You have the axe. Walk up to a tree and hold the mouse button.',6);hAxe=1;swingT=.01};
   W.what=()=>{if(renderer.xr.isPresenting)return null;if(!W.on&&stuck.visible&&Math.hypot(head.x-AXE.x,head.z-AXE.z)<1.9)return['Take','take the axe',mine];if(W.on)return['Place','place it',W.place];camera.getWorldDirection(_b);return treeAt(head,1.75,_b)?['Chop','chop the tree',()=>W.press(true)]:null};
   // the mouse button: chop, or put the piece down
   W.click=()=>{if(zone!=='woods')return;if(W.on)W.place();else W.press(true)};
