@@ -182,7 +182,7 @@ gltf('lab.glb',g=>{lab.build(g);loaded()});
 gltf('woods.glb',g=>{woodsG=g;loaded()});
 gltf(lite?'beasts_lite.glb':'beasts.glb',g=>{beastsG=g;loaded()});
 gltf(lite?'monster_lite.glb':'monster.glb',g=>{monsterG=g;loaded()});
-const INFO_SIZE=52.5e6;
+const INFO_SIZE=53.9e6;
 
 /* ---------- mist and floating dust ---------- */
 const puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<60;i++){const a=Math.random()*6.28,r=Math.random()*30,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.6,s=12+Math.random()*20,k=g.createRadialGradient(x,y,0,x,y,s);k.addColorStop(0,'rgba(255,255,255,.07)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,128,128)}return new T.CanvasTexture(c)})();
@@ -548,14 +548,16 @@ const pc=(()=>{const W={code:'',name:'',color:'',tab:'ROOM',page:0,typing:false,
 
 /* ---------- skin: two scanned/painted textures laid on from three sides, moving with the bones ----------
    vertex alpha says what a spot is made of: 1 dry skin, about .5 wet flesh, 0 teeth, eyes, hair and spit */
-function skinMat(m){const flesh={value:m.map},skin={value:m.normalMap};for(const t of[m.map,m.normalMap])t.anisotropy=lite?2:8;m.map=m.normalMap=null;m.vertexColors=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tF:flesh,tS:skin});
+const GORE={value:1}; // the blood and gore switch in the menu
+function skinMat(m){const flesh={value:m.map},skin={value:m.normalMap};for(const t of[m.map,m.normalMap])t.anisotropy=lite?2:8;m.map=m.normalMap=null;m.vertexColors=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tF:flesh,tS:skin,uGo:GORE});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBP,vBN,vS0,vS1,vS2;').replace('#include <skinnormal_vertex>','#include <skinnormal_vertex>\nvBP=position;vBN=normal;\n#ifdef USE_SKINNING\nmat3 sk3=normalMatrix*mat3(bindMatrixInverse*skinMatrix*bindMatrix);vS0=sk3[0];vS1=sk3[1];vS2=sk3[2];\n#endif');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tF,tS;varying vec3 vBP,vBN,vS0,vS1,vS2;vec3 kD;float kA;')
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tF,tS;uniform float uGo;varying vec3 vBP,vBN,vS0,vS1,vS2;vec3 kD;float kA;')
   .replace('#include <color_fragment>',`vec3 bn=normalize(vBN),w3=pow(abs(bn),vec3(4.));w3/=w3.x+w3.y+w3.z;kA=vColor.a;float dry=smoothstep(.55,.95,kA),fl=smoothstep(.2,.4,kA);
    vec3 q=vBP*1.45+vec3(.13,.37,.71),h=vBP*vec3(4.2,3.2,4.2);vec3 c=texture2D(tF,q.zy).rgb*w3.x+texture2D(tF,q.xz).rgb*w3.y+texture2D(tF,q.xy).rgb*w3.z;
    vec3 a=texture2D(tS,h.zy).rgb,b=texture2D(tS,h.xz).rgb,d=texture2D(tS,h.xy).rgb,e=texture2D(tS,h.zy*.31).rgb,g=texture2D(tS,h.xy*.31).rgb;float cav=(a.b*w3.x+b.b*w3.y+d.b*w3.z)*2.;
    vec3 na=(a*2.-1.)+(e*2.-1.)*1.3,nd=(d*2.-1.)+(g*2.-1.)*1.3,nb=b*2.-1.;kD=(w3.x*vec3(0.,na.y,na.x)+w3.y*vec3(nb.x,0.,nb.y)+w3.z*vec3(nd.xy,0.))*mix(0.,mix(.45,.8,dry),fl);
-   diffuseColor.rgb*=vColor.rgb*mix(vec3(1.),c*2.1*mix(.7,1.12,clamp(cav,0.,1.4)),dry);`)
+   diffuseColor.rgb*=vColor.rgb*mix(vec3(1.),c*2.1*mix(.7,1.12,clamp(cav,0.,1.4)),dry);
+   if(uGo<.5){float l=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l*.55),smoothstep(1.4,2.4,diffuseColor.r/max(diffuseColor.g,.002)));}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.13,.3,fl),.5+.22*(1.-clamp(cav-.4,0.,1.)),dry);')
   .replace('#include <normal_fragment_maps>','normal=normalize(mat3(vS0,vS1,vS2)*(bn+kD));')
   // light bleeds red through thin skin
@@ -952,10 +954,10 @@ function enter(z,seed,lv){if(peace){tools(true);shop.open(false);game.open(false
    While the fire burns it will not come near it, and your flashlight drives it off. When the fire dies it hunts: it always knows where you are, and light only slows it. */
 const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=root.position,b={},base={},eyes=[],to=V(),v1=V(),v2=V(),dirK=V(),tp=V(),td=V();const S=1.9,SW=1.62; // tall and thin: about 5 m on two legs, 2.6 m on all fours
  
-  let farT=8,T0=30,t=0,lit=0,look=0,crawl=0,want=0,phase=0,speed=0,yawM=0,jaw=0,wantJaw=0,twist=0,twT=0,head0=0,stepA=0,sayT=0,lured=0,dead=0,orbit=0,bang=0,pan=null,snd={},loopG=null,mat,told=false,spasm=0,spasmT=3,dipT=0,dip=0,whT=6,stung=0,safeT=0,side=1,tid=null,pickT=0,M=null,sendT=0,shown=false,notice=0,lost=0,lx=0,lz=0,wx=0,wz=0,wayT=0,drove=0,beat=0,warned=false,hx=0,hz=0,run_v=0,vobs=[],visT=0;
+  let dripT=1,farT=8,T0=30,t=0,lit=0,look=0,crawl=0,want=0,phase=0,speed=0,yawM=0,jaw=0,wantJaw=0,twist=0,twT=0,head0=0,stepA=0,sayT=0,lured=0,dead=0,orbit=0,bang=0,pan=null,snd={},loopG=null,mat,told=false,spasm=0,spasmT=3,dipT=0,dip=0,whT=6,stung=0,safeT=0,side=1,tid=null,pickT=0,M=null,sendT=0,shown=false,notice=0,lost=0,lx=0,lz=0,wx=0,wz=0,wayT=0,drove=0,beat=0,warned=false,hx=0,hz=0,run_v=0,vobs=[],visT=0;
   W.build=g=>{g.scene.traverse(o=>{if(o.isBone||B.includes(o.name)){b[o.name]=o;base[o.name]=o.position.clone()}if(o.isMesh){o.frustumCulled=false;mat=o.material;skinMat(mat);mat.color.setRGB(.86,.9,.92);o.castShadow=false;o.receiveShadow=true}});root.add(g.scene);root.scale.set(SW,S,SW);
     for(const s of[1,-1]){const e=new T.Sprite(new T.SpriteMaterial({map:dotT,color:0xe4ecff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));e.scale.setScalar(.05);e.position.set(s*.046,.13,.2);b.head.add(e);eyes.push(e)}root.visible=false;scene.add(root)};
-  const B=['hips','spine','chest','neck','head','jaw','armL','foreL','handL','thighL','shinL','footL','armR','foreR','handR','thighR','shinR','footR'];
+  const B=['hips','spine','chest','neck','head','jaw','armL','foreL','handL','thighL','shinL','footL','armR','foreR','handR','thighR','shinR','footR','heart','gut'];
   /* sounds, made from nothing */
   const make=(sec,f)=>{const r=ac.sampleRate,n=sec*r|0,u=ac.createBuffer(1,n,r),d=u.getChannelData(0);let m=0;for(let i=0;i<n;i++){d[i]=f(i/r,i/n);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.9/m;return u};
   function sounds(){if(snd.scream||!ac)return;let a=0,c=0,e=0,lp=0,n1=0;const N=()=>Math.random()*2-1,saw=x=>2*(x%1)-1,sr=ac.sampleRate;
@@ -1075,6 +1077,7 @@ const monster=(()=>{const W={state:'gone',seen:0,kills:0},root=new T.Group(),p=r
     if(!kill)p.y+=(H(p.x,p.z)-p.y)*Math.min(1,dt*12);root.rotation.set(0,yawM,0);
     const s=Math.sin(phase),k=Math.cos(phase),br=Math.sin(time*1.7)*.02;
     b.hips.position.y=m(1.25-.03*Math.abs(k)*go,.86+.05*Math.sin(phase*2)*go);const pit=m(.1+.16*run_,1.16+.07*k*go);b.hips.rotation.set(pit,0,m(.05*s*go,.1*s*go));b.spine.rotation.set(m(.1+br,-.06),m(-.1*s*go,.12*s*go),0);b.chest.rotation.set(m(.2+br,-.04),0,0);
+    {const f=(1.1+.9*go+(run_>.3||kill?.9:0))*6.2832,q=time*f%6.2832,k=Math.pow(Math.max(0,Math.sin(q)),6)+.55*Math.pow(Math.max(0,Math.sin(q-1.1)),6);b.heart.scale.setScalar(.94+.2*k);b.gut.rotation.set(-pit*.92+.16*Math.sin(phase*2)*go+.03*Math.sin(time*1.7),0,.2*Math.sin(phase+.6)*go+.05*Math.sin(time*1.1));if(root.visible&&(dripT-=dt)<0){dripT=.12+Math.random()*(d<30?.7:3);b.gut.getWorldPosition(v1);v1.y-=.6*(1-c);beasts.drip(v1)}}
     const up=Math.atan2((tp.y-p.y)/S-m(2.3,1.45),Math.max(.6,Math.hypot(p.x-tp.x,p.z-tp.z)/S)),tot=pit+m(.3,-.1);b.neck.rotation.set(kill?.1:-tot*.5,0,head0*.3);b.head.rotation.set(kill?-tot-.1-.12:-tot*.5-cl(up,-.6,.9),0,kill?head0*.25:head0);b.jaw.rotation.set(jaw*.86+(kill?.07:.04)*Math.sin(time*31)*jaw,0,kill?.09*Math.sin(time*23):0);if(kill){b.head.rotation.x+=.05*Math.sin(time*37);b.head.rotation.z+=.09*Math.sin(time*29)}if(spasm>0){spasm-=dt;const e=spasm*2.2;b.chest.rotation.y+=e*.5*Math.sin(time*43);b.neck.rotation.z+=e*.6*Math.sin(time*51+1);b.head.rotation.y+=e*.7*Math.sin(time*39)}
     for(const[n,q]of[['L',1],['R',-1]]){const a=q*s,f=q*k,lift=Math.max(0,f)*go;
       b['thigh'+n].rotation.set(m(-.5*a*go-.1*0-pit*.0,-pit-.85-.42*a*go-lift*.25)-m(pit,0),0,q*m(.02,.2));b['shin'+n].rotation.set(m(.08+lift*.95,1.55+lift*.4),0,0);b['foot'+n].rotation.set(m(-.05-lift*.4+.5*a*go,-.7+.42*a*go),0,0);
@@ -1167,7 +1170,7 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
   // starved: the run is lost, just as if the monster had got you
   function starve(){if(dying||fade.t||monster.state==='kill')return;dying=true;W.drop();keep.lose();party.send({t:'got',h:1});walkie.talk(false);burst(70,1.2,1.2,3,null,'lowpass');fade.go(()=>{enter('lab');const w=setInterval(()=>{if(!fade.t){clearInterval(w);keep.tell('You starved')}},100)},1.5)}
   W.clear=()=>{for(const a of[...W.list.values()])remove(a);for(const q of[...pans])unpan(q);for(const d of decals){d.i=0;d.o.count=0}for(const l of lumps)l.o.visible=false;for(let i=0;i<PN;i++){pv[i][3]=0;pp[i*3+1]=-99}pg.attributes.position.needsUpdate=true;bloody=0;hurtT=slowT=0;redV(0)};
-  W.setGore=on=>{W.gore=on;try{localStorage.setItem('ravine-gore',on?'on':'off')}catch(e){}for(const a of W.list.values())a.o.u.uGore.value=on?1:0;for(const d of decals)d.o.visible=on;for(const l of lumps)if(!on)l.o.visible=false;label()};const label=()=>$('gore').textContent='Blood and gore: '+(W.gore?'on':'off');label();$('gore').onclick=()=>W.setGore(!W.gore);
+  GORE.value=W.gore?1:0;W.setGore=on=>{W.gore=on;GORE.value=on?1:0;try{localStorage.setItem('ravine-gore',on?'on':'off')}catch(e){}for(const a of W.list.values())a.o.u.uGore.value=on?1:0;for(const d of decals)d.o.visible=on;for(const l of lumps)if(!on)l.o.visible=false;label()};const label=()=>$('gore').textContent='Blood and gore: '+(W.gore?'on':'off');label();$('gore').onclick=()=>W.setGore(!W.gore);
   const redV=k=>{$('hurt').style.opacity=k};
   /* ---- how they think ---- */
   let obs=[];function gather(a){a.obs=[];const f=(x,z,r)=>{if(Math.hypot(x-a.x,z-a.z)<13)a.obs.push([x,z,r])};for(const q of woods.treesNear(a.x-WX,a.z))f(q[0]+WX,q[1],.45*q[2]);for(const c of woods.chunks.values()){if(Math.hypot(c.i*22+11+WX-a.x,c.j*22+11-a.z)>30)continue;for(const q of c.trees)if(q.tr)f(q.x+WX,q.z,.45*q.k);const l=c.place;if(l)f(l.x+WX,l.z,l.r||3)}for(const q of work.pieces.values())if(work.big(q))f(q.x,q.z,1.4)}
@@ -1216,7 +1219,7 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
     case'ab':{const a=typeof d.id==='string'&&W.list.get(d.id);if(a&&ok(d.c))open(a,cl(d.c|0,1,3));return}
     case'ag':{const a=typeof d.id==='string'&&W.list.get(d.id);if(a)gored(a);return}}};
   W.off=()=>{root.visible=false;W.clear();$('bF').hidden=$('vit').hidden=true};
-  W.bloody=()=>bloody;
+  W.bloody=()=>bloody;W.drip=q=>{if(zone==='woods')spray(q,_u.set(0,0,0),lite?2:1,.15)};
   W.tick=(dt,xr)=>{root.visible=true;const boss=party.boss(),L=party.prey(true);for(const q of L){const o=q.bp||(q.bp=q.p.clone()),v=Math.hypot(q.p.x-o.x,q.p.z-o.z)/Math.max(dt,.001);speeds.set(q,(speeds.get(q)||0)*.9+Math.min(v,12)*.1);o.copy(q.p)}
     if(boss){for(const a of[...W.list.values()]){think(a,dt,L);if(a.s==='dead')a.dt=(a.dt||0)+dt;const far=Math.min(...L.map(q=>Math.hypot(q.p.x-a.x,q.p.z-a.z)));if(far>(a.s==='dead'?90:62)||a.s==='dead'&&a.cut>=3&&a.dt>150)remove(a)}if((spawnT-=dt)<0){spawnT=R(3,8);spawn(L)}if(party.on&&(sendT-=dt)<0){sendT=.16;party.send({t:'an',l:W.pack()})}}
     else for(const a of[...W.list.values()]){a.t+=dt;if(performance.now()-a.seen>4000){remove(a);continue}const k=Math.min(1,dt*8);a.tx+=Math.sin(a.tyaw)*(a.tsp||0)*dt;a.tz+=Math.cos(a.tyaw)*(a.tsp||0)*dt;if(Math.hypot(a.tx-a.x,a.tz-a.z)>8){a.x=a.tx;a.z=a.tz}a.x+=(a.tx-a.x)*k;a.z+=(a.tz-a.z)*k;const d=((a.tyaw-a.yaw+9.4248)%6.2832+6.2832)%6.2832-3.1416;a.yaw+=d*k;a.sp+=((a.tsp||0)-a.sp)*k}
