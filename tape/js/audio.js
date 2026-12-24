@@ -1,0 +1,63 @@
+// Every sound is made here from nothing, except voices.
+import {V,cl,camera,rnd,pick} from './core.js';
+export let ac=null,out=null;let B={},bed=[];const _f=V(),_u=V(),_p=V();
+export const A={mic:null,level:0,muted:false,clips:[],state:'off'};
+const N=()=>Math.random()*2-1,saw=x=>2*(x%1)-1,TAU=Math.PI*2;
+const make=(s,f)=>{const r=ac.sampleRate,n=s*r|0,b=ac.createBuffer(1,n,r),d=b.getChannelData(0);let m=1e-6;for(let i=0;i<n;i++){d[i]=f(i/r,i/n);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.9/m;return b};
+export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.9;out.connect(g).connect(ac.destination);
+  let a=0,b=0,l=0,h=0;const sr=ac.sampleRate,low=(c)=>{l+=(N()-l)*c;return l},ph=(f)=>{a+=f/sr;return a};
+  const T=(n,s,f)=>{a=b=l=h=0;B[n]=make(s,f)};
+  T('ground',.16,(s,k)=>low(.12)*Math.exp(-s*34));T('wood',.18,(s)=>(Math.sin(s*TAU*150)*.7+low(.3))*Math.exp(-s*30));T('metal',.5,s=>(Math.sin(s*TAU*412)+.6*Math.sin(s*TAU*873)+.4*Math.sin(s*TAU*1391)+low(.5)*Math.exp(-s*60))*Math.exp(-s*11));T('stone',.12,s=>low(.45)*Math.exp(-s*52));
+  T('click',.05,s=>N()*Math.exp(-s*260));T('rec',.3,(s,k)=>Math.sin(s*TAU*(k<.45?880:1320))*(k%.5<.3?1:0)*.6);T('stop',.3,(s,k)=>Math.sin(s*TAU*(k<.45?1320:760))*(k%.5<.3?1:0)*.6);
+  T('flies',2.2,(s,k)=>{const f=s*TAU*(172+14*Math.sin(s*9)+9*Math.sin(s*31));return(Math.sin(f)+.6*Math.sin(f*2.02)+.35*Math.sin(f*3.01))*.3*Math.sin(k*Math.PI)*(.6+.4*Math.sin(s*13))});T('key',.12,(s,k)=>(N()*.5+Math.sin(s*TAU*1250)*.4)*Math.exp(-s*26));T('roger',.42,(s,k)=>k<.35?Math.sin(s*TAU*1480)*.55:N()*.6*Math.exp(-(k-.35)*7));T('ping',.3,s=>(Math.sin(s*TAU*1175)+.6*Math.sin(s*TAU*1760))*Math.exp(-s*16));
+  T('grab',.09,s=>low(.6)*Math.exp(-s*55));T('no',.22,s=>saw(s*140)*Math.exp(-s*8));T('buy',.5,(s,k)=>(Math.sin(s*TAU*1046)+Math.sin(s*TAU*(k>.2?1568:1318)))*Math.exp(-s*7));
+  T('flash',.35,s=>N()*Math.exp(-s*40)+.3*Math.sin(s*TAU*(3000-s*4000))*Math.exp(-s*14));T('charge',2.4,(s,k)=>Math.sin(ph(900+k*5200)*TAU)*.4*Math.sin(k*3.14));
+  T('ignite',1.1,(s,k)=>{l+=(N()-l)*.7;return l*(Math.exp(-s*3)+.2)*(1-k)});T('hiss',2,()=>{l+=(N()-l)*.8;return(N()-l)*.6});
+  T('beep',.14,s=>Math.sin(s*TAU*1900)*Math.exp(-s*12));
+  T('scream',2,(s,k)=>{h+=(N()-h)*.02;const f=(480+860*Math.sin(Math.min(1,k*3)*1.57)-360*k*k)*(1+h*1.7+.05*Math.sin(s*190));a+=f/sr;b+=f*1.507/sr;return Math.tanh((saw(a)*.5+saw(b)*.4+N()*.5)*2.4*(.7+.3*Math.sin(s*430)))*Math.min(1,s*40)*Math.pow(1-k,.7)});
+  T('growl',2.6,(s,k)=>{low(.05);a+=(44+9*Math.sin(s*2.1)+l*30)/sr;b+=59/sr;return Math.tanh((saw(a)+.6*saw(b)+l*3)*1.8)*(.55+.45*Math.sin(s*68))*Math.sin(k*3.14)});
+  T('snap',.5,(s)=>{const x=[0,.05,.11,.2,.24].reduce((q,t)=>q+(s>t?Math.exp(-(s-t)*170)*N():0),0);return x});       // the Stalker arriving: joints
+  // meat and bone
+  T('tear',1.1,(s,k)=>{l+=(N()-l)*(.25+.5*Math.random());const g=((s*(34+30*k))%1<.45?1:.25);return Math.tanh(l*2.4)*g*Math.sin(Math.min(1,k*1.15)*3.14)});
+  T('crunch',.7,s=>{let x=0;for(const t of[0,.07,.11,.19,.3,.34,.47])if(s>t){const e=Math.exp(-(s-t)*75);x+=e*(N()*.8+Math.sin((s-t)*TAU*170)*.9)}return Math.tanh(x*1.7)+low(.2)*Math.exp(-s*5)*.8});
+  T('squelch',.5,(s,k)=>{a+=(90+240*Math.abs(Math.sin(s*31))*(1-k)+70*N())/sr;low(.2);return(Math.sin(a*TAU)*.7+l)*Math.sin(k*3.14)*(.35+.65*Math.abs(Math.sin(s*43)))});
+  T('gurgle',2.4,(s,k)=>{const q=Math.sin(s*TAU*(9+5*Math.sin(s*3)));a+=(88+30*q+26*N())/sr;low(.12);return Math.tanh((saw(a)*.6+l*2)*(q>0?1.6:.25))*Math.sin(k*3.14)});
+  T('breath',2.8,(s,k)=>{l+=(N()-l)*(k<.45?.32:.16);const e=k<.42?Math.sin(k/.42*3.14):.8*Math.sin((k-.46)/.54*3.14);a+=(58+10*N())/sr;return e>0?(l+.35*saw(a)*(k>.46?1:.2))*e:0});
+  T('whisper',2.6,(s,k)=>{h=(Math.sin(s*7.3)+Math.sin(s*12.1+1)+Math.sin(s*4.4+2))/3;l+=(N()-l)*(.35+.3*h);b+=(l-b)*.12;return(l-b)*Math.max(0,.35+h)*Math.sin(k*3.14)});
+  T('shriek',1.9,(s,k)=>{h+=(N()-h)*.03;const f=(1150+900*Math.sin(Math.min(1,k*5)*1.57)-500*k)*(1+h*2.6);a+=f/sr;b+=f*.4975/sr;l+=(N()-l)*.7;return Math.tanh((saw(a)*.55+saw(b)*.7+saw(a*1.334)*.4+l*1.1)*2.8*(.55+.45*Math.sin(s*TAU*37)))*Math.min(1,s*90)*Math.pow(1-k,.5)});
+  T('chitter',.9,(s,k)=>{const q=s*(26+14*Math.sin(s*11));return(q%1<.16?N()+Math.sin(s*TAU*1500):0)*(1-k)});
+  T('dread',6,(s,k)=>{let x=0;for(const[i,f]of[41,43.6,58,61.7,87].entries())x+=Math.sin(s*TAU*f+2*Math.sin(s*(1.1+i*.37)))*(1+.3*i*k);low(.03);return Math.tanh((x*.3+l*1.6))*Math.min(1,s*1.2)*(k>.85?(1-k)/.15:1)});
+  T('creak',1.6,(s,k)=>{a+=(70+60*Math.sin(k*5)+24*N())/sr;const p=a%1;return(p<.08?1:0)*N()*.5+Math.sin(s*TAU*(310+90*Math.sin(k*4)))*(p<.2?.5:0)*Math.sin(k*3.14)});
+  T('drip',.25,s=>Math.sin(s*TAU*(900+2600*s))*Math.exp(-s*22));T('hiss2',1.2,(s,k)=>{l+=(N()-l)*.5;return(N()-l)*Math.sin(k*3.14)*(.6+.4*Math.sin(s*170))});
+  T('skitter',.7,(s,k)=>((s*21)%1<.12?N():0)*(1-k));T('drop',.8,(s,k)=>low(.08)*k);
+  T('sting',1.6,(s,k)=>{let x=0;for(const[i,f]of[1,1.059,1.414,1.498,2.12].entries())x+=saw(s*620*f*(1+.004*Math.sin(s*38+i)));return Math.tanh(x*.6)*Math.min(1,s*70)*Math.pow(1-k,2.4)});
+  T('static',1.5,(s,k)=>{l+=(N()-l)*.9;return l*(.5+.5*Math.sin(s*31)*Math.sin(s*7))});T('cold',3,(s,k)=>(Math.sin(s*TAU*1730)+Math.sin(s*TAU*1737.5)+.4*Math.sin(s*TAU*2603))*Math.sin(k*3.14)*.5);
+  T('engine',4,(s,k)=>{const f=34+(k<.25?k*60:0);a+=f/sr;low(.06);return Math.tanh((saw(a)*.5+Math.sin(a*TAU*2)*.6+l*2)*1.4)*Math.min(1,s*3)*(k>.8?(1-k)*5:1)});T('door',.9,s=>(s<.06?N():0)+(s>.5?low(.1)*Math.exp(-(s-.5)*18)*2:0)+Math.sin(s*TAU*90)*Math.exp(-s*16));
+  T('beat',.8,s=>Math.sin(s*TAU*52)*Math.exp(-s*20)+.7*(s>.24?Math.sin((s-.24)*TAU*46)*Math.exp(-(s-.24)*18):0));T('crowd',2.5,(s,k)=>{l+=(N()-l)*.25;return l*Math.sin(k*3.14)*(.7+.3*Math.sin(s*44+3*Math.sin(s*9)))});
+  // what the Mimic says when it has heard nobody yet: an ape calling, almost right
+  for(let i=0;i<3;i++)T('call'+i,1.5,(s,k)=>{const n=3-i%2,u=k*n%1,f=(190+i*34)*(1+.55*Math.sin(u*3.14)+.03*Math.sin(s*47));a+=f/sr;const v=saw(a);l+=(v-l)*(.1+.16*Math.sin(u*3.14));return(l+.08*N())*Math.pow(Math.sin(u*3.14),.7)*(1-k*.3)});
+  // beds: wind, and a low room hum
+  T('wind',7,(s,k)=>{l+=(N()-l)*(.012+.01*Math.sin(k*TAU));h+=(l-h)*.3;return h});T('hum',4,(s)=>Math.sin(s*TAU*50)+.5*Math.sin(s*TAU*100)+.25*Math.sin(s*TAU*150)+.2*low(.02))}
+export function beds(list){for(const b of bed){b.g.gain.setTargetAtTime(0,ac.currentTime,.6);b.s.stop(ac.currentTime+3)}bed=[];if(!ac)return;for(const[n,v,r=1]of list){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=B[n];s.loop=true;s.playbackRate.value=r;g.gain.value=0;g.gain.setTargetAtTime(v,ac.currentTime,1.5);s.connect(g).connect(out);s.start();bed.push({s,g})}}
+const panner=(p,ref=3)=>{const q=ac.createPanner();q.panningModel='HRTF';q.refDistance=ref;q.rolloffFactor=1.25;q.positionX.value=p.x;q.positionY.value=p.y;q.positionZ.value=p.z;return q};
+export function play(n,{p=null,g=1,r=1,ref=3,loop=false,buf=null}={}){if(!ac||!(buf||B[n]))return null;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf||B[n];s.loop=loop;s.playbackRate.value=r*rnd(.96,1.04);v.gain.value=g;s.connect(v);let q=null;if(p){q=panner(p,ref);v.connect(q).connect(out)}else v.connect(out);s.start();return{s,v,q,stop(t=.1){v.gain.setTargetAtTime(0,ac.currentTime,t);s.stop(ac.currentTime+t*5)},at(p){if(q){q.positionX.value=p.x;q.positionY.value=p.y;q.positionZ.value=p.z}}}}
+export function ears(){if(!ac)return;const l=ac.listener;camera.getWorldPosition(_p);camera.getWorldDirection(_f);_u.set(0,1,0).transformDirection(camera.matrixWorld);if(l.positionX){const t=ac.currentTime+.02;for(const[k,v]of[['positionX',_p.x],['positionY',_p.y],['positionZ',_p.z],['forwardX',_f.x],['forwardY',_f.y],['forwardZ',_f.z],['upX',_u.x],['upY',_u.y],['upZ',_u.z]])l[k].linearRampToValueAtTime(v,t)}else{l.setPosition(_p.x,_p.y,_p.z);l.setOrientation(_f.x,_f.y,_f.z,_u.x,_u.y,_u.z)}}
+
+/* ---------- your microphone. How loud you are is what monsters hear. Short bits of loud talk are kept in memory, on this
+   device only, for the Mimic to play back, and they are gone when the page closes ---------- */
+const listen=(stream,who)=>{const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);const buf=new Float32Array(512),w={who,src,level:0,busy:false,stream,quiet:0};w.tick=()=>{an.getFloatTimeDomainData(buf);let e=0;for(const x of buf)e+=x*x;const v=cl(Math.sqrt(e/512)*7,0,1);w.level+=(v-w.level)*(v>w.level?.5:.12);if(w.level>.3&&!w.busy&&A.keep&&performance.now()-w.quiet>4000)cut(w)};return w};
+function cut(w){if(!window.MediaRecorder)return;let r;try{r=new MediaRecorder(w.stream)}catch(e){return}w.busy=true;const d=[];r.ondataavailable=e=>d.push(e.data);r.onstop=async()=>{w.busy=false;w.quiet=performance.now();try{const b=await ac.decodeAudioData(await new Blob(d,{type:r.mimeType}).arrayBuffer());A.clips.push({who:w.who,b});if(A.clips.length>14)A.clips.shift()}catch(e){}};r.start();setTimeout(()=>{if(r.state!=='inactive')r.stop()},rnd(1300,2400))}
+export const ears_=new Map(),silenced=new Set();let me=null;
+export async function mic(){if(A.mic)return true;start();try{A.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});me=listen(A.mic,'me');A.state='on';return true}catch(e){A.state='blocked';return false}}
+const open_=()=>{if(A.mic)for(const t of A.mic.getAudioTracks())t.enabled=!A.muted||!!A.ptt};export function mute(v=!A.muted){A.muted=v;open_()}export const ptt=v=>{if(A.ptt!==v){A.ptt=v;open_()}};
+/* a friend's voice, from where they stand */
+export function voice(u,stream){hush(u);if(!ac)return;const el=new Audio();el.srcObject=stream;el.muted=true;el.play().catch(()=>{});const w=listen(stream,u),q=panner(V(),2.4),g=ac.createGain();w.src.connect(g).connect(q).connect(out);ears_.set(u,{w,q,g,el})}
+export function hush(u){const v=ears_.get(u);if(v){v.w.src.disconnect();v.q.disconnect();if(v.r){v.r.n.stop();v.r.q.disconnect()}ears_.delete(u)}}
+export const voiceAt=(u,p,on)=>{const v=ears_.get(u);if(v){v.q.positionX.value=p.x;v.q.positionY.value=p.y;v.q.positionZ.value=p.z;v.g.gain.value=on&&!silenced.has(u)?1.3:0}},loud=u=>ears_.get(u)?.w.level||0;
+/* the same voice again, out of a walkie-talkie: thin, crushed and full of hiss. bad (0 to 1) is how much is in the way */
+let crush=null;function set(){const f=ac.createBiquadFilter(),l=ac.createBiquadFilter(),s=ac.createWaveShaper(),o=ac.createGain(),h=ac.createGain(),n=ac.createBufferSource(),q=panner(V(),1.6);f.type='highpass';f.frequency.value=520;l.type='lowpass';l.frequency.value=2700;if(!crush){crush=new Float32Array(257);for(let i=0;i<257;i++)crush[i]=Math.tanh((i/128-1)*7)*.8}s.curve=crush;n.buffer=B.static;n.loop=true;o.gain.value=h.gain.value=0;f.connect(l).connect(s).connect(o).connect(q);n.connect(h).connect(q);q.connect(out);n.start();return{f,o,h,n,q}}
+export function radioVoice(u,on,p,bad=0){const v=ears_.get(u);if(!v)return;if(!v.r){if(!on)return;v.r=set();v.w.src.connect(v.r.f)}const r=v.r,t=ac.currentTime;if(p){r.q.positionX.value=p.x;r.q.positionY.value=p.y;r.q.positionZ.value=p.z}const go=on&&!silenced.has(u),cut_=Math.random()<bad*.5?.08:1;r.o.gain.setTargetAtTime(go?1.1*(1-bad*.45)*cut_:0,t,.02);r.h.gain.setTargetAtTime(go?.035+.3*bad*(.5+Math.random()):0,t,.03)}
+/* something else on the channel */
+export function radioClip(p,buf){if(!ac)return;const r=set(),s=ac.createBufferSource(),d=(buf||B.call1).duration/.82;s.buffer=buf||B.call1;s.playbackRate.value=.82;r.q.positionX.value=p.x;r.q.positionY.value=p.y;r.q.positionZ.value=p.z;r.o.gain.value=.9;r.h.gain.value=.16;s.connect(r.f);s.start(ac.currentTime+.5);setTimeout(()=>{r.n.stop();r.q.disconnect()},(d+1.1)*1000);return d+1.1}
+export function tickMic(){if(me){me.tick();A.level=A.muted&&!A.ptt?0:me.level}for(const v of ears_.values())v.w.tick()}
+export const mimicVoice=()=>A.clips.length?pick(A.clips).b:null;
