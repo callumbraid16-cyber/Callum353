@@ -7,7 +7,7 @@ from sculpt import *
 LITE='lite' in sys.argv;OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');Q=1.5 if LITE else 1.
 nrm=lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9)
 def grad(f,P,e):return nrm(np.stack([f(*(P+d).T)-f(*(P-d).T) for d in np.eye(3)*e],1))
-def lerp(a,b,t):return a+(np.asarray(b,float)-a)*np.asarray(t)[:,None]
+def lerp(a,b,t):t=np.asarray(t,float);return a+(np.asarray(b,float)-a)*(t[:,None] if t.ndim else t)
 col=lambda c,n:np.tile(np.array(c,float),(n,1))
 def legs(F,G_,H,I):
     B=[]

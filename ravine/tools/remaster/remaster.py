@@ -46,7 +46,7 @@ for m in js['meshes']:
     else:
         w,_=ROUND[key];k=lab.max()+1;lo=np.full((k,3),9e9);hi=-lo;Q=P[F].reshape(-1,3);l3=np.repeat(lab,3);np.minimum.at(lo,l3,Q);np.maximum.at(hi,l3,Q)
         fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);ln=np.linalg.norm(fn,axis=1);vol=np.zeros(k);area=np.zeros(k);np.add.at(vol,lab,np.einsum('ij,ij->i',P[F[:,0]]-((lo+hi)/2)[lab],fn)/6);np.add.at(area,lab,ln/2);th=np.abs(vol)/np.maximum(area,1e-9)*2 # about how thick the piece is
-        nt=np.bincount(lab,minlength=k);wd=np.where((nt<=700)&(th>.004),np.minimum(w,th*.22),0);wd=np.where(wd>.0008,.0008*2**np.floor(np.log2(np.maximum(wd,1e-6)/.0008)*2)*0+np.exp(np.floor(np.log(np.maximum(wd,1e-6))*3)/3),0)
+        nt=np.bincount(lab,minlength=k);wd=np.where((nt<=700)&(th>.004),np.minimum(w,th*.22),0);wd=np.where(((hi-lo).max(1)>.14)&(th>.0185),wd,0);wd=np.where(wd>.0008,.0008*2**np.floor(np.log2(np.maximum(wd,1e-6)/.0008)*2)*0+np.exp(np.floor(np.log(np.maximum(wd,1e-6))*3)/3),0)
         for q in np.unique(wd):parts.append((np.nonzero(wd[lab]==q)[0],float(q)))
     D=[];TT=[];off=0
     for ids,wdt in parts:
@@ -132,10 +132,10 @@ nv=0
 for m,(full,n,key,d,T) in zip(js['meshes'],OUT):
     u8=lambda a:np.round(np.clip(a,0,1)*255).astype(np.uint8);d['NORMAL']=np.nan_to_num(d['NORMAL'],nan=.577);nn=np.round(d['NORMAL']*127).astype(np.int8);K=[np.round(d['POSITION']*1e4),np.round(d['TEXCOORD_0']*2048),nn]+[u8(d[k]) for k in('COLOR_0','_GLOW','_SKY') if k in d]
     _,f,inv=np.unique(np.concatenate([k.astype(np.int32) for k in K],1),axis=0,return_index=True,return_inverse=True);T=inv.ravel()[T];T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])];P=d['POSITION'][f].astype(np.float32);nv+=len(P)
-    at=dict(POSITION=A_(P,5126,'VEC3',min=P.min(0).tolist(),max=P.max(0).tolist()),NORMAL=A_(np.c_[np.round(d['NORMAL'][f]*127),np.zeros(len(f))].astype(np.int8),5120,'VEC3',st=4,normalized=True) if RAW else A_(d['NORMAL'][f].astype(np.float32),5126,'VEC3'),TEXCOORD_0=A_(d['TEXCOORD_0'][f].astype(np.float32),5126,'VEC2'))
+    at=dict(POSITION=A_(P,5126,'VEC3',min=P.min(0).tolist(),max=P.max(0).tolist()),NORMAL=A_(np.c_[np.round(d['NORMAL'][f]*127),np.zeros(len(f))].astype(np.int8),5120,'VEC3',st=4,normalized=True),TEXCOORD_0=A_(d['TEXCOORD_0'][f].astype(np.float32),5126,'VEC2'))
     for k in('COLOR_0','_GLOW','_SKY'):
         if k in d:at[k]=A_(u8(d[k])[f],5121,'VEC4',normalized=True)
     m['primitives'][0].update(attributes=at,indices=A_(T.astype(np.uint16 if len(P)<65536 else np.uint32).ravel(),5123 if len(P)<65536 else 5125,'SCALAR',34963))
-if RAW:js.update(extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'])
+js.update(extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'])
 js['asset'].update(remaster='Blender '+bpy.app.version_string);js.update(accessors=acc,bufferViews=views,buffers=[dict(byteLength=off)]);J=json.dumps(js,separators=(',',':')).encode();J+=b' '*(-len(J)%4)
 open(DST,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(J)+off)+struct.pack('<II',len(J),0x4E4F534A)+J+struct.pack('<II',off,0x004E4942)+b''.join(bin_));log('wrote',DST,nv,'verts','%.1f MB'%((28+len(J)+off)/1e6))
