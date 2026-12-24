@@ -79,3 +79,4 @@ A private chat for friends in `chat/`: open `chat/`, pick a nickname, make a roo
 
 - **How it connects:** straight between devices with PeerJS (`chat/lib/`, MIT), using its free public server only to find each other. One person's device passes the messages on, and somebody else takes over if they leave.
 - **Messages:** the last 300 per room are kept on each person's own device. If nobody with a copy is in the room, newcomers don't see older ones. There is no public list of rooms.
+- **Blender maps:** the `build_*.mjs` files in `ravine/tools` make each map's layout and light. The furniture, machines and props in them are modelled in Blender by `ravine/tools/maps/*.py` (`props.py` for the lanterns, the stump and the shop, `woods.py`, `mine.py`), and `remaster/remaster.py` rounds and shades the finished file. Rebuild one with `npm run ravine`, `shop`, `woods`, `mine` or `lab`.

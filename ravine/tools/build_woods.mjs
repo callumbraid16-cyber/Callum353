@@ -1,8 +1,8 @@
 // Builds every piece of the endless forest: node build_woods.mjs  ->  ../woods.glb   (the game puts the pieces together as you walk)
 // Each piece stands on y=0 on its own spot in a long row, so the pieces do not shade each other. Plants, bark, litter and props are scans (nature_scans.py); the rest uses textures from ravine.glb.
-import fs from 'node:fs';import {T,log,R,reseed,rr,V,mix,noise,M,mat,vtx,box,Q,beam,tube,rope,lanterns,lantern,disc,blob,setPart,setGround,boulder,save} from './kit.mjs';import {scan,tent,graves,plane} from './places.mjs';
+import {blend as put_,T,log,R,reseed,rr,V,mix,noise,M,mat,vtx,box,Q,beam,tube,rope,lanterns,lantern,disc,blob,setPart,setGround,boulder,save} from './kit.mjs';import {scan,tent,graves,plane} from './places.mjs';
 // the built things are modelled in Blender by maps/woods.py
-const BL=JSON.parse(fs.readFileSync(process.argv[2]||'/tmp/woods_parts.json'));function blend(name){for(const n in BL[name]){const g=BL[name][n],m=mat(n),b=m.P.length/3;for(let k=0;k<g.P.length/3;k++)vtx(m,V(g.P[k*3],g.P[k*3+1],g.P[k*3+2]).add(O),V(g.N[k*3],g.N[k*3+1],g.N[k*3+2]),g.U[k*2],g.U[k*2+1],g.C[k]);for(const i of g.I)m.I.push(b+i)}}
+const blend=n=>put_(n,O);
 const parts={},GAP=46;let O=V(),count=0;
 function piece(name,f,o={}){reseed(900+count*77);O=V(count++*GAP,0,0);setPart(name);setGround(()=>0);box('occl',O.clone().add(V(0,-.55,0)),V(30,1,30),Q());f((x,y,z)=>V(x,y,z).add(O));parts[name]={at:O.x,...o}}
 const cb=(m,p,s,q=Q(),o={})=>box(m,p,s,q,o);

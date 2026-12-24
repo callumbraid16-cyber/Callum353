@@ -2,9 +2,8 @@
 // The water's surface is y = 0. Light groups: 0 red emergency lamps, 1 the main lights (dark until the generator runs), 2 candles, 3 the lift
 // The carts, crates, props, generator, lift and beds are modelled in Blender by maps/mine.py; remaster/remaster.py finishes the file (npm run mine)
 // The rock has no pictures of its own: index.html uses the forest's
-import {T,log,R,rr,reseed,V,cl,ss,mix,noise,mat,vtx,box,Q,beam,tube,rope,lanterns,blob,save} from './kit.mjs';
-import fs from 'node:fs';const BL=JSON.parse(fs.readFileSync(process.argv[2]||'/tmp/mine_parts.json')),AS={heart:'wood'};
-function blend(name,o,q=Q(),k=1,tint=1){const s=k.isVector3?k:V(k,k,k);for(const n in BL[name]){const g=BL[name][n],m=mat(AS[n]||n),b=m.P.length/3;for(let i=0;i<g.P.length/3;i++)vtx(m,V(g.P[i*3],g.P[i*3+1],g.P[i*3+2]).multiply(s).applyQuaternion(q).add(o),V(g.N[i*3],g.N[i*3+1],g.N[i*3+2]).divide(s).normalize().applyQuaternion(q),g.U[i*2],g.U[i*2+1],g.C[i]*tint);for(const i of g.I)m.I.push(b+i)}}
+import {blend as put_,T,log,R,rr,reseed,V,cl,ss,mix,noise,mat,vtx,box,Q,beam,tube,rope,lanterns,blob,save} from './kit.mjs';
+const blend=(n,o,q,k,t)=>put_(n,o,q,k,t,{heart:'wood'});
 reseed(3303);const WET=-.34;
 /* ---------- the plan: rooms [name, x, z, radius, height, floor] and the tunnels between them ---------- */
 const N=[['lift',0,0,3.6,3.3,.3],['fork',0,-13,3.3,3.2,WET],['cavern',-17,-13,6.4,5.2,WET],['bunks',-19,-31,4.6,3.1,.3],['power',2,-32,6,4.4,.35],['ore',19,-14,6.4,5,WET],['shaft',23,-33,4.8,4.4,WET],['shrine',-34,-21,4.3,3.4,.25],['deep',11,-48,5,3.8,WET]];

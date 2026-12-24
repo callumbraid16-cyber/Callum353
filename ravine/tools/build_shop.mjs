@@ -1,6 +1,6 @@
-// Builds the shop under the stump and everything you can wear: node build_shop.mjs  ->  ../shop.glb
+// Builds the shop under the stump and everything you can wear: npm run shop  ->  ../shop.glb
 // The shop lies in the same coordinates as ravine.glb. Clothes are parts named g_<id>|<material>, each modelled round the head, body or hand it goes on.
-import {T,log,R,reseed,setPart,rr,V,cl,ss,mix,noise,mat,vtx,box,Q,beam,tube,rope,lanterns,lantern,blob,save} from './kit.mjs';
+import {blend,T,log,R,reseed,setPart,rr,V,cl,ss,mix,noise,mat,vtx,box,Q,beam,tube,rope,lanterns,lantern,blob,save} from './kit.mjs';
 reseed(4242);
 const C=V(-4,2.7,-17),A=3.35,E=V(Math.cos(A),0,Math.sin(A)),F=V(-Math.sin(A),0,Math.cos(A)),W=(s,y,t)=>C.clone().setY(y).addScaledVector(E,s).addScaledVector(F,t); // s = away from the middle of the stump, t = sideways
 const yawTo=d=>Math.atan2(-d.x,-d.z),q0=Q(-A),turnE=(a=0)=>Q(-A+a); // q0 lays a box with its long side along E
@@ -34,16 +34,18 @@ for(const s of[S1+.55,MID,S1+6.3]){for(const k of[-1,1])if(!(k<0&&Math.abs(s-MIR
 for(const[s,t,i]of[[S1+1.7,1.0,1.1],[S1+1.7,-1.5,.9],[S1+4.6,1.3,1.1],[S1+5.6,-1.0,1],[S1+3.4,-.3,.9]])lantern(W(s,FL+1.88,t),s>S1+4?1:0,i,.38);
 for(const[s,t,i]of[[S1+1.2,-1.7,.28],[S1+3,1.7,.28],[S1+5.4,1.9,.25],[S1+2.9,-1.9,.28],[S1+5.6,-1.9,.25],[S0+1.6,0,.3]])lanterns.push({p:W(s,s<5?fy(s)+1.5:FL+1.45,t).toArray(),g:s>S1+4?1:0,i});
 const items=[],put=(id,p,d)=>items.push({id,p:p.toArray(),yaw:yawTo(d),...(FRONT[id]&&{front:1})});
+// jars, bottles, books and boxes under the counters
+const THINGS=['box','jar0','jar2','books','jar1','jar0','box','jar2','jar1'],thing=(p,i)=>{const n=THINGS[i%9];blend(n,p,turnE(rr(-.4,.4)),rr(.9,1.15),rr(.8,1.1));if(n[0]==='j')blend('jar'+i%3,p.clone().addScaledVector(E,.13).addScaledVector(F,rr(-.03,.03)),Q(R()*6),rr(.75,.95),rr(.8,1.1))};
 // things carved out of wood that wear the goods
-const bust=(p,d)=>{const q=Q(yawTo(d)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blob('wood',L(0,-.015,.07),V(.118,.185,.138),q,20,14,.8);blob('wood',L(0,-.1,-.02),V(.075,.068,.075),q,16,10,.8);tube('wood',[L(0,-.13,.08),L(0,-.27,.08)],()=>.05,12,{tint:.7});tube('wood',[L(0,-.27,.08),L(0,-.3,.08)],()=>.11,16,{tint:.7})};
+const bust=(p,d)=>{const q=Q(yawTo(d)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blend('bust',p,q)};
 const HATS2=['tophat','crown','wizard','viking','santa','headphones','bunny','halo','propeller','flowers'],BODY2=['batwings','jetpack','guitar','vest','amulet'],HANDS2=['beads','spikes','glowband','bracer'],FRONT={starcloak:1,cloak:1,vest:1,amulet:1};
 const HATS=['ranger','beanie','miner','antlers','candles','mushroom'],FACES=['glasses','goggles','gasmask','skull','shades','plague','eyepatch','hockey','bandana','beard'],BODY=['backpack','cloak','wings'],HANDS=['watch','bandage','claws'];
 {const d=F.clone().negate(),y=FL+.62;for(let i=0;i<2;i++)box('wood',W(MID+.05,y,2.28+i*.24),V(6.0,.05,.23),q0);for(let i=0;i<7;i++){const s=MID-2.85+i*.965;for(const t of[2.24,2.55])beam('wood',W(s,FL,t),W(s,y,t),.08)}for(let i=0;i<2;i++)box('wood',W(MID+.05,FL+.22,2.28+i*.24),V(5.9,.04,.22),q0);
-  HATS.forEach((h,i)=>{const p=W(MID-2.4+i*.965,y+.33,2.34);bust(p,d);put(h,p,d)});for(let i=0;i<9;i++){const s=MID-2.6+rr(0,5.3);if(i%3)tube('metal',[W(s,FL+.24,2.4),W(s,FL+.24+rr(.1,.2),2.4)],()=>.05,12);else box('wood',W(s,FL+.34,2.4),V(.24,.2,.2),turnE(rr(-.3,.3)),{tint:.6})}}
-let stand;{stand=(h,p,d=F.clone())=>{const dd=FRONT[h]?d:d.clone().negate().applyAxisAngle(V(0,1,0),.5),q=Q(yawTo(dd)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blob('wood',L(0,-.27,.03),V(.2,.33,.14),q,20,14,.75,.9);blob('wood',L(0,-.04,.05),V(.24,.075,.095),q,18,10,.75);tube('wood',[L(0,0,.05),L(0,.12,.05)],()=>.045,10);tube('metal',[L(0,-.55,.03),L(0,-.97,.03)],()=>.022,8);tube('wood',[L(0,-.94,.03),L(0,-.98,.03)],()=>.2,18,{tint:.7});put(h,p,dd)};BODY.forEach((h,i)=>stand(h,W(S1+1.0+i*1.12,FL+.98,-2.2)));BODY2.forEach((h,i)=>stand(h,W(MID2-1.45+i*1.12,FL+.98,-3.15)))}
+  HATS.forEach((h,i)=>{const p=W(MID-2.4+i*.965,y+.33,2.34);bust(p,d);put(h,p,d)});for(let i=0;i<9;i++){const s=MID-2.6+rr(0,5.3);thing(W(s,FL+.24,2.4),i)}}
+let stand;{stand=(h,p,d=F.clone())=>{const dd=FRONT[h]?d:d.clone().negate().applyAxisAngle(V(0,1,0),.5),q=Q(yawTo(dd)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blend('torso',p,q);put(h,p,dd)};BODY.forEach((h,i)=>stand(h,W(S1+1.0+i*1.12,FL+.98,-2.2)));BODY2.forEach((h,i)=>stand(h,W(MID2-1.45+i*1.12,FL+.98,-3.15)))}
 const table=(ms,mt,H,rad)=>{const c=W(ms+.02,FL+.66,mt);tube('bark',[c.clone().setY(FL-.02),c.clone().setY(FL+.3),c.clone().setY(FL+.63)],(i,t,a)=>(rad-.05)*(1+.05*Math.sin(a*5))+(i?0:.12),22,{ur:3,vs:1.2,cap:false});{const m=mat('rings'),b=vtx(m,c.clone().setY(FL+.64),V(0,1,0),.5,.5),N=26,r=[...Array(N)].map((_,i)=>{const a=i/N*6.2832;return vtx(m,V(c.x+Math.cos(a)*rad,FL+.63,c.z+Math.sin(a)*rad),V(0,1,0),.5+.5*Math.cos(a),.5+.5*Math.sin(a))});for(let i=0;i<N;i++)m.I.push(b,r[(i+1)%N],r[i])}
   H.forEach((h,i)=>hand(h,W(ms,FL+.75,mt+(i-(H.length-1)/2)*.27),E.clone()))};
-const hand=(h,p,d)=>{const q=Q(yawTo(d)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blob('wood',L(0,0,-.002),V(.047,.021,.045),q,16,10,.8);tube('wood',[L(0,0,.03),L(0,.002,.13)],()=>.031,12,{tint:.75});for(const[x,z,X,Z]of[[-.0245,-.036,-.032,-.13],[.0245,-.038,.034,-.137],[-.04,.02,-.088,-.05]])tube('wood',[L(x,0,z),L(mix(x,X,.5),.003,mix(z,Z,.5)),L(X,0,Z)],(k,t)=>mix(.017,.013,t),9,{tint:.8});tube('wood',[L(0,-.02,.07),L(0,-.12,.07)],()=>.02,8);put(h,p,d)};table(MID+.13,-.1,HANDS,.47);table(MID2-.2,.15,HANDS2,.66);
+const hand=(h,p,d)=>{const q=Q(yawTo(d)),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(p);blend('palm',p,q);put(h,p,d)};table(MID+.13,-.1,HANDS,.47);table(MID2-.2,.15,HANDS2,.66);
 // the mirror: its glass, and a frame of old boards
 for(const[s,t,w,h]of[MIR,MIR2]){const y=FL+.12+h/2;box('glass',W(s,y,t+.1),V(w,h,.03),q0);for(const k of[-1,1])box('wood',W(s+k*(w/2+.09),y,t+.12),V(h+.4,.2,.13),Q(-A,0,1.5708));for(const k of[-1,1])box('wood',W(s,y+k*(h/2+.09),t+.13),V(w+.42,.2,.14),q0);lanterns.push({p:W(s,y+.7,t+.55).toArray(),g:0,i:.5});lanterns.push({p:W(s-.6,y+.6,t-1.0).toArray(),g:0,i:.35})}
 box('rug',W(MIR[0],FL+.016,-2.0),V(1.6,.012,1.1),q0);box('rug',W(MIR2[0],FL+.016,-3.0),V(1.8,.012,1.2),q0);box('rug',W(MID2-.2,FL+.014,.15),V(3.4,.01,2.4),q0);
@@ -54,7 +56,7 @@ for(const s of[MID2-1.98,MID2+1.3,MID2+4.45]){for(const k of[-1,1])beam('wood',W
 for(const[s,t,i]of[[-3.4,1.6,1.1],[-.4,-1.5,1],[-.2,2.0,1.15],[2.6,1.4,1.1],[2.7,-1.5,1],[-3.3,-1.7,.95]])lantern(W(MID2+s,FL+2.08,t),t>0?1:0,i,.5);
 for(const[s,t,i]of[[-3.6,-2.6,.3],[-1.2,-2.2,.3],[1.4,-2.2,.3],[3.4,-2.4,.28],[-2.4,2.4,.32],[0,2.5,.32],[2.4,2.5,.32],[3.6,.2,.32],[3.6,-1.4,.28]])lanterns.push({p:W(MID2+s,FL+1.45,t).toArray(),g:t>0?1:0,i});
 {const d=F.clone().negate(),y=FL+.62;for(let i=0;i<2;i++)box('wood',W(MID2,y,3.28+i*.24),V(8.7,.05,.23),q0);for(let i=0;i<10;i++){const s=MID2-4.25+i*.944;for(const t of[3.24,3.55])beam('wood',W(s,FL,t),W(s,y,t),.08)}for(let i=0;i<2;i++)box('wood',W(MID2,FL+.22,3.28+i*.24),V(8.6,.04,.22),q0);
-  HATS2.forEach((h,i)=>{const p=W(MID2-3.94+i*.876,y+.33,3.34);bust(p,d);put(h,p,d)});for(let i=0;i<14;i++){const s=MID2-4+rr(0,8);if(i%3)tube('metal',[W(s,FL+.24,3.4),W(s,FL+.24+rr(.1,.2),3.4)],()=>.05,12);else box('wood',W(s,FL+.34,3.4),V(.24,.2,.2),turnE(rr(-.3,.3)),{tint:.6})}}
+  HATS2.forEach((h,i)=>{const p=W(MID2-3.94+i*.876,y+.33,3.34);bust(p,d);put(h,p,d)});for(let i=0;i<14;i++){const s=MID2-4+rr(0,8);thing(W(s,FL+.24,3.4),i)}}
 {const d=E.clone().negate(),s=MID2+4.05,y=FL+.72;for(const k of[-1,1]){for(let i=0;i<3;i++)box('wood',W(s+i*.19,y,k*2.3),V(2.5,.05,.18),turnE(1.5708));for(let i=0;i<8;i++)box('wood',W(s-.06,FL+.36,k*(1.17+i*.323)),V(.7,.03,.31),Q(-A,0,1.5708));box('wood',W(s+.17,FL+.36,k*1.04),V(.7,.03,.5),Q(-A+1.5708,0,1.5708))}
   FACES.forEach((h,i)=>{const p=W(s+.12,y+.33,i<5?-3.16+i*.48:1.2+(i-5)*.41);bust(p,d);put(h,p,d)})}
 /* ---------- the trophy room: things you cannot buy, one for each badge ---------- */

@@ -1,5 +1,5 @@
-// Builds The Ravine: node build_map.mjs  ->  ../ravine.glb   (y is up, 1 unit = 1 metre)
-import {T,log,R,reseed,clump,boulder,setGround,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save,keep} from './kit.mjs';import {scan,tent} from './places.mjs';
+// Builds The Ravine: npm run ravine  ->  ../ravine.glb   Furniture and lanterns are modelled in Blender by maps/props.py; remaster/remaster.py finishes the file   (y is up, 1 unit = 1 metre)
+import {blend,skip,T,log,R,reseed,clump,boulder,setGround,rr,V,cl,ss,mix,noise,M,mat,vtx,box,Q,along,beam,tube,rope,lanterns,lantern,disc,blob,sign,save,keep} from './kit.mjs';import {scan,tent} from './places.mjs';
 /* ---------- the land ---------- */
 const STUMP={x:-4,z:-17,y:2.7,r:4.95,ri:4.1,h:12.5},PAV={x:11,z:-7,y:1.1};
 function ground0(x,z){return 1.1*noise(x*.07,3.3,z*.07)+.55*noise(x*.19,8.1,z*.19)+.16*noise(x*.6,1.7,z*.6)+3*Math.exp(-((x-STUMP.x)**2+(z-STUMP.z)**2)/95)-1.1*Math.exp(-((x-z*.25-1)**2)/10)*ss(-9,-2,z)+.5}
@@ -41,7 +41,7 @@ function stump(){const m=mat('bark'),hm=mat('heart'),nt=132,ny=46,C=V(STUMP.x,ST
     if(isO(j-1,k))e(j,k,j,k+1,tg.clone().negate());if(isO(j+1,k))e(j+1,k,j+1,k+1,tg.clone());if(k&&isO(j,k-1))e(j,k,j+1,k,V(0,-1,0));if(k===ny-1||isO(j,k+1))e(j,k+1,j+1,k+1,V(0,1,0))}
   // plank floor, spiral steps up the inside wall, and a ledge at the upper doorway
   disc('rings',C.clone().add(V(0,.06,0)),4.5,1,(x,z)=>.018*noise(x*1.3,2,z*1.3));
-  const N=19,st=doorA+1.0,en=UP.a+6.283-.55;for(let i=0;i<N;i++){const f=i/(N-1),a=mix(st,en,f),y=mix(.65,UP.y-.45,f),r=STUMP.ri-.38;box('wood',C.clone().add(V(Math.cos(a)*r,y,Math.sin(a)*r)),V(1.0,.09,.74),Q(-a,0,rr(-.05,.05)));beam('wood',C.clone().add(V(Math.cos(a)*(r-.3),y-.04,Math.sin(a)*(r-.3))),C.clone().add(V(Math.cos(a)*(r+.45),y-.5,Math.sin(a)*(r+.45))),.07)}
+  const N=19,st=doorA+1.0,en=UP.a+6.283-.55;for(let i=0;i<N;i++){const f=i/(N-1),a=mix(st,en,f),y=mix(.65,UP.y-.45,f),r=STUMP.ri-.38;blend('step',C.clone().add(V(Math.cos(a)*r,y,Math.sin(a)*r)),Q(-a,0,rr(-.05,.05)));skip(3);beam('wood',C.clone().add(V(Math.cos(a)*(r-.3),y-.04,Math.sin(a)*(r-.3))),C.clone().add(V(Math.cos(a)*(r+.45),y-.5,Math.sin(a)*(r+.45))),.07)}
   for(let i=0;i<6;i++){const r=STUMP.ri-.95+i*.34;box('wood',C.clone().add(V(Math.cos(UP.a)*r,UP.y-.05,Math.sin(UP.a)*r)),V(2.0,.07,.32),Q(-UP.a+1.5708))}
   lantern(C.clone().add(V(.5,2.75,.3)),0,2.3,5.85);beam('wood',C.clone().add(V(-4,8.8,.3)),C.clone().add(V(4,8.8,.3)),.18,.18);
   const dv=V(Math.cos(doorA+.42),0,Math.sin(doorA+.42));lantern(C.clone().add(dv.clone().multiplyScalar(5.6)).add(V(0,2.35,0)),0,.8,.25);beam('wood',C.clone().add(dv.clone().multiplyScalar(4.4)).add(V(0,2.8,0)),C.clone().add(dv.clone().multiplyScalar(5.7)).add(V(0,2.8,0)),.08);
@@ -53,19 +53,18 @@ function den(C,ri){const dir=a=>V(Math.cos(a),0,Math.sin(a)),wall=(a,y,o=.1)=>C.
   sign(wall(5.5,1.35,.16),face(5.5),0,1.1,'boards');sign(wall(.22,1.2,.16),face(.22),1,1.05,'boards');sign(wall(doorA,3.05,.16),face(doorA),2,.85,'boards');
   sign(wall(1.86,1.15,.15),face(1.86),2,.46);sign(wall(2.03,1.55,.15),face(2.03),2,.4);sign(wall(1.99,.85,.15),face(1.99),2,.36);
   // desk, radio, mug, papers, and a log to sit on
-  {const a=5.5,q=Q(-a-1.5708),o=at(a,3.35,0),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(o);for(let i=0;i<4;i++)box('wood',L(0,.56,(i-1.5)*.17),V(1.7,.05,.16),q);for(const x of[-.74,.74])for(const z of[-.24,.24])box('wood',L(x,.3,z),V(.08,.5,.08),q);for(const z of[-.24,.24])box('wood',L(0,.46,z),V(1.5,.09,.04),q);
-    const s=wall(a,.75,.1).sub(L(0,.75,0)).dot(V(0,0,1).applyQuaternion(q))>0?1:-1,rq=q.clone().multiply(Q(.22)),r=L(-.42,.72,s*.06),K=(x,y,z)=>V(x,y,z).applyQuaternion(rq).add(r);RADIO.copy(r);box('metal',r,V(.46,.27,.2),rq);box('wood',K(0,.145,0),V(.48,.025,.22),rq);box('glow0',K(.1,.055,-s*.101),V(.18,.05,.008),rq);for(const x of[.04,.12,.19])blob('metal',K(x,-.05,-s*.105),V(.022,.022,.016),rq,8,6);for(let i=0;i<5;i++)box('rope',K(-.12,.07-i*.032,-s*.102),V(.15,.01,.008),rq);tube('metal',[K(-.18,.14,s*.04),K(-.25,.42,s*.05),K(-.32,.72,s*.06)],()=>.005,5,{cap:false});
-    box('metal',L(.03,.6,s*.13),V(.4,.035,.1),q);for(let i=0;i<4;i++)WALKIES.push([...L(-.12+i*.1,.685,s*.13).toArray(),Math.atan2(V(0,0,-s).applyQuaternion(q).x,V(0,0,-s).applyQuaternion(q).z)]); // charging rack
-    lanterns.push({p:K(.1,.08,-s*.3).toArray(),g:0,i:.1,h:0});tube('metal',[L(.3,.585,.02),L(.3,.7,.02)],()=>.042,10);for(let i=0;i<4;i++)box('wax',L(.5+rr(-.12,.12),.588+i*.004,rr(-.12,.12)),V(.2,.003,.28),q.clone().multiply(Q(rr(-.7,.7))),{tint:.9});
-    const st=at(a,2.45);tube('bark',[st,st.clone().add(V(0,.17,0)),st.clone().add(V(0,.33,0))],()=>.2,14,{ur:2,cap:false});disc('rings',st.clone().add(V(0,.33,0)),.2)}
-  {const st=at(.3,2.9);tube('bark',[st,st.clone().add(V(0,.13,0)),st.clone().add(V(0,.26,0))],()=>.24,14,{ur:2,cap:false});disc('rings',st.clone().add(V(0,.26,0)),.24)}
+  {const a=5.5,q=Q(-a-1.5708),o=at(a,3.35,0),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(o);blend('desk',o,q);skip(30);
+    const s=wall(a,.75,.1).sub(L(0,.75,0)).dot(V(0,0,1).applyQuaternion(q))>0?1:-1,rq=q.clone().multiply(Q(.22)),r=L(-.42,.72,s*.06),K=(x,y,z)=>V(x,y,z).applyQuaternion(rq).add(r);RADIO.copy(r);blend('radio',r,rq);skip(26);
+    blend('charger',L(.03,.585,s*.13),q);skip(3);for(let i=0;i<4;i++)WALKIES.push([...L(-.12+i*.1,.685,s*.13).toArray(),Math.atan2(V(0,0,-s).applyQuaternion(q).x,V(0,0,-s).applyQuaternion(q).z)]); // charging rack
+    lanterns.push({p:K(.1,.08,-s*.3).toArray(),g:0,i:.1,h:0});blend('mug',L(.3,.585,.02),Q(2));skip(2);for(let i=0;i<4;i++)box('wax',L(.5+rr(-.12,.12),.588+i*.004,rr(-.12,.12)),V(.2,.003,.28),q.clone().multiply(Q(rr(-.7,.7))),{tint:.9});
+    const st=at(a,2.45);blend('stool',st,Q(+.2*9),V(.2,.33,.2))}
+  {const st=at(.3,2.9);blend('stool',st,Q(+.24*9),V(.24,.26,.24))}
   // supply crates
-  for(const[a,r,y,s,t]of[[6.02,3.45,0,.46,.3],[5.99,3.42,.47,.36,-.2]]){const q=Q(t),o=at(a,r,y+.07),h=s/2;box('wood',o.clone().add(V(0,h,0)),V(s-.05,s-.05,s-.05),q,{tint:.55});for(const u of[-1,1])for(const v of[-1,1]){box('wood',V(0,h+u*(h-.035),v*h).applyQuaternion(q).add(o),V(s+.03,.07,.03),q);box('wood',V(v*h,h+u*(h-.035),0).applyQuaternion(q).add(o),V(s+.03,.07,.03),q.clone().multiply(Q(1.5708)));box('wood',V(u*(h-.02),h,v*(h+.004)).applyQuaternion(q).add(o),V(s-.1,.06,.03),q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),1.5708)))}}
+  [[6.02,3.45,0,.46,.3],[5.99,3.42,.47,.36,-.2]].forEach(([a,r,y,s,t],i)=>blend('crate'+i,at(a,r,y+.07),Q(t),(s+.03)/1.05));skip(76);
   // a bedroll against the wall
-  {const a=4.72,q=Q(-a-1.5708),o=at(a,3.2);for(let i=0;i<6;i++)blob('cloth',V((i-2.5)*.27,.07,0).applyQuaternion(q).add(o),V(.16,i>3?.095:.075,.34-(i<1?.05:0)),q.clone().multiply(Q(rr(-.05,.05))),20,10,.8,.55);blob('wax',V(.86,.12,.02).applyQuaternion(q).add(o),V(.14,.07,.24),q.clone().multiply(Q(.15)),18,10,.55,.6)}
+  {const a=4.72,q=Q(-a-1.5708),o=at(a,3.2);blend('bag',o,q);skip(6)}
   // the cellar hatch: chained shut, with light under it
-  {const a=3.35,q=Q(-a),o=at(a,2.25,.03),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(o),W=1.12;box('glow3',L(0,.045,0),V(W-.1,.012,W-.1),q);for(let i=0;i<5;i++)box('wood',L(0,.1,(i-2)*.222),V(W,.055,.165),q,{tint:.8});for(const s of[-1,1]){box('wood',L(0,.075,s*(W/2+.06)),V(W+.26,.13,.12),q);box('wood',L(s*(W/2+.06),.075,0),V(W,.13,.12),q.clone().multiply(Q(1.5708)));box('metal',L(s*.36,.133,0),V(.07,.012,W),q)}
-    for(let i=0;i<17;i++){const t=(i-8)*.072;box('metal',L(t*.72,.15+.012*Math.cos(i*2),t*.95),V(.085,i%2?.014:.034,i%2?.034:.014),q.clone().multiply(Q(-.92)))}box('metal',L(.02,.185,.02),V(.12,.05,.1),q.clone().multiply(Q(.5)));
+  {const a=3.35,q=Q(-a),o=at(a,2.25,.03),L=(x,y,z)=>V(x,y,z).applyQuaternion(q).add(o),W=1.12;box('glow3',L(0,.045,0),V(W-.1,.012,W-.1),q);blend('hatch',o,q);skip(82);
     lanterns.push({p:L(0,.42,0).toArray(),g:3,i:.6,h:0});const p=L(.5,0,-.85),n=face(a);beam('wood',p,p.clone().add(V(0,.95,0)),.07);sign(p.clone().addScaledVector(n,.06).add(V(0,.72,0)),n,3,.5,'boards')}
   // roots that have pushed in through the wall
   for(const[a,h,l]of[[4.2,2.5,1.0],[5.02,2.1,.75],[.72,2.3,.7],[2.9,1.1,.5]]){const p=[wall(a-.05,h,-.12),wall(a,h*.72,.02),wall(a+.05,h*.4,.1),wall(a+.03,.22,.24),at(a-.02,ri(a,0)-.24-l*.6,.1),at(a-.12,ri(a,0)-.24-l,.05)];tube('bark',p,(i,t)=>mix(.15,.035,t),9,{ur:1,vs:1,tint:.6});tube('bark',[p[2],p[2].clone().lerp(wall(a+.22,.5,.08),.6),wall(a+.26,.1,.1)],(i,t)=>mix(.07,.02,t),7,{ur:1,vs:1,tint:.6})}
@@ -111,7 +110,7 @@ function pavilion(){const C=V(PAV.x,PAV.y,PAV.z),W=3.1,D=2.3,H=2.5,rg=1.35;box('
     for(const[o,nn,c]of[[up,n,1],[0,n.clone().negate(),.5]]){const b=[];for(let j=0;j<=gy_;j++)for(let i=0;i<=gx;i++)b.push(vtx(m,g(i,j,o),nn,i/gx*4.4,1-j/gy_*L/1.55,c));for(let j=0;j<gy_;j++)for(let i=0;i<gx;i++){const a=b[j*(gx+1)+i],B=b[j*(gx+1)+i+1],c2=b[(j+1)*(gx+1)+i+1],d=b[(j+1)*(gx+1)+i];m.I.push(...((s>0)===(o>0)?[a,B,c2,a,c2,d]:[a,c2,B,a,d,c2]))}}
     for(const x of[-W-.5,W+.5])beam('wood',C.clone().add(V(x,ey+.02,s*run)),C.clone().add(V(x,H+rg+.03,0)),.17,.06);beam('wood',C.clone().add(V(-W-.5,ey+.02,s*(run+.02))),C.clone().add(V(W+.5,ey+.02,s*(run+.02))),.15,.05)}
   beam('wood',C.clone().add(V(-W-.52,H+rg+.08,0)),C.clone().add(V(W+.52,H+rg+.08,0)),.08,.2);
-  const tq=Q(.18),tc=C.clone().add(V(-.3,.05,0)),L=(x,y,z)=>V(x,y,z).applyQuaternion(tq).add(tc);for(let i=0;i<5;i++)box('wood',L(0,.78,(i-2)*.17),V(2.1,.05,.16),tq);for(const s of[-1,1]){for(const k of[-.09,.09])box('wood',L(0,.45,s*.78+k),V(2.1,.05,.16),tq);for(const x of[-.75,.75]){beam('wood',L(x,.76,s*.12),L(x,.0,s*.75),.09,.05);beam('wood',L(x,.42,-.86),L(x,.42,.86),.09,.05)}}
+  const tq=Q(.18),tc=C.clone().add(V(-.3,.05,0)),L=(x,y,z)=>V(x,y,z).applyQuaternion(tq).add(tc);blend('picnic',tc,tq);skip(51);
   lantern(C.clone().add(V(-.3,1.95,0)),1,1.3,1.6);sign(C.clone().add(V(-W-.02,1.55,D-.3)).add(V(-.12,0,0)),V(-1,0,0),0,.62);
   // a fallen plank up to the roof
   beam('wood',V(PAV.x+5.8,ground(PAV.x+5.8,PAV.z+2.4)-.05,PAV.z+2.4),C.clone().add(V(W+.35,H+.45,1.35)),.06,.34)}
