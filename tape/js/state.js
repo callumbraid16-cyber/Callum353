@@ -2,7 +2,7 @@
 import {V} from './core.js';
 export const SAVE='dead-tape-1';
 export const fresh=()=>({cash:60,day:1,week:1,quota:3500,banked:0,best:0,stock:{cam:1,flare:2},lens:false,picks:false,tape:0});
-export const mine={name:'',fur:0,hat:'',hats:{},seen:false,smooth:false};     // only yours
+export const mine={name:'',fur:0,hat:'',hats:{},seen:false,smooth:false,gore:true};     // only yours
 export const G={stage:'hub',crew:fresh(),seed:1,t:0,limit:480,leaving:0,uploaded:0,reels:[],busy:true,playing:false,caught:0,over:false,watch:false};
 export function save(){try{localStorage.setItem(SAVE,JSON.stringify({crew:lead()?G.crew:kept??G.crew,mine}))}catch(e){}}
 let kept=null; // your own crew, put aside while you are in a friend's

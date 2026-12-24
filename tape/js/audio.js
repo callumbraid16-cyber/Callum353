@@ -16,6 +16,16 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   T('scream',2,(s,k)=>{h+=(N()-h)*.02;const f=(480+860*Math.sin(Math.min(1,k*3)*1.57)-360*k*k)*(1+h*1.7+.05*Math.sin(s*190));a+=f/sr;b+=f*1.507/sr;return Math.tanh((saw(a)*.5+saw(b)*.4+N()*.5)*2.4*(.7+.3*Math.sin(s*430)))*Math.min(1,s*40)*Math.pow(1-k,.7)});
   T('growl',2.6,(s,k)=>{low(.05);a+=(44+9*Math.sin(s*2.1)+l*30)/sr;b+=59/sr;return Math.tanh((saw(a)+.6*saw(b)+l*3)*1.8)*(.55+.45*Math.sin(s*68))*Math.sin(k*3.14)});
   T('snap',.5,(s)=>{const x=[0,.05,.11,.2,.24].reduce((q,t)=>q+(s>t?Math.exp(-(s-t)*170)*N():0),0);return x});       // the Stalker arriving: joints
+  // meat and bone
+  T('tear',1.1,(s,k)=>{l+=(N()-l)*(.25+.5*Math.random());const g=((s*(34+30*k))%1<.45?1:.25);return Math.tanh(l*2.4)*g*Math.sin(Math.min(1,k*1.15)*3.14)});
+  T('crunch',.7,s=>{let x=0;for(const t of[0,.07,.11,.19,.3,.34,.47])if(s>t){const e=Math.exp(-(s-t)*75);x+=e*(N()*.8+Math.sin((s-t)*TAU*170)*.9)}return Math.tanh(x*1.7)+low(.2)*Math.exp(-s*5)*.8});
+  T('squelch',.5,(s,k)=>{a+=(90+240*Math.abs(Math.sin(s*31))*(1-k)+70*N())/sr;low(.2);return(Math.sin(a*TAU)*.7+l)*Math.sin(k*3.14)*(.35+.65*Math.abs(Math.sin(s*43)))});
+  T('gurgle',2.4,(s,k)=>{const q=Math.sin(s*TAU*(9+5*Math.sin(s*3)));a+=(88+30*q+26*N())/sr;low(.12);return Math.tanh((saw(a)*.6+l*2)*(q>0?1.6:.25))*Math.sin(k*3.14)});
+  T('breath',2.8,(s,k)=>{l+=(N()-l)*(k<.45?.32:.16);const e=k<.42?Math.sin(k/.42*3.14):.8*Math.sin((k-.46)/.54*3.14);a+=(58+10*N())/sr;return e>0?(l+.35*saw(a)*(k>.46?1:.2))*e:0});
+  T('whisper',2.6,(s,k)=>{h=(Math.sin(s*7.3)+Math.sin(s*12.1+1)+Math.sin(s*4.4+2))/3;l+=(N()-l)*(.35+.3*h);b+=(l-b)*.12;return(l-b)*Math.max(0,.35+h)*Math.sin(k*3.14)});
+  T('shriek',1.9,(s,k)=>{h+=(N()-h)*.03;const f=(1150+900*Math.sin(Math.min(1,k*5)*1.57)-500*k)*(1+h*2.6);a+=f/sr;b+=f*.4975/sr;l+=(N()-l)*.7;return Math.tanh((saw(a)*.55+saw(b)*.7+saw(a*1.334)*.4+l*1.1)*2.8*(.55+.45*Math.sin(s*TAU*37)))*Math.min(1,s*90)*Math.pow(1-k,.5)});
+  T('chitter',.9,(s,k)=>{const q=s*(26+14*Math.sin(s*11));return(q%1<.16?N()+Math.sin(s*TAU*1500):0)*(1-k)});
+  T('dread',6,(s,k)=>{let x=0;for(const[i,f]of[41,43.6,58,61.7,87].entries())x+=Math.sin(s*TAU*f+2*Math.sin(s*(1.1+i*.37)))*(1+.3*i*k);low(.03);return Math.tanh((x*.3+l*1.6))*Math.min(1,s*1.2)*(k>.85?(1-k)/.15:1)});
   T('creak',1.6,(s,k)=>{a+=(70+60*Math.sin(k*5)+24*N())/sr;const p=a%1;return(p<.08?1:0)*N()*.5+Math.sin(s*TAU*(310+90*Math.sin(k*4)))*(p<.2?.5:0)*Math.sin(k*3.14)});
   T('drip',.25,s=>Math.sin(s*TAU*(900+2600*s))*Math.exp(-s*22));T('hiss2',1.2,(s,k)=>{l+=(N()-l)*.5;return(N()-l)*Math.sin(k*3.14)*(.6+.4*Math.sin(s*170))});
   T('skitter',.7,(s,k)=>((s*21)%1<.12?N():0)*(1-k));T('drop',.8,(s,k)=>low(.08)*k);

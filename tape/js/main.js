@@ -1,9 +1,9 @@
 // The night itself: garage, van, map, upload, home. Also the controls, the menu and what is written on your screen.
 import {T,V,$,cl,rnd,pick,scene,camera,rig,renderer,inVR,touch,quest,lite,L_SELF,L_NIGHT,U,load,screen,resize,lerp} from './core.js';
 import * as W from './world.js';import * as Pl from './player.js';import {P,keys,joy,VR} from './player.js';import * as I from './items.js';import {items,ST} from './items.js';import * as Fi from './film.js';import * as Mo from './monsters.js';import * as Hub from './hub.js';import * as Pa from './party.js';import {party} from './party.js';
-import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as S from './audio.js';import {play,A} from './audio.js';
+import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as Gore from './gore.js';import {loadGore} from './bodies.js';import * as S from './audio.js';import {play,A} from './audio.js';
 const {world,torch}=W,_a=V(),num=n=>Math.round(n).toLocaleString('en-GB');
-export const game={G,P,items,I,Fi,Mo,Hub,W,Pa,net,Pl,A,S};if(/localhost/.test(location.hostname))window.tape=game;       // for tests
+export const game={G,P,items,I,Fi,Mo,Hub,W,Pa,net,Pl,A,S,Gore};if(/localhost/.test(location.hostname))window.tape=game;       // for tests
 /* ---------- words on the screen ---------- */
 const sub=screen(1.1,.3,768);sub.m.position.set(0,-.34,-1.15);sub.m.material.transparent=true;sub.m.material.depthTest=false;sub.m.renderOrder=90;camera.add(sub.m);sub.m.visible=false;
 const wrist=screen(.13,.085,256);wrist.m.visible=false;scene.add(wrist.m);let sayT=0,pops=[],lastSay='';
@@ -57,12 +57,15 @@ function dock(){if(up)return;const it=I.held('cam')||I.carried().find(i=>i.type=
 
 /* ---------- caught ---------- */
 let shake=0,warned=false,wiped=0;
-net.on.grab=d=>{const m=Mo.foes[d.i];if(d.u===net.id()&&m&&!P.ghost){P.grab={i:d.i|0,t:0};shake=0;P.finder=0;aimHeld=false;ui.say(I.held('flare')||I.held('flash')?'It has you! Use your light!':G.struck?'It has you! Shout for a flare!':inVR()?'It has you! Shake your hands to break free!':touch?'It has you! Tap Jump fast to break free!':'It has you! Mash Space to break free!',4);VR.buzz(0,1,400);VR.buzz(1,1,400)}};
+net.on.grab=d=>{const m=Mo.foes[d.i];if(d.u===net.id()&&m&&!P.ghost){P.grab={i:d.i|0,t:0};shake=0;P.finder=0;aimHeld=false;play('sting',{g:1.1});play('crunch',{g:1});Gore.spray(P.head.clone().setY(P.head.y-.2),P.dir.clone().multiplyScalar(-.4),40,3);ui.say(I.held('flare')||I.held('flash')?'It has you! Use your light!':G.struck?'It has you! Shout for a flare!':inVR()?'It has you! Shake your hands to break free!':touch?'It has you! Tap Jump fast to break free!':'It has you! Mash Space to break free!',4);VR.buzz(0,1,400);VR.buzz(1,1,400)}};
 net.on.free=d=>{if(d.u===net.id()&&P.grab){P.grab=null;P.vel.set(rnd(-2,2),3,rnd(-2,2));ui.say('You are free. Run!',2.5)}};
-net.on.take=d=>{if(d.u===net.id()&&!P.ghost){I.dropAll();P.grab=null;P.ghost=true;P.two=false;play('sting',{g:.6});ui.say(net.mates().some(m=>!m.ghost)?'You are gone. Drift after your crew and see how it ends.':'Everyone is gone.',5)}};
+net.on.take=d=>{const v=d.u===net.id()?(P.ghost?null:{p:P.head,fur:mine.fur}):Pa.mates.get(d.u);if(v)Gore.burst(v.p.clone(),v.fur|0);if(d.u===net.id()&&!P.ghost){Gore.lens(1);I.dropAll();P.grab=null;P.ghost=true;P.two=false;play('sting',{g:.6});ui.say(net.mates().some(m=>!m.ghost)?'You are gone. Drift after your crew and see how it ends.':'Everyone is gone.',5)}};
 net.on.brk=d=>{const m=Mo.foes[d.i];if(lead()&&m?.who){m.burn('flare',m.p.clone(),V(0,0,1))}};
 function struggle(dt){const g=P.grab,m=Mo.foes[g.i];if(!m){P.grab=null;return}g.t+=dt;if(!lead()&&g.t>12){P.grab=null;return}
-  const f=_a.set(-Math.sin(m.yaw),0,-Math.cos(m.yaw)),hang=m.kind==='lurker';const at=V(m.p.x+f.x*(hang?.45:.75),m.p.y+(hang?-1.75:m.kind==='mimic'?.55:1.35),m.p.z+f.z*(hang?.45:.75));Pl.hold(at,.03);if(inVR())shake+=(P.hands[0].v.length()+P.hands[1].v.length()>5?dt*1.1:-dt*.3);shake=Math.max(0,shake-dt*.12);if(shake>1.5&&!G.struck&&g.t>1.2){G.struck=true;net.on.brk({i:g.i});net.send({t:'brk',i:g.i})}}
+  // held up in front of its face. Near the end it leans in
+  const end=cl((m.t-6.5)/1.1,0,1),f=_a.set(-Math.sin(m.yaw),0,-Math.cos(m.yaw)),r=({lurker:.62,mimic:.78,stalker:.68}[m.kind]||.7)-.22*end,at=m.mug(V()).addScaledVector(f,r);at.y-=m.kind==='lurker'?.02:.1;
+  if(!inVR()&&(g.t<2.4||end>0)){const e=m.mug(V()).sub(P.head),k=Math.min(1,dt*13);P.yaw+=Math.atan2(Math.sin(Math.atan2(-e.x,-e.z)-P.yaw),Math.cos(Math.atan2(-e.x,-e.z)-P.yaw))*k;P.pitch+=(cl(Math.atan2(e.y,Math.hypot(e.x,e.z)),-1.3,1.3)-P.pitch)*k}
+  if(end>0&&!g.end){g.end=true;play('shriek',{g:1.2,r:.8});play('tear',{g:1})}if(end>0)Gore.lens(dt*.7);Pl.hold(at,.02+.04*end,inVR()?1-Math.exp(-dt*9):1-Math.exp(-dt*(g.t<.5?14:45)));if(inVR())shake+=(P.hands[0].v.length()+P.hands[1].v.length()>5?dt*1.1:-dt*.3);shake=Math.max(0,shake-dt*.12);if(shake>1.5&&!G.struck&&g.t>1.2){G.struck=true;net.on.brk({i:g.i});net.send({t:'brk',i:g.i})}}
 
 /* ---------- friends ---------- */
 const snapshot=()=>({t:'all',c:G.crew,st:G.stage,s:G.seed,n:G.t,u:G.uploaded,m:Hub.choice,l:[...items.values()].map(I.pack)});
@@ -102,36 +105,37 @@ async function begin(){S.start();if(!started){started=true;mine.name=$('name').v
 $('play').onclick=()=>{begin();show(false)};
 $('mic').onclick=async()=>{const ok=await S.mic();A.keep=$('keep').checked;$('mic').textContent=ok?'Mic is on':'Mic is blocked';$('mic').disabled=ok;if(ok){Pa.newMic();S.beds(G.stage==='hub'?[['hum',.05]]:[['wind',.2]])}};$('keep').onchange=()=>{A.keep=$('keep').checked;if(!A.keep)A.clips.length=0};
 $('join').onclick=async()=>{S.start();mine.name=$('name').value.trim()||mine.name||'Ape '+Math.floor(rnd(100,999));$('name').value=mine.name;save();const e=await Pa.join($('code').value,mine.name);if(e)$('room').textContent=e};$('leave').onclick=()=>Pa.leave();
+$('gore').onchange=()=>{mine.gore=$('gore').checked;save();if(!mine.gore)Gore.clear();else if(G.stage!=='hub')Gore.dress(G.seed)};
 $('reset').onclick=()=>{if($('reset').dataset.sure){G.crew=fresh();save();location.reload()}else{$('reset').dataset.sure=1;$('reset').textContent='Press again to erase your crew'}};
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok;if(ok)$('vr').onclick=async()=>{S.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(s);begin();menu=false;$('menu').hidden=true;$('hud').hidden=true;camera.position.set(0,0,0);P.finder=0;const keep=I.belt.slice();I.choose(I.sel);for(const h of P.hands)if(h.held){h.held.st=ST.STOWED;h.held=null}setTimeout(()=>Pl.spawn(world.spots.spawn,side()),300);s.addEventListener('end',()=>{$('hud').hidden=false;sub.m.visible=wrist.m.visible=false;P.two=false;for(const h of P.hands)if(h.held)I.release(h===P.hands[0]?0:1,V());rig.rotation.set(0,0,0);Pl.spawn(world.spots.spawn);resize();show(true)})}catch(e){$('room').textContent='VR did not start: '+e.message}}}).catch(()=>{});
 
 /* ---------- every frame ---------- */
-let last=0,hudT=0,beatT=0,tmT=0,oneT=0;
+let dreadT=0,last=0,hudT=0,beatT=0,tmT=0,oneT=0;
 function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=now;if(!world.bvh)return;
   P.finder+=((aimHeld&&P.hands[1].held?.type==='cam'&&live()&&!P.grab?1:0)-P.finder)*Math.min(1,dt*11);if(!inVR()){const f=74-26*P.finder*(P.hands[1].held?.type==='cam'?.45:0);if(Math.abs(camera.fov-f)>.05){camera.fov=f;camera.updateProjectionMatrix()}}
   if(!menu||inVR()||party.on){if(menu&&!inVR()){for(const k in keys)keys[k]=false}Pl.tick(dt);if(inVR())vrInput(dt)}else{camera.updateMatrixWorld();}
   if(P.grab)struggle(dt);
-  if(!menu||party.on||inVR()){I.tick(dt,Pa.mates,Mo.foes);if(!moving){Mo.tick(dt);night(dt)}Pa.tick(dt)}
+  if(!menu||party.on||inVR()){I.tick(dt,Pa.mates,Mo.foes);Gore.tick(dt);if(!moving){Mo.tick(dt);night(dt)}Pa.tick(dt)}
   S.tickMic();if(A.mic&&!A.muted&&(oneT-=dt)<0){oneT=.3;if(A.level>.42)P.noise(cl(A.level*1.1,0,1))}
   self_.set(Pa.myPose());self_.tick(dt);self_.show(!P.ghost);
   // flashlight: in your left hand in VR when it is empty, else on your head
   torch.intensity=P.torch&&!P.ghost&&G.stage!=='hub'?30*W.flicker.k*(P.finder>.6||P.night&&G.crew.lens?.35:1):0;_a.set(inVR()?0:.12,-.06,0).applyQuaternion(camera.getWorldQuaternion(tq)).add(P.head);torch.position.copy(_a);const vl=inVR()&&VR.of(0)&&!P.hands[0].held;if(vl){torch.position.copy(P.hands[0].p);torch.target.position.set(0,0,-6).applyQuaternion(P.hands[0].aim).add(P.hands[0].p)}else torch.target.position.copy(P.dir).multiplyScalar(6).add(_a);
   W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
-  if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
+  U.nv.value=P.ghost?.09:0;if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
   if((sayT-=dt)<0&&lastSay){lastSay='';$('say').className='';paintSub()}pops.forEach(p=>p[2]-=dt);if(pops.length&&pops[0][2]<0){pops.shift();paintSub()}sub.m.visible=inVR()&&(sayT>0||pops.length>0);
   if((hudT-=dt)<0){hudT=.1;hud()}renderer.render(scene,camera)}
 const tq=new T.Quaternion();
 function night(dt){if(G.stage==='hub'){Hub.vanScreen({});return}G.t+=dt;if(up){up.t+=dt/3.2;if(!Mo.safe(P.head)||P.grab){up=null;ui.say('Upload stopped. Stay in the van.',3)}else if(up.t>=1){send(up.it);up=null}}
   Hub.vanScreen({busy:up?.t||0,up:G.uploaded,clock:clock()});const L=G.limit-G.t;if(L<60&&!warned){warned=true;play('engine',{p:V(...world.spots.van.p),g:1.6,ref:14});ui.say('One minute left. Get your cameras to the van!',5)}
   if(G.leaving)G.leaving-=dt;
-  if(Mo.restless()&&(beatT-=dt)<0){beatT=1.05;play('beat',{g:.35})}
-  if(lead()){if((tmT-=dt)<0){tmT=2;net.send({t:'tm',n:G.t,u:G.uploaded})}if(L<=0||G.leaving&&G.leaving<.1){G.leaving=0;home(false)}else if(everyone().every(q=>q.ghost)){if((wiped+=dt)>3.5)home(true)}else wiped=0}}
+  if(Mo.restless()){if((beatT-=dt)<0){beatT=.86;play('beat',{g:.6})}if((dreadT-=dt)<0){dreadT=5.2;play('dread',{g:.55})}}
+  if(lead()){if((tmT-=dt)<0){tmT=2;net.send({t:'tm',n:G.t,u:G.uploaded})}if(L<=0||G.leaving&&G.leaving<.1){G.leaving=0;home(false)}else if(everyone().every(q=>q.ghost)){if((wiped+=dt)>6)home(true)}else wiped=0}}
 function hud(){if(inVR())return;const h=P.hands[1].held,on=G.stage!=='hub';$('clock').textContent=on?left():'$'+num(G.crew.cash);$('clock').className=on&&G.limit-G.t<60?'low':'';$('views').textContent=on?num(G.uploaded)+' uploaded':`${num(G.crew.banked)} of ${num(G.crew.quota)} views`;
   $('slots').replaceChildren(...I.belt.map((it,i)=>{const d=document.createElement('div');d.className=(i===I.sel?'sel ':'')+(it?'':'empty');d.textContent=it?I.TYPES[it.type].name:'';if(it?.d.rec)d.classList.add('rec');return d}));
   let t='';if(live()&&!P.ghost&&!P.grab){const q=Hub.pointAt(),k=touch?'':'E: ';if(q)t=k+q.label;else{const tri=h?.type==='cam'&&I.nearTripod(_a.copy(P.head).addScaledVector(P.dir,1.1),1.1),it=I.reachable(P.head,P.dir);t=tri?k+'Put the camera on the tripod':it?k+'Take the '+I.TYPES[it.type].name.toLowerCase():h&&!P.finder&&first()?({cam:touch?'Rec films. Aim looks through the camera.':h.d.rec?'Click to stop. Hold right click to look through the camera.':'Click to record. Hold right click to look through the camera.',flare:touch?'Rec lights it.':'Click to light it, Q to throw it'}[h.type]||''):''}}
   $('hint').textContent=t;$('dot').className=t&&t.startsWith('E')?'on':'';document.body.classList.toggle('grabbed',!!P.grab);document.body.classList.toggle('ghost',P.ghost);$('fill').style.width=cl(shake/1.5,0,1)*100+'%';$('bar').hidden=!P.grab||G.struck;if(touch){$('bUse').textContent=h?.type==='cam'?(h.d.rec?'Stop':'Rec'):'Use';$('bNight').hidden=!G.crew.lens}}
 
 /* ---------- loading ---------- */
-(async()=>{restore();G.busy=true;$('name').value=mine.name;const step=(n,t)=>{$('bar0').style.width=n+'%';$('loading').firstChild.textContent=t};try{step(8,'Loading the gear');await I.loadGear();step(35,'Waking the gorillas');await loadApes();self_.look(mine.fur,mine.hat);step(60,'Opening the garage');await document.fonts?.load?.('700 20px "Barlow Condensed"').catch(()=>{});await document.fonts?.load?.('20px VT323').catch(()=>{});await stage('hub',0,false);dress();Hub.redraw();step(100,'Ready');$('loading').hidden=true;$('play').disabled=false;party.changed();renderer.setAnimationLoop(frame);
+(async()=>{restore();G.busy=true;$('gore').checked=mine.gore!==false;$('name').value=mine.name;const step=(n,t)=>{$('bar0').style.width=n+'%';$('loading').firstChild.textContent=t};try{step(8,'Loading the gear');await Promise.all([I.loadGear(),loadGore()]);step(35,'Waking the gorillas');await loadApes();self_.look(mine.fur,mine.hat);step(60,'Opening the garage');await document.fonts?.load?.('700 20px "Barlow Condensed"').catch(()=>{});await document.fonts?.load?.('20px VT323').catch(()=>{});await stage('hub',0,false);dress();Hub.redraw();step(100,'Ready');$('loading').hidden=true;$('play').disabled=false;party.changed();renderer.setAnimationLoop(frame);
     // fetch the maps while you look round
     load(W.MAPS.forest.file).then(()=>load(W.MAPS.facility.file)).catch(()=>{})}catch(e){console.error(e);$('loading').firstChild.textContent='Something did not load. Check your connection and refresh the page.'}})();

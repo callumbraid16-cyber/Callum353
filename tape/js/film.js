@@ -1,22 +1,24 @@
 // Filming. A camera draws what it sees into a small picture; while it records, those pictures are kept on the graphics chip
 // (204 of them to a tape) and every fifth of a second the shot is judged. At the van the best bits are cut out and uploaded.
 import {T,V,cl,renderer,scene,camera,lite,U,L_NIGHT,L_SELF,inVR,rnd} from './core.js';
-import {world,blocked,camLight,torch,flares} from './world.js';import {items,ST,record,pop,tell} from './items.js';import {P} from './player.js';import {G,net,ui} from './state.js';import {A,loud,play} from './audio.js';
+import {world,blocked,camLight,torch,flares} from './world.js';import {items,ST,record,pop,tell} from './items.js';import {P} from './player.js';import {G,net,ui} from './state.js';import {A,loud,play} from './audio.js';import * as Gore from './gore.js';
+Gore.near.push((p,n)=>{for(const i of items.values())if(i.type==='cam'&&i.p.distanceTo(p)<2.6)i.blood=Math.min(1,(i.blood||0)+n/70)});
 const W=lite?192:256,H=W*3/4,TW=160,TH=120,COLS=12,ROWS=17,FRAMES=COLS*ROWS,AW=1920,AH=2040;
 const eye=new T.PerspectiveCamera(46,4/3,.1,120);eye.layers.enable(L_SELF);scene.add(eye);
 const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1),flat=new T.Mesh(new T.PlaneGeometry(2,2)),flatS=new T.Scene();flatS.add(flat);flat.frustumCulled=false;
 const hud=(()=>{const c=document.createElement('canvas');c.width=256;c.height=192;const t=new T.CanvasTexture(c);return{c,g:c.getContext('2d'),t}})();
 // the look of old tape. The same for the flip-out screen and for what is kept
-const look=(over)=>new T.ShaderMaterial({uniforms:{tL:{value:null},tH:{value:over?hud.t:null},uT:U.time,uN:{value:0},uS:{value:0},uO:{value:1}},depthTest:over,depthWrite:over,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position='+(over?'projectionMatrix*modelViewMatrix*vec4(position,1.)':'vec4(position.xy,0.,1.)')+';}',
-  fragmentShader:`uniform sampler2D tL,tH;uniform float uT,uN,uS,uO;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+const look=(over)=>new T.ShaderMaterial({uniforms:{tL:{value:null},tH:{value:over?hud.t:null},uT:U.time,uN:{value:0},uS:{value:0},uO:{value:1},uB:{value:0},tB:{value:Gore.art.t}},depthTest:over,depthWrite:over,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position='+(over?'projectionMatrix*modelViewMatrix*vec4(position,1.)':'vec4(position.xy,0.,1.)')+';}',
+  fragmentShader:`uniform sampler2D tL,tH,tB;uniform float uT,uN,uS,uO,uB;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   void main(){vec2 u=vU;u.x+=(h(vec2(floor(u.y*90.),floor(uT*24.)))-.5)*(.003+uS*.06);u.x+=.012*uS*sin(u.y*30.+uT*9.);vec3 c=vec3(texture2D(tL,u+vec2(.003,0.)).r,texture2D(tL,u).g,texture2D(tL,u-vec2(.003,0.)).b)*2.1;
    if(uN>.5){float l=dot(c,vec3(.35,.5,.15))*1.6;c=vec3(l*.16,l,l*.32)+vec3(0.,.012,.004);}
    c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float n=h(u*vec2(311.,173.)+fract(uT)*7.);c+=(n-.5)*(.07+uS*.8);c*=.93+.07*sin(vU.y*380.);vec2 q=vU-.5;c*=1.-dot(q,q)*.7;c=mix(c,vec3(n*.6),uS*.6);
+   if(uB>.01){float bl=max(texture2D(tB,vec2(.5,.5)+fract(vU*.8+vec2(.35,.3))*.5).a,texture2D(tB,vec2(.0,.5)+clamp((vU-vec2(-.25,.45))*1.1,0.,1.)*.5).a);c=mix(c,vec3(.2,.01,.005)*(.6+n*.5),smoothstep(1.-uB,1.15-uB*.6,bl)*.88);}
    ${over?'vec4 t=texture2D(tH,vU);c=mix(c,t.rgb,t.a*uO);':''}gl_FragColor=vec4(c,1.);}`});
 const keepM=look(false),geo=new T.PlaneGeometry(.15,.114);
 const reels=new Map();         // camera id -> what is on its tape
 export const tape=it=>{let r=reels.get(it.id);if(!r){const o={depthBuffer:true,type:T.HalfFloatType};r={live:new T.WebGLRenderTarget(W,H,o),atlas:null,n:0,time:0,marks:[],clips:[],clip:null,seen:{},t:0,ev:0,cool:{},m:null};r.live.texture.colorSpace=T.NoColorSpace;const m=look(true);m.uniforms.tL.value=r.live.texture;m.toneMapped=false;r.m=new T.Mesh(geo,m);r.m.position.set(-.155,.085,.0105);it.m.add(r.m);reels.set(it.id,r)}return r};
-export function wipe(it){const r=reels.get(it.id);if(r){r.n=r.time=0;r.marks=[];r.clips=[];r.clip=null;r.seen={};r.cool={}}}
+export function wipe(it){it.blood=0;const r=reels.get(it.id);if(r){r.n=r.time=0;r.marks=[];r.clips=[];r.clip=null;r.seen={};r.cool={}}}
 export function forgetAll(){for(const r of reels.values()){r.live.dispose();r.atlas?.dispose()}reels.clear()}
 const LENS=V(0,.07,-.36),_p=V(),_q=V(),_d=V(),_n=V(),_l=new T.Vector3();
 const seconds=()=>60*(1+G.crew.tape*.5);         // how much tape there is
@@ -26,7 +28,7 @@ function aim(it){eye.position.copy(LENS).applyQuaternion(it.q).add(it.p);eye.qua
 function snap(it,r){const xr=renderer.xr.enabled,sh=renderer.shadowMap.autoUpdate,old=renderer.getRenderTarget(),tone=renderer.toneMapping;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=T.NoToneMapping;const nv=G.crew.lens&&P.night;
   if(nv){eye.layers.enable(L_NIGHT);U.nv.value=.55}else eye.layers.disable(L_NIGHT);it.m.visible=false;aim(it);renderer.setRenderTarget(r.live);renderer.clear();renderer.render(scene,eye);it.m.visible=true;U.nv.value=0;
   if(it.d.rec&&r.n<FRAMES&&r.time>=r.n*seconds()/FRAMES){if(!r.atlas){r.atlas=new T.WebGLRenderTarget(AW,AH,{depthBuffer:false});r.atlas.texture.colorSpace=T.NoColorSpace;renderer.setRenderTarget(r.atlas);renderer.clear()}
-    const x=r.n%COLS*TW,y=Math.floor(r.n/COLS)*TH;keepM.uniforms.tL.value=r.live.texture;keepM.uniforms.uN.value=nv?1:0;keepM.uniforms.uS.value=r.m.material.uniforms.uS.value;flat.material=keepM;r.atlas.viewport.set(x,y,TW,TH);r.atlas.scissor.set(x,y,TW,TH);r.atlas.scissorTest=true;const ac=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(r.atlas);renderer.render(flatS,ortho);renderer.autoClear=ac;r.marks[r.n]=shotRate(r);r.n++}
+    const x=r.n%COLS*TW,y=Math.floor(r.n/COLS)*TH;keepM.uniforms.tL.value=r.live.texture;keepM.uniforms.uN.value=nv?1:0;keepM.uniforms.uB.value=it.blood||0;keepM.uniforms.uS.value=r.m.material.uniforms.uS.value;flat.material=keepM;r.atlas.viewport.set(x,y,TW,TH);r.atlas.scissor.set(x,y,TW,TH);r.atlas.scissorTest=true;const ac=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(r.atlas);renderer.render(flatS,ortho);renderer.autoClear=ac;r.marks[r.n]=shotRate(r);r.n++}
   renderer.setRenderTarget(old);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=sh;renderer.toneMapping=tone}
 const shotRate=r=>r.rate||0;
 
@@ -48,7 +50,7 @@ const endClip=r=>{if(r.clip){r.clip.to=r.n;if(r.clip.to-r.clip.from>2)r.clips.pu
 
 export function tick(dt){const L=mineCams();const first=L.find(i=>i.st===ST.LEFT||i.st===ST.RIGHT)||L[0];shot.cam=first||null;if(!first?.d.rec){shot.rate=0;shot.say=''}
   for(const it of items.values())if(it.type==='cam'){it.lens.visible=!!G.crew.lens;if(it.own!==net.id()&&reels.has(it.id)&&reels.get(it.id).clip)endClip(reels.get(it.id))}
-  for(const it of L){const r=tape(it);if(it.d.rec){r.clip??={from:r.n,views:0,tags:{}};r.time+=dt;it.d.tape=Math.min(1,r.time/seconds());it.d.bat=Math.max(0,it.d.bat-dt/(170*(1+G.crew.tape*.35))*(P.night&&G.crew.lens?1.5:1)*(it.drain||1));if((r.ev+=dt)>.2){judge(it,r,r.ev);r.ev=0}if(it.d.bat<=0||it.d.tape>=1){record(it,false);ui.say(it.d.bat<=0?'Battery flat.':'Tape full. Get it to the van!',3)}}else endClip(r);const u=r.m.material.uniforms;u.uN.value=G.crew.lens&&P.night?1:0;u.uS.value+=((it.static||0)-u.uS.value)*Math.min(1,dt*5)}
+  for(const it of L){const r=tape(it);if(it.d.rec){r.clip??={from:r.n,views:0,tags:{}};r.time+=dt;it.d.tape=Math.min(1,r.time/seconds());it.d.bat=Math.max(0,it.d.bat-dt/(170*(1+G.crew.tape*.35))*(P.night&&G.crew.lens?1.5:1)*(it.drain||1));if((r.ev+=dt)>.2){judge(it,r,r.ev);r.ev=0}if(it.d.bat<=0||it.d.tape>=1){record(it,false);ui.say(it.d.bat<=0?'Battery flat.':'Tape full. Get it to the van!',3)}}else endClip(r);const u=r.m.material.uniforms;u.uB.value=it.blood||0;u.uN.value=G.crew.lens&&P.night?1:0;u.uS.value+=((it.static||0)-u.uS.value)*Math.min(1,dt*5)}
   if((live-=dt)<0&&L.length){live=lite?1/12:1/20;const it=L[turnN++%L.length];snap(it,tape(it))}
   // the lamp on the camera you hold or left filming
   const on=first&&first.d.rec&&first.d.bat>0;camLight.intensity=on&&!(G.crew.lens&&P.night)?15:0;if(on){camLight.position.set(0,.18,-.25).applyQuaternion(first.q).add(first.p);camLight.target.position.set(0,0,-6).applyQuaternion(first.q).add(first.p)}

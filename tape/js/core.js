@@ -25,16 +25,16 @@ export const L_NIGHT=1,L_SELF=2;
 
 /* light that reaches everything a little (amb), the lamps baked in Blender (uLight), and how much a night vision lens adds (uNV) */
 export const U={amb:{value:new T.Color(0x0a0e12)},light:{value:1},nv:{value:0},time:{value:0}};
-export function lit(m,{baked=false,glow=0}={}){
+export function lit(m,{baked=false,glow=0,near=true}={}){
   if(m.userData.lit)return m;m.userData.lit=true;const own={value:glow};m.userData.glow=own;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uAmb:U.amb,uLight:U.light,uNV:U.nv,uGlow:own});
     if(baked)s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 _light;varying vec3 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=_light*_light*6.;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uAmb;uniform float uLight,uNV,uGlow;'+(baked?'varying vec3 vL;':''))
-      .replace('#include <lights_fragment_end>',baked?'#include <lights_fragment_end>':'#include <lights_fragment_end>\nfloat nearK=mix(.035,1.,smoothstep(.45,1.7,length(vViewPosition)));reflectedLight.directDiffuse*=nearK;reflectedLight.directSpecular*=nearK;')
+      .replace('#include <lights_fragment_end>',baked?'#include <lights_fragment_end>':'#include <lights_fragment_end>\nfloat nearK='+(near?'mix(.035,1.,smoothstep(.45,1.7,length(vViewPosition)))':'mix(.1,1.,smoothstep(.3,3.2,length(vViewPosition)))')+';reflectedLight.directDiffuse*=nearK;reflectedLight.directSpecular*=nearK;')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
         vec3 upV=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float hemiK=.6+.4*dot(normal,upV);
         totalEmissiveRadiance+=diffuseColor.rgb*(uAmb*hemiK${baked?'':'*2.6'}+uGlow+uNV*(.35+.65*max(0.,normal.z))${baked?'+vL*uLight':''});`)};
-  m.customProgramCacheKey=()=>'lit'+baked;return m}
+  m.customProgramCacheKey=()=>'lit'+baked+near;return m}
 
 const loader=new GLTFLoader(),files=new Map();export const load=f=>{if(!files.has(f))files.set(f,loader.loadAsync(f));return files.get(f)};
 export const forget=f=>files.delete(f);

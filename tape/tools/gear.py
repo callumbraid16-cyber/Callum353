@@ -78,58 +78,5 @@ t = bmesh.new(); bmesh.ops.create_uvsphere(t, u_segments=24, v_segments=16, radi
 thing('odd_mask')
 
 
-# ---------- the Canopy Lurker: a hanging thing, all arms. Sculpted from lumps, melted together, then given skin ----------
-def melt(name, voxel=.016, eyes=(), mouth=None):
-    bm = B.pop('bone'); bm.normal_update()
-    o = obj('melt', bm, None)
-    for kind, k in (('REMESH', dict(mode='VOXEL', voxel_size=voxel)), ('SMOOTH', dict(factor=.6, iterations=5))):
-        q = o.modifiers.new('m', kind)
-        for a, b in k.items(): setattr(q, a, b)
-    bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-    t = bmesh.new(); t.from_mesh(me); t.normal_update()
-    if 'Col' not in t.loops.layers.color: t.loops.layers.color.new('Col')
-    if 'UVMap' not in t.loops.layers.uv: t.loops.layers.uv.new('UVMap')
-    tone = {}
-    for v in t.verts:
-        w = noise.fractal(v.co * 9, 1, 2, 4); ridge = abs(noise.noise(V((v.co.x * 26, v.co.y * 26, v.co.z * 7))))
-        tone[v] = max(.12, .62 + .4 * w - .5 * (1 - min(1, ridge * 5)) * .5); 
-    for v in t.verts: v.co += v.normal * (.010 * noise.fractal(v.co * 11, 1, 2, 3) + .006 * noise.noise(V((v.co.x * 26, v.co.y * 26, v.co.z * 7))))
-    c = t.loops.layers.color['Col']
-    for f in t.faces:
-        f.smooth = True
-        for l in f.loops: k = tone[l.vert]; red = max(0, noise.noise(l.vert.co * 4 + V((9, 0, 0)))) * .5; l[c] = (min(1, k * .95), k * (.8 - red), k * (.72 - red), 1)
-    d = obj('dec', t, None); q = d.modifiers.new('d', 'DECIMATE'); q.ratio = .42; bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(d.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(d)
-    o = bpy.data.objects.new(name + '-skin', me); me.materials.clear(); me.materials.append(material('bone')); COL.objects.link(o); OBJS.append(o)
-    log(name, len(me.polygons))
-
-
-S = 'bone'
-# body: hips at the top (it hangs), ribs, then a long neck and a head with the face forward (+y)
-ball(S, (0, 0, .1), (.13, .1, .12), 2); tube(S, [(0, -.02, .1), (0, .02, -.12), (0, 0, -.3), (0, -.03, -.55)], [.09, .075, .13, .15], 10)
-for k in range(6):
-    z = -.3 - k * .06; r = .17 - abs(k - 2.5) * .012
-    for s in (-1, 1): tube(S, [(0, -.12, z + .03), (s * r * .8, -.08, z), (s * r, .04, z - .03), (s * r * .5, .14, z - .05), (0, .16, z - .04)], .017, 6)
-tube(S, [(0, -.13 + .02 * math.sin(k), .12 - k * .08) for k in range(11)], [.03 + .012 * (k % 2) for k in range(11)], 7)
-for s in (-1, 1): ball(S, (s * .19, 0, -.6), (.085, .075, .08), 2); ball(S, (s * .12, 0, .1), (.075, .07, .075), 2); tube(S, [(0, .08, -.62), (s * .19, .02, -.6)], .03, 6)
-tube(S, [(0, -.03, -.62), (0, .03, -.76), (0, .1, -.86)], [.07, .05, .055], 9)
-ball(S, (0, .13, -.95), (.105, .13, .13), 3); ball(S, (0, .2, -.92), (.08, .07, .05), 2)
-for s in (-1, 1): ball(S, (s * .075, .19, -.985), (.03, .04, .025), 2); tube(S, [(s * .08, .2, -.99), (s * .07, .24, -1.06)], [.02, .015], 6)
-tube(S, [(-.06, .235, -1.03), (0, .262, -1.03), (.06, .235, -1.03)], .017, 6)
-melt('lurk_body', .0135)
-for s in (-1, 1): ball('black', (s * .043, .262, -.965), (.026, .02, .02), 2); ball('~glowwarm', (s * .043, .279, -.965), .005, 1)
-for k in range(9): a = (k - 4) * .28; cyl('white', (math.sin(a) * .066, .2 + math.cos(a) * .058, -1.045), (math.sin(a) * .063, .2 + math.cos(a) * .056, -1.085 - .012 * (k % 2)), .008, 5, .001)
-for k in range(26): a = rr(2.2, 5.6) - PI / 2; x = math.cos(a) * .09; y = .1 + math.sin(a) * .1; tube('black', [(x, y, -.99), (x * 1.3, y - .03, -1.1), (x * 1.35 + rr(-.05, .05), y - .05 + rr(-.05, .05), -1.3 - rr(0, .25))], [.007, .005, .001], 4)
-thing('lurk_body')
-# jaw
-tube(S, [(-.075, .12, -1.02), (-.06, .2, -1.1), (0, .245, -1.13), (.06, .2, -1.1), (.075, .12, -1.02)], [.022, .024, .03, .024, .022], 8); melt('lurk_jaw', .009)
-for k in range(8): a = (k - 3.5) * .3; cyl('white', (math.sin(a) * .06, .17 + math.cos(a) * .062, -1.105), (math.sin(a) * .06, .17 + math.cos(a) * .064, -1.06 + .01 * (k % 2)), .007, 5, .001)
-thing('lurk_jaw')
-tube(S, [(0, 0, .02), (0, .015, -.2), (0, -.01, -.45), (0, 0, -.78)], [.06, .055, .036, .045], 9); tube(S, [(.02, .02, -.05), (.03, .04, -.25), (.01, .01, -.5)], [.02, .03, .01], 6); melt('lurk_arm', .012)
-tube(S, [(0, 0, .02), (0, -.01, -.25), (0, 0, -.8)], [.046, .04, .026], 9); ball(S, (0, 0, -.84), (.045, .025, .06), 2)
-for k in range(4): x = (k - 1.5) * .028; tube(S, [(x, 0, -.86), (x * 2, .03, -1.0), (x * 2.5, .03, -1.13), (x * 2.7, .0, -1.27)], [.014, .013, .011, .003], 6)
-tube(S, [(.04, 0, -.84), (.1, .03, -.92), (.11, .05, -1.03)], [.014, .012, .003], 6); melt('lurk_fore', .0095)
-os.environ['X'] = ''
 kit.log('things', len(OBJS), 'tris', sum(len(o.data.polygons) for o in OBJS))
 kit.save('gear.glb', OBJS)

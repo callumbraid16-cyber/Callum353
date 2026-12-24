@@ -90,8 +90,9 @@ A co-op horror game for gorillas with a camcorder, in VR, on a computer or on a 
 
 Take gear off the garage wall, pick a map on the board and pull the GO lever in the van. Film monsters, strange objects and your friends in trouble, carry the cameras back to the van and upload before 3:33 AM. Views pay for better gear. Three nights to hit each week's target.
 
-- **Maps**, all built and lit in Blender by the scripts in `tape/tools`: the garage (`hub.py`), Blackpine Reserve (`forest.py`) and Station 9 (`facility.py`). `gear.py` makes the gear, hats, strange objects and the Canopy Lurker. Run one with `pip install bpy`, then `cd tape/tools && python3 forest.py`. Add `SAMPLES=8` in front for a quick look.
-- **Monsters** (`js/monsters.js`): the Shutter-Stalker stands still only while light is on it. The Mimic wears a friend's name and plays back bits of your voices. The Canopy Lurker drops on people who stare at their screen. The Cold One only shows through the night vision lens.
+- **Maps**, all built and lit in Blender by the scripts in `tape/tools`: the garage (`hub.py`), Blackpine Reserve (`forest.py`) and Station 9 (`facility.py`). `gear.py` makes the gear, hats and strange objects. `gore.py` sculpts the monsters' flesh and everything they leave behind. Run one with `pip install bpy`, then `cd tape/tools && python3 forest.py`. Add `SAMPLES=8` in front for a quick look.
+- **Monsters** (`js/monsters.js`): the Shutter-Stalker stands still only while light is on it. The Mimic wears a friend's name and plays back bits of your voices. The Canopy Lurker drops on people who stare at their screen. The Cold One only shows through the night vision lens, and hates being stared at.
+- **Gore** (`js/gore.js`, `js/bodies.js`): blood, limbs, dead crews, and blood on your lens. A tick box in the menu turns it off.
 - **Filming** (`js/film.js`): what a shot is worth, the bonuses, and what gets cut for movie night.
 - **Gear** (`js/items.js`), **movement** (`js/player.js`), **shop and garage** (`js/hub.js`), **rooms** (`js/party.js`, using The Ravine's `net.js`), **the night's flow** (`js/main.js`).
 - Tune the difficulty with `limit` and `quota` in `js/state.js`, prices in `SHOP` in `js/hub.js`, and pay in `count()` in `js/main.js`.
