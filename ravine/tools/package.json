@@ -5,7 +5,8 @@
  "scripts": {
   "woods": "python maps/woods.py /tmp/woods_parts.json && node build_woods.mjs /tmp/woods_parts.json && python remaster/remaster.py ../woods.glb ../woods.glb",
   "lab": "python maps/lab.py /tmp/lab_raw.glb && python remaster/remaster.py /tmp/lab_raw.glb ../lab.glb",
-  "build": "node build_map.mjs && npm run lab && npm run woods && python body/monster.py && python body/monster.py lite && python body/ape.py && python body/ape.py lite && python body/beasts.py && python body/beasts.py lite && node build_mine.mjs && python body/maw.py && python body/maw.py lite"
+  "build": "node build_map.mjs && npm run lab && npm run woods && python body/monster.py && python body/monster.py lite && python body/ape.py && python body/ape.py lite && python body/beasts.py && python body/beasts.py lite && npm run mine && python body/maw.py && python body/maw.py lite",
+  "mine": "python maps/mine.py /tmp/mine_parts.json && node build_mine.mjs /tmp/mine_parts.json && python remaster/remaster.py ../mine.glb ../mine.glb"
  },
  "dependencies": {
   "three": "0.170.0",
