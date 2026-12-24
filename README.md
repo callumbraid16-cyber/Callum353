@@ -92,6 +92,7 @@ Take gear off the garage wall, pick a map on the board and pull the GO lever in 
 
 - **Maps**, all built and lit in Blender by the scripts in `tape/tools`: the garage (`hub.py`), Blackpine Reserve (`forest.py`) and Station 9 (`facility.py`). `gear.py` makes the gear, hats and strange objects. `gore.py` sculpts the monsters' flesh and everything they leave behind. Run one with `pip install bpy`, then `cd tape/tools && python3 forest.py`. Add `SAMPLES=8` in front for a quick look.
 - **Monsters** (`js/monsters.js`): the Shutter-Stalker stands still only while light is on it. The Mimic wears a friend's name and plays back bits of your voices. The Canopy Lurker drops on people who stare at their screen. The Cold One only shows through the night vision lens, and hates being stared at.
+- **Talking** (`js/chat.js`): Enter or T types to the crew, and Y takes out a phone to type on in VR. Voices carry a short way in the world, or any distance over a walkie-talkie: hold C, or the trigger in VR. Monsters nearby jam the signal, and the dead can only talk to the dead.
 - **Gore** (`js/gore.js`, `js/bodies.js`): blood, limbs, dead crews, and blood on your lens. A tick box in the menu turns it off.
 - **Filming** (`js/film.js`): what a shot is worth, the bonuses, and what gets cut for movie night.
 - **Gear** (`js/items.js`), **movement** (`js/player.js`), **shop and garage** (`js/hub.js`), **rooms** (`js/party.js`, using The Ravine's `net.js`), **the night's flow** (`js/main.js`).

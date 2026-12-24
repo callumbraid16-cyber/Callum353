@@ -41,7 +41,7 @@ function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDo
 /* where your two hands are when there are no controllers: things you hold sit in front of you */
 let sway=0;function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;for(const i of[0,1]){const h=P.hands[i],s=i?1:-1,it=h.held;_a.set(s*.24,-.24,-.46);_e.set(0,0,0);
     if(it&&it.type==='cam'){const f=P.finder;_a.set(lerp(.27,.155,f),lerp(-.25,-.085,f),lerp(-.52,-.2,f));if(run){_a.x+=.05;_a.y-=.1+.05*Math.sin(sway);_e.set(.35*Math.sin(sway*.5)-.25,-.5+.3*Math.sin(sway),.3)}else{_a.y+=.004*Math.sin(sway);_e.set(.006*Math.sin(sway*.7)*(1-f*.5),.006*Math.cos(sway*.5),0)}}
-    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
+    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
     h.p.copy(_a).applyQuaternion(camera.quaternion).add(P.head);h.aim.copy(camera.quaternion).multiply(_q.setFromEuler(_e));h.q.copy(h.aim)}}
 
 /* ---------- VR ---------- */

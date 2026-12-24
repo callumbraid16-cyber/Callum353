@@ -3,7 +3,7 @@
 import {T,V,cl,load,lit,scene,inVR,glowDot,rnd,camera,UP,U} from './core.js';
 import {world,cast,S,near,ray,flares,floorAt,blocked} from './world.js';
 import {play} from './audio.js';import {P,VR} from './player.js';import {G,net,ui,both} from './state.js';import {HATS} from './apes.js';
-export const TYPES={cam:{name:'Camcorder',heavy:1,r:.1},boom:{name:'Boom mic',heavy:.6,r:.06},flare:{name:'Flare',heavy:0,r:.03},flash:{name:'Flashbulb',heavy:0,r:.06},sensor:{name:'Motion sensor',heavy:0,r:.05},tripod:{name:'Tripod',heavy:.5,r:.08}};
+export const TYPES={cam:{name:'Camcorder',heavy:1,r:.1},boom:{name:'Boom mic',heavy:.6,r:.06},flare:{name:'Flare',heavy:0,r:.03},flash:{name:'Flashbulb',heavy:0,r:.06},sensor:{name:'Motion sensor',heavy:0,r:.05},radio:{name:'Walkie-talkie',heavy:0,r:.05},tripod:{name:'Tripod',heavy:.5,r:.08}};
 export const items=new Map(),models={},belt=[null,null,null,null];export let sel=0;const _a=V(),_b=V(),_q=new T.Quaternion(),_e=new T.Euler();let n=0;
 const LOOSE=0,LEFT=1,RIGHT=2,STOWED=3,STUCK=4,MOUNT=5;export const ST={LOOSE,LEFT,RIGHT,STOWED,STUCK,MOUNT};
 // a television with nothing on
@@ -11,7 +11,7 @@ const snow=new T.ShaderMaterial({uniforms:{uT:U.time},vertexShader:'varying vec3
 /* the models, all in one file made by tools/gear.py */
 export async function loadGear(){const g=await load('./gear.glb');for(const o of[...g.scene.children]){const k=o.name.split('-')[0];const m=o.material;if(!m.userData.lit){m.side=T.FrontSide;if(k==='odd_tvs'&&m.name.startsWith('glow')){o.material=snow}else if(m.name.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2);m.userData.lit=true}else{const c=m.color,l=Math.max(c.r,c.g,c.b);if(l<.05&&!m.map)c.addScalar(.05-l);lit(m,{glow:.05})}}(models[k]??=new T.Group()).add(o)}for(const k in models)if(k.startsWith('hat_'))HATS[k.slice(4)]=models[k]}
 export const newId=()=>net.id().slice(0,4)+(++n).toString(36)+Math.floor(Math.random()*1296).toString(36);
-export function make(type,p,q,id=newId(),st=LOOSE){if(items.has(id))drop_(items.get(id));const m=models[type].clone(),it={id,type,m,p:V().copy(p),q:new T.Quaternion(),v:V(),st,own:'',heavy:TYPES[type].heavy,r:TYPES[type].r,rest:st===LOOSE?1:0,d:type==='cam'?{bat:1,tape:0,rec:false}:type==='flare'?{left:40,lit:false}:{cd:0}};if(q)it.q.copy(q);
+export function make(type,p,q,id=newId(),st=LOOSE){if(items.has(id))drop_(items.get(id));const m=models[type].clone(),it={id,type,m,p:V().copy(p),q:new T.Quaternion(),v:V(),st,own:'',heavy:TYPES[type].heavy,r:TYPES[type].r,rest:st===LOOSE?1:0,d:type==='cam'?{bat:1,tape:0,rec:false}:type==='flare'?{left:40,lit:false}:type==='radio'?{tx:false}:{cd:0}};if(q)it.q.copy(q);
   if(type==='cam'){it.lens=models.lens.clone();it.lens.visible=false;m.add(it.lens)}scene.add(m);items.set(id,it);return it}
 export function drop_(it){scene.remove(it.m);items.delete(it.id);for(const h of P.hands)if(h.held===it)h.held=null;const b=belt.indexOf(it);if(b>=0)belt[b]=null;it.glow&&scene.remove(it.glow);it.gone=true}
 export function clear(){for(const it of[...items.values()])drop_(it)}
@@ -57,7 +57,11 @@ export function use(hand){const it=P.hands[hand].held;if(!it)return false;if(it.
   else if(it.type==='flare'){if(!it.d.lit){it.d.lit=true;tell(it);both({t:'burn',k:'flare',p:it.p.toArray(),d:P.dir.toArray()});if(!inVR())ui.say('Q throws it.',2)}}
   else if(it.type==='flash'){if(it.d.cd>0){play('no',{g:.3});return true}it.d.cd=7;play('charge',{g:.25});_a.set(0,0,-1).applyQuaternion(it.q);both({t:'burn',k:'flash',p:it.p.toArray(),d:_a.toArray()})}
   else if(it.type==='sensor'||it.type==='tripod'){if(!inVR()){release(hand,_b.copy(P.dir).multiplyScalar(2.2))}}
+  else if(it.type==='radio')talk(true);
   return true}
+/* walkie-talkies: hold the button on one you carry */
+let cant=()=>false;export const setCant=f=>cant=f;export const radio=()=>held('radio')||belt.find(i=>i?.type==='radio')||null;
+export function talk(on){const it=radio();if(!it||!!it.d.tx===on||on&&cant())return;it.d.tx=on;play(on?'key':'roger',{g:.35});tell(it)}
 export const pop={t:0,p:V(),k:''};
 net.on.burn=d=>{if(!Array.isArray(d.p)||!Array.isArray(d.d)||!okNum([...d.p,...d.d]))return;pop.p.fromArray(d.p);pop.k=d.k;pop.t=d.k==='flash'?.28:.35;play(d.k==='flash'?'flash':'ignite',{p:pop.p,g:1.3,ref:6});onBurn(d.k,pop.p.clone(),V().fromArray(d.d).normalize())};
 export let onBurn=()=>{};export const setBurn=f=>onBurn=f;
@@ -77,6 +81,7 @@ export function tick(dt,mates,foes){let L=0;const me=net.id();
         if(it.p.y<-30||world.map.outside&&it.p.y<-12){const s=world.spots.van;it.p.set(s.p[0],s.p[1]+1,s.p[2]);it.v.set(0,0,0)}}
     if(it.st!==STOWED)it.m.visible=true;it.m.position.copy(it.p);it.m.quaternion.copy(it.q);
     if(it.d.cd>0)it.d.cd-=dt;
+    if(it.type==='radio'){if(it.d.tx&&(h<0&&it.st!==STOWED||mine&&P.ghost)){it.d.tx=false;if(mine)tell(it)}it.led??=it.m.add(glowDot(0xffffff,.05))&&it.m.children.at(-1);it.led.position.set(-.024,.055,.021);it.led.visible=it.d.tx||it.rx>0;it.led.material.color.setHex(it.d.tx?0xff3020:0x40ff70);if(it.rx>0)it.rx-=dt}
     if(it.type==='flare'&&it.d.lit){it.d.left-=dt;it.glow??=scene.add(glowDot(0xff7040,.9))&&scene.children.at(-1);it.glow.position.copy(it.p).add(_a.set(0,.12,0).applyQuaternion(_q.setFromAxisAngle(_b.set(1,0,0),-Math.PI/2).premultiply(it.q)));it.glow.scale.setScalar(.6+Math.random()*.35);if(!it.snd)it.snd=play('hiss',{p:it.p,g:.35,loop:true})||null;it.snd?.at(it.p);if(L<2){const f=flares[L++];f.position.copy(it.p);f.position.y+=.25;f.color.setHex(0xff5a30);f.intensity=(22+Math.random()*9)*Math.min(1,it.d.left/4);f.distance=22}if(it.d.left<=0){it.snd?.stop();if(mine)vanish(it)}}
     if(it.type==='sensor'&&it.st===STUCK&&(it.d.cd<=0)){const m=foes.find(f=>f.on&&f.p.distanceTo(it.p)<9);if(m){it.d.cd=cl(m.p.distanceTo(it.p)*.11,.18,1);play('beep',{p:it.p,g:.9,ref:7});it.blink??=it.m.add(glowDot(0xff3020,.4))&&it.m.children.at(-1);it.blink.position.set(0,.08,0);it.blinkT=.12}else it.d.cd=.3}if(it.blink){it.blinkT-=dt;it.blink.visible=it.blinkT>0}
     if(it.gone)it.snd?.stop()}

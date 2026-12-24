@@ -9,6 +9,7 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   const T=(n,s,f)=>{a=b=l=h=0;B[n]=make(s,f)};
   T('ground',.16,(s,k)=>low(.12)*Math.exp(-s*34));T('wood',.18,(s)=>(Math.sin(s*TAU*150)*.7+low(.3))*Math.exp(-s*30));T('metal',.5,s=>(Math.sin(s*TAU*412)+.6*Math.sin(s*TAU*873)+.4*Math.sin(s*TAU*1391)+low(.5)*Math.exp(-s*60))*Math.exp(-s*11));T('stone',.12,s=>low(.45)*Math.exp(-s*52));
   T('click',.05,s=>N()*Math.exp(-s*260));T('rec',.3,(s,k)=>Math.sin(s*TAU*(k<.45?880:1320))*(k%.5<.3?1:0)*.6);T('stop',.3,(s,k)=>Math.sin(s*TAU*(k<.45?1320:760))*(k%.5<.3?1:0)*.6);
+  T('key',.12,(s,k)=>(N()*.5+Math.sin(s*TAU*1250)*.4)*Math.exp(-s*26));T('roger',.42,(s,k)=>k<.35?Math.sin(s*TAU*1480)*.55:N()*.6*Math.exp(-(k-.35)*7));T('ping',.3,s=>(Math.sin(s*TAU*1175)+.6*Math.sin(s*TAU*1760))*Math.exp(-s*16));
   T('grab',.09,s=>low(.6)*Math.exp(-s*55));T('no',.22,s=>saw(s*140)*Math.exp(-s*8));T('buy',.5,(s,k)=>(Math.sin(s*TAU*1046)+Math.sin(s*TAU*(k>.2?1568:1318)))*Math.exp(-s*7));
   T('flash',.35,s=>N()*Math.exp(-s*40)+.3*Math.sin(s*TAU*(3000-s*4000))*Math.exp(-s*14));T('charge',2.4,(s,k)=>Math.sin(ph(900+k*5200)*TAU)*.4*Math.sin(k*3.14));
   T('ignite',1.1,(s,k)=>{l+=(N()-l)*.7;return l*(Math.exp(-s*3)+.2)*(1-k)});T('hiss',2,()=>{l+=(N()-l)*.8;return(N()-l)*.6});
@@ -46,12 +47,17 @@ export function ears(){if(!ac)return;const l=ac.listener;camera.getWorldPosition
    device only, for the Mimic to play back, and they are gone when the page closes ---------- */
 const listen=(stream,who)=>{const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);const buf=new Float32Array(512),w={who,src,level:0,busy:false,stream,quiet:0};w.tick=()=>{an.getFloatTimeDomainData(buf);let e=0;for(const x of buf)e+=x*x;const v=cl(Math.sqrt(e/512)*7,0,1);w.level+=(v-w.level)*(v>w.level?.5:.12);if(w.level>.3&&!w.busy&&A.keep&&performance.now()-w.quiet>4000)cut(w)};return w};
 function cut(w){if(!window.MediaRecorder)return;let r;try{r=new MediaRecorder(w.stream)}catch(e){return}w.busy=true;const d=[];r.ondataavailable=e=>d.push(e.data);r.onstop=async()=>{w.busy=false;w.quiet=performance.now();try{const b=await ac.decodeAudioData(await new Blob(d,{type:r.mimeType}).arrayBuffer());A.clips.push({who:w.who,b});if(A.clips.length>14)A.clips.shift()}catch(e){}};r.start();setTimeout(()=>{if(r.state!=='inactive')r.stop()},rnd(1300,2400))}
-const ears_=new Map();let me=null;
+export const ears_=new Map(),silenced=new Set();let me=null;
 export async function mic(){if(A.mic)return true;start();try{A.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});me=listen(A.mic,'me');A.state='on';return true}catch(e){A.state='blocked';return false}}
-export function mute(v=!A.muted){A.muted=v;if(A.mic)for(const t of A.mic.getAudioTracks())t.enabled=!v}
+const open_=()=>{if(A.mic)for(const t of A.mic.getAudioTracks())t.enabled=!A.muted||!!A.ptt};export function mute(v=!A.muted){A.muted=v;open_()}export const ptt=v=>{if(A.ptt!==v){A.ptt=v;open_()}};
 /* a friend's voice, from where they stand */
 export function voice(u,stream){hush(u);if(!ac)return;const el=new Audio();el.srcObject=stream;el.muted=true;el.play().catch(()=>{});const w=listen(stream,u),q=panner(V(),2.4),g=ac.createGain();w.src.connect(g).connect(q).connect(out);ears_.set(u,{w,q,g,el})}
-export function hush(u){const v=ears_.get(u);if(v){v.w.src.disconnect();v.q.disconnect();ears_.delete(u)}}
-export const voiceAt=(u,p,on)=>{const v=ears_.get(u);if(v){v.q.positionX.value=p.x;v.q.positionY.value=p.y;v.q.positionZ.value=p.z;v.g.gain.value=on?1.3:0}},loud=u=>ears_.get(u)?.w.level||0;
-export function tickMic(){if(me){me.tick();A.level=A.muted?0:me.level}for(const v of ears_.values())v.w.tick()}
+export function hush(u){const v=ears_.get(u);if(v){v.w.src.disconnect();v.q.disconnect();if(v.r){v.r.n.stop();v.r.q.disconnect()}ears_.delete(u)}}
+export const voiceAt=(u,p,on)=>{const v=ears_.get(u);if(v){v.q.positionX.value=p.x;v.q.positionY.value=p.y;v.q.positionZ.value=p.z;v.g.gain.value=on&&!silenced.has(u)?1.3:0}},loud=u=>ears_.get(u)?.w.level||0;
+/* the same voice again, out of a walkie-talkie: thin, crushed and full of hiss. bad (0 to 1) is how much is in the way */
+let crush=null;function set(){const f=ac.createBiquadFilter(),l=ac.createBiquadFilter(),s=ac.createWaveShaper(),o=ac.createGain(),h=ac.createGain(),n=ac.createBufferSource(),q=panner(V(),1.6);f.type='highpass';f.frequency.value=520;l.type='lowpass';l.frequency.value=2700;if(!crush){crush=new Float32Array(257);for(let i=0;i<257;i++)crush[i]=Math.tanh((i/128-1)*7)*.8}s.curve=crush;n.buffer=B.static;n.loop=true;o.gain.value=h.gain.value=0;f.connect(l).connect(s).connect(o).connect(q);n.connect(h).connect(q);q.connect(out);n.start();return{f,o,h,n,q}}
+export function radioVoice(u,on,p,bad=0){const v=ears_.get(u);if(!v)return;if(!v.r){if(!on)return;v.r=set();v.w.src.connect(v.r.f)}const r=v.r,t=ac.currentTime;if(p){r.q.positionX.value=p.x;r.q.positionY.value=p.y;r.q.positionZ.value=p.z}const go=on&&!silenced.has(u),cut_=Math.random()<bad*.5?.08:1;r.o.gain.setTargetAtTime(go?1.1*(1-bad*.45)*cut_:0,t,.02);r.h.gain.setTargetAtTime(go?.035+.3*bad*(.5+Math.random()):0,t,.03)}
+/* something else on the channel */
+export function radioClip(p,buf){if(!ac)return;const r=set(),s=ac.createBufferSource(),d=(buf||B.call1).duration/.82;s.buffer=buf||B.call1;s.playbackRate.value=.82;r.q.positionX.value=p.x;r.q.positionY.value=p.y;r.q.positionZ.value=p.z;r.o.gain.value=.9;r.h.gain.value=.16;s.connect(r.f);s.start(ac.currentTime+.5);setTimeout(()=>{r.n.stop();r.q.disconnect()},(d+1.1)*1000);return d+1.1}
+export function tickMic(){if(me){me.tick();A.level=A.muted&&!A.ptt?0:me.level}for(const v of ears_.values())v.w.tick()}
 export const mimicVoice=()=>A.clips.length?pick(A.clips).b:null;

@@ -1,6 +1,6 @@
 // The four things out there, and the strange things that never move. The leader's game thinks for them; everyone else follows.
 import {T,V,cl,lerp,load,lit,lite,scene,U,rnd,pick,seeded,wrap,glowDot,L_NIGHT,inVR,screen} from './core.js';
-import {world,blocked,ray,flicker,floorAt} from './world.js';import {play,A,mimicVoice} from './audio.js';import {models,items,ST,lit_,setBurn,tell} from './items.js';
+import {world,blocked,ray,flicker,floorAt} from './world.js';import {play,A,mimicVoice,radioClip} from './audio.js';import {models,items,ST,lit_,setBurn,tell,radio} from './items.js';
 import {Ape} from './apes.js';import {part,shutterHead,mimicHead,coldOne} from './bodies.js';import * as Gore from './gore.js';import {P} from './player.js';import {G,net,lead,both,ui} from './state.js';import {setSubjects} from './film.js';
 export const foes=[],odd=[];const _a=V(),_b=V(),_c=V(),_d=V(),DOWN=V(0,-1,0),yq=new T.Quaternion(),X=V(1,0,0);
 let everyone=()=>[];export const setPlayers=f=>everyone=f;
@@ -134,6 +134,7 @@ let scareT=50,scare=null;const victim=u=>u===net.id()?{p:P.head,me:true}:net.mat
 function mess(m,dt){const q=m.st==='drag'&&m.who&&victim(m.who);if(!q){m.trail=null;return}if(!m.trail||m.trail.distanceTo(q.p)>.5){if(m.trail)Gore.smear(q.p.clone().setY(Math.min(q.p.y,m.p.y+1)),Math.atan2(-(q.p.x-m.trail.x),-(q.p.z-m.trail.z)),.55);m.trail=q.p.clone()}if((m.gnaw=(m.gnaw||0)-dt)<0){m.gnaw=rnd(.7,1.5);play(pick(['squelch','crunch','tear']),{p:q.p,g:q.me?1:.9});Gore.spray(q.p.clone().setY(q.p.y-.15),V(rnd(-.5,.5),.5,rnd(-.5,.5)),14,2.4);if(q.me)Gore.lens(.1)}}
 /* things that happen when nothing is there. Only you see and hear yours */
 function haunt(dt){if(scare){scare.t-=dt;if(scare.t<0){scare.f(scare.n)?(scare.n++,scare.t=scare.gap):scare=null}return}if(P.ghost||P.grab||G.stage==='hub'||inVan(P.head)||(scareT-=dt)>0)return;scareT=rnd(40,85);const b=V(-P.dir.x,0,-P.dir.z).normalize(),h=P.head.clone(),far=Math.min(6,(ray(h,b,6)?.distance??6.5)-.5);if(far<1.5)return;const side=V(b.z,0,-b.x);
+  const w=radio();if(w&&!w.d.tx&&Math.random()<.4){scare={n:0,t:0,gap:1,f:()=>{w.rx=3;play('roger',{p:w.p,g:.5});radioClip(w.p.clone(),mimicVoice());return false}};return}      // that was not one of your friends
   scare=pick([()=>({n:0,t:0,gap:.34,f:i=>{const p=h.clone().addScaledVector(b,far*(1-i/9));play(world.map.outside?'ground':'stone',{p,g:.9+i*.12});return i<7}}),
    ()=>({n:0,t:0,gap:1.6,f:i=>{play(i?'breath':'whisper',{p:P.head.clone().addScaledVector(b,.35).addScaledVector(side,i?-.2:.25),g:1.1,r:i?.8:1});return i<1}}),
    ()=>({n:0,t:0,gap:.42,f:i=>{const f=b.clone().negate(),p=h.clone().addScaledVector(f,Math.min(7,(ray(h,f,7)?.distance??7.4)-.4)*(1-i/11)).addScaledVector(side,i%2?.16:-.16).setY(h.y-.3),s=Gore.print(p,Math.atan2(f.x,f.z));play('squelch',{p:s||p,g:1.1});return i<8}}),
