@@ -1,5 +1,6 @@
 // How the sandbox maps look: daylight sky, sun, and the materials of the packed maps (tools/pack_fort.mjs)
 export const SUN_DAY=[-.52,.66,.54];
+import{makeCars}from'./sandbox_cars.js';
 export function makeLook({T,renderer,lite}){
   const W={day:1},uD={value:1},uE={value:0},uG={value:new T.Vector2(1,0)},sunD=new T.Vector3(...SUN_DAY).normalize();
   /* sky: blue, haze near the ground, drifting clouds lit from the sun's side; at night dark blue with stars */
@@ -21,7 +22,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
  }}`});
   const sky=new T.Mesh(new T.SphereGeometry(300,32,20),skyM);sky.frustumCulled=false;sky.renderOrder=-5;sky.visible=false;W.sky=sky;
   let envD=null;function env(day){const pm=new T.PMREMGenerator(renderer),s=new T.Scene(),m=new T.Mesh(sky.geometry,skyM);s.add(m);const a=uD.value;uD.value=day;skyM.uniforms.raw.value=1;const t=pm.fromScene(s,0,.1,500).texture;skyM.uniforms.raw.value=0;uD.value=a;pm.dispose();return t}
-  const mats=[],glows=[];
+  const mats=[],glows=[],cars=makeCars({T,lite});W.cars=cars;
   // baked: colour with corner shadows, how much sky each point sees, light from the shop lamps (x) and the street lamps (y), roughness and metal
   function patch(m,plain){m.vertexColors=true;m.dithering=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uGl:uG,uDay:uD});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;varying vec4 vG;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=_glow;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vG;uniform vec2 uGl;uniform float uDay;').replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb*vColor.rgb;'+(m.alphaTest>0?'diffuseColor.a*=1.;':'diffuseColor.a=opacity;'))
@@ -34,11 +35,12 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
     for(const k in by){const o=by[k][0];let m=o.material;if(/^glow/.test(k)){m=new T.MeshBasicMaterial({color:k==='glow1'?0xffe2b0:k==='glow2'?0xb8c8ff:0xfff4e2,toneMapped:false});m.kind=k;glows.push(m)}
       else if(k==='signs'){m=new T.MeshStandardMaterial({map:signs(g.scene.userData.names),transparent:true,alphaTest:.3,roughness:.55,emissive:0xffffff,emissiveIntensity:.12});m.emissiveMap=m.map;W.signM=m}
       else if(k==='glass'||k==='canopy'){m=new T.MeshStandardMaterial({color:k==='glass'?0x1c2a30:0x9cc4cc,roughness:.04,metalness:0,transparent:true,opacity:k==='glass'?.24:.22,depthWrite:false,envMap:envD,envMapIntensity:k==='glass'?1.6:1,side:k==='glass'?T.FrontSide:T.DoubleSide});W.pane??=[];W.pane.push(m)}
-      else{const pl=k==='big'||k==='small'||k==='softline';m=m.clone();if(k==='leaves'){m.alphaTest=.42;m.side=T.DoubleSide;m.roughness=.9;m.color.setRGB(1.9,2.3,.8);if(!lite)m.alphaToCoverage=true}patch(m,pl);if(k==='asphalt'||k==='pave'||k==='grass'){m.map.anisotropy=8;m.roughness=.92}if(k==='zinc'){m.metalness=.75;m.roughness=.34;m.normalScale.setScalar(1.2)}if(k==='softline'||k==='softpath'){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}m.envMap=envD;m.envMapIntensity=k==='leaves'?.4:.75}
+      else{const pl=k==='big'||k==='small'||k==='softline';m=m.clone();if(k==='leaves'){m.alphaTest=.42;m.side=T.DoubleSide;m.roughness=.9;m.color.setRGB(3,3.5,1.25);if(!lite)m.alphaToCoverage=true}patch(m,pl);if(k==='asphalt'||k==='pave'||k==='grass'){m.map.anisotropy=8;m.roughness=.92}if(k==='zinc'){m.metalness=.75;m.roughness=.34;m.normalScale.setScalar(1.2)}if(k==='softline'||k==='softpath'){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4}m.envMap=envD;m.envMapIntensity=k==='leaves'?.9:.75}
       for(const q of by[k])q.material=m}
+    if(by.carhit)for(const o of by.carhit)o.visible=o.castShadow=false;if(root.userData.cars){cars.build(root.userData.cars);for(const m of cars.mats){m.envMap=envD;mats.push(m)}root.add(cars.root)}
     W.by=by;W.small=(by.small||[]).map(o=>({o,c:(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld)),r:28}));return by};
   // 'day', 'eve' or 'night'
   const envs={};W.time=k=>{W.now=k;uD.value=k==='night'?0:1;uE.value=k==='eve'?1:0;const e=envs[k]??=env(uD.value),n=k!=='day';for(const m of mats){m.envMap=e;m.envMapIntensity=k==='day'?.75:1.1}for(const m of W.pane||[])m.envMap=e;const g=k==='day'?[1.5,0,.35,.12]:k==='eve'?[2.6,3.6,2.4,.65]:[3.2,5.5,3,.9];uG.value.set(g[0],g[1]);for(const m of glows)m.color.set(m.kind==='glow1'?0xffe2b0:m.kind==='glow2'?0xb8c8ff:0xfff4e2).multiplyScalar(m.kind==='glow1'?g[2]:m.kind==='glow2'?1.3:1.55);if(W.signM)W.signM.emissiveIntensity=g[3]};
   W.env=()=>envs[W.now];
-  W.tick=(p,t)=>{skyM.uniforms.time.value=t;sky.position.copy(p);const far=lite?48:86;for(const s of W.small||[])s.o.visible=s.c.distanceTo(p)<far+s.r};
+  W.tick=(p,t)=>{cars.tick(p);skyM.uniforms.time.value=t;sky.position.copy(p);const far=lite?30:86;for(const s of W.small||[])s.o.visible=s.c.distanceTo(p)<far+s.r};
   return W}
