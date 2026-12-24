@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dead Tape</title>
+<meta name="description" content="A co-op VR horror game for gorillas with a camcorder. Film monsters, get the tape back to the van, buy better gear.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=VT323&display=swap">
+<script type="importmap">{"imports":{"three":"../ravine/lib/three.module.min.js","loader":"../ravine/lib/GLTFLoader.js","bvh":"../ravine/lib/three-mesh-bvh.js"}}</script>
+<style>
+:root{color-scheme:dark;--hot:#e8501a;--paper:#eee8da;--ink:#0c0d0e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#050607;color:var(--paper);font:500 19px/1.4 "Barlow Condensed",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;display:block}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 22vmax #000b}
+body.grabbed::after{box-shadow:inset 0 0 30vmax #6a0000}body.ghost canvas{filter:grayscale(.8) contrast(1.1)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:3}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}.play #hud{opacity:1}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}#dot.on{background:var(--hot);transform:scale(1.9)}
+#top{position:absolute;left:24px;top:18px;line-height:1.1}#clock{font-size:44px;font-weight:700}#clock.low{color:#ff5a3a}#views{font-size:20px;opacity:.8}
+#hint{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:22px;text-shadow:0 1px 4px #000}
+#say{position:absolute;left:50%;top:20px;transform:translateX(-50%);width:max-content;max-width:min(620px,56vw);padding:8px 18px;background:#000a;font-size:24px;text-align:center;opacity:0;transition:opacity .25s}#say.on{opacity:1}
+#pops{position:absolute;right:28px;top:22%;text-align:right;font-size:24px}#pops div{animation:pop 2.2s forwards}#pops b{color:#ffcf4a;font-size:34px}
+@keyframes pop{0%{opacity:0;transform:translateX(24px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
+#slots{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:6px}#slots div{width:124px;height:42px;display:grid;place-items:center;background:#0009;border-bottom:3px solid #fff3;font-size:18px}#slots .sel{border-color:var(--hot);background:#000c}#slots .empty{opacity:.5}#slots .rec{color:#ff6a4a}
+#bar{position:absolute;left:50%;top:64%;width:260px;margin-left:-130px;height:14px;background:#000a}#fill{height:100%;width:0;background:var(--hot)}
+#menu{position:fixed;inset:0;z-index:4;overflow:auto;touch-action:auto;background:linear-gradient(90deg,#070809f2 0,#070809d0 46%,#07080930 100%);padding:max(28px,5vh) clamp(20px,6vw,88px)}
+#menu>div{max-width:520px}
+h1{margin:0;font-size:clamp(64px,13vh,132px);line-height:.84;font-weight:700;color:var(--paper);text-shadow:3px 0 #e8501a99,-3px 0 #1a9ae855}
+#menu p{margin:14px 0 20px;font-size:22px;max-width:30em}
+button,input{font:inherit;color:inherit;min-height:48px;border:0;border-radius:3px;padding:8px 18px}button{background:#2a2d30;font-weight:700;cursor:pointer}button:hover{background:#3b3f43}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play,#vr{background:var(--hot);font-size:28px;min-height:62px;padding:8px 34px}#play:hover,#vr:hover{background:#ff6a30}
+input[type=text]{background:#16181a;border:1px solid #fff3;width:100%;min-width:0}
+.row{display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap}.row>input{flex:1 1 130px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:18px}label input{min-height:0;width:22px;height:22px;accent-color:var(--hot)}
+#room{font-size:18px;opacity:.85;margin:0 0 18px!important}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 18px;margin:6px 0 22px;font-size:18px}dt{font-weight:700;color:#ffb491}dd{margin:0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:21px}summary::before{content:"+";width:1em}details[open] summary::before{content:"\2212"}
+#loading{margin:0 0 16px;font-size:18px}#loading div{height:6px;background:#fff2;margin-top:6px}#bar0{display:block;height:100%;width:4%;background:var(--hot);transition:width .3s}
+#pad{display:none}.touch.play #pad{display:block}#pad button{position:fixed;z-index:2;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;background:#0009;border:2px solid #fff5;font-size:18px;touch-action:none}
+#bJump{right:20px;bottom:24px;width:80px!important;height:80px!important}#bUse{right:112px;bottom:24px;background:#a5320acc!important}#bAim{right:112px;bottom:102px}#bGrab{right:24px;bottom:116px}#bThrow{right:190px;bottom:24px}#bLight{right:20px;top:18px}#bNight{right:96px;top:18px}#bNext{right:190px;bottom:102px}#bMenu{left:50%;margin-left:-33px;top:12px}
+.touch #hint{right:268px;top:52%;font-size:19px}.touch #slots div{width:84px;height:34px;font-size:15px}.touch #slots{left:24px;transform:none;bottom:12px}.touch #say{top:88px;font-size:19px}
+@media(prefers-reduced-motion:reduce){#pops div{animation-duration:2.2s;animation-name:none}}
+</style></head><body>
+<div id="fade"></div>
+<div id="hud"><div id="dot"></div><div id="top"><div id="clock"></div><div id="views"></div></div><div id="hint"></div><div id="pops"></div><div id="say" role="status"></div><div id="slots"></div><div id="bar" hidden><div id="fill"></div></div></div>
+<div id="pad"><button id="bJump">Jump</button><button id="bUse">Rec</button><button id="bAim">Aim</button><button id="bGrab">Take</button><button id="bThrow">Throw</button><button id="bNext">Next</button><button id="bLight">Light</button><button id="bNight" hidden>Night</button><button id="bMenu">Menu</button></div>
+<div id="menu"><div>
+<h1>Dead Tape</h1>
+<p>You are a gorilla with a camcorder. Film what lives out there, get the tape back to the van, and buy better gear with the views.</p>
+<div id="loading"><span>Loading</span><div><i id="bar0"></i></div></div>
+<div class="row"><button id="play" disabled>Play</button><button id="vr" hidden>Enter VR</button></div>
+<div class="row"><input id="name" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off"></div>
+<div class="row"><input id="code" type="text" maxlength="12" placeholder="Room code" aria-label="Room code" autocomplete="off"><button id="join">Join room</button><button id="leave" hidden>Leave room</button></div>
+<p id="room">Friends who type the same code join your crew.</p>
+<div class="row"><button id="mic">Turn on mic</button></div>
+<p style="font-size:18px;margin:0">Monsters hear you, and so do friends close by.</p>
+<label><input id="keep" type="checkbox" checked>Let the Mimic replay bits of voices. They stay on this device and are gone when you close the page.</label>
+<details><summary>Controls on a computer</summary><dl><dt>W A S D</dt><dd>Move. Shift runs, Space jumps, hold Space at a wall to climb</dd><dt>E</dt><dd>Take, press, use</dd><dt>Click</dt><dd>Record, light a flare, fire the flash</dd><dt>Right click</dt><dd>Look through the camera: steady, but slow</dd><dt>Q</dt><dd>Throw what you hold</dd><dt>1 to 4</dt><dd>Switch gear</dd><dt>F, N, V</dt><dd>Flashlight, night vision, mute mic</dd></dl></details>
+<details><summary>Controls in VR</summary><dl><dt>Hands</dt><dd>Push off the ground, walls and trees to move</dd><dt>Grip</dt><dd>Hold gear. Let go at your hips or shoulders to stow it, or throw it</dd><dt>Both grips</dt><dd>Two hands on the camera: steady, but you cannot push off</dd><dt>Trigger</dt><dd>Record, light, flash. With empty hands: flashlight</dd><dt>Right stick</dt><dd>Turn. B switches smooth and snap</dd><dt>A, X</dt><dd>Night vision, mute mic</dd></dl></details>
+<button id="reset">Start a new crew</button>
+</div></div>
+<script type="module" src="./js/main.js"></script>
+</body></html>

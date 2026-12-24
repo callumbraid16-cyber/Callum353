@@ -1,0 +1,88 @@
+// The gear: picking it up, stowing it, throwing it, and what each thing does. Everyone in a room sees the same items:
+// whoever touched one last owns it and tells the others when it changes.
+import {T,V,cl,load,lit,scene,inVR,glowDot,rnd,camera,UP,U} from './core.js';
+import {world,cast,S,near,ray,flares,floorAt,blocked} from './world.js';
+import {play} from './audio.js';import {P,VR} from './player.js';import {G,net,ui,both} from './state.js';import {HATS} from './apes.js';
+export const TYPES={cam:{name:'Camcorder',heavy:1,r:.1},boom:{name:'Boom mic',heavy:.6,r:.06},flare:{name:'Flare',heavy:0,r:.03},flash:{name:'Flashbulb',heavy:0,r:.06},sensor:{name:'Motion sensor',heavy:0,r:.05},tripod:{name:'Tripod',heavy:.5,r:.08}};
+export const items=new Map(),models={},belt=[null,null,null,null];export let sel=0;const _a=V(),_b=V(),_q=new T.Quaternion(),_e=new T.Euler();let n=0;
+const LOOSE=0,LEFT=1,RIGHT=2,STOWED=3,STUCK=4,MOUNT=5;export const ST={LOOSE,LEFT,RIGHT,STOWED,STUCK,MOUNT};
+// a television with nothing on
+const snow=new T.ShaderMaterial({uniforms:{uT:U.time},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;varying vec3 vP;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}void main(){vec2 q=floor(vP.xy*140.);float n=h(q+fract(floor(uT*18.)*.137)*91.),b=smoothstep(.8,1.,sin(vP.y*7.-uT*2.));gl_FragColor=vec4(vec3(.34,.4,.45)*(n*.9+.12+b*.35),1.);}'});
+/* the models, all in one file made by tools/gear.py */
+export async function loadGear(){const g=await load('./gear.glb');for(const o of[...g.scene.children]){const k=o.name.split('-')[0];const m=o.material;if(!m.userData.lit){m.side=T.FrontSide;if(k==='odd_tvs'&&m.name.startsWith('glow')){o.material=snow}else if(m.name.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2);m.userData.lit=true}else{const c=m.color,l=Math.max(c.r,c.g,c.b);if(l<.05&&!m.map)c.addScalar(.05-l);lit(m,{glow:.05})}}(models[k]??=new T.Group()).add(o)}for(const k in models)if(k.startsWith('hat_'))HATS[k.slice(4)]=models[k]}
+export const newId=()=>net.id().slice(0,4)+(++n).toString(36)+Math.floor(Math.random()*1296).toString(36);
+export function make(type,p,q,id=newId(),st=LOOSE){if(items.has(id))drop_(items.get(id));const m=models[type].clone(),it={id,type,m,p:V().copy(p),q:new T.Quaternion(),v:V(),st,own:'',heavy:TYPES[type].heavy,r:TYPES[type].r,rest:st===LOOSE?1:0,d:type==='cam'?{bat:1,tape:0,rec:false}:type==='flare'?{left:40,lit:false}:{cd:0}};if(q)it.q.copy(q);
+  if(type==='cam'){it.lens=models.lens.clone();it.lens.visible=false;m.add(it.lens)}scene.add(m);items.set(id,it);return it}
+export function drop_(it){scene.remove(it.m);items.delete(it.id);for(const h of P.hands)if(h.held===it)h.held=null;const b=belt.indexOf(it);if(b>=0)belt[b]=null;it.glow&&scene.remove(it.glow);it.gone=true}
+export function clear(){for(const it of[...items.values()])drop_(it)}
+/* telling friends */
+const R=v=>Math.round(v*1000)/1000;export const pack=it=>[it.id,it.type,it.st,R(it.p.x),R(it.p.y),R(it.p.z),R(it.q.x),R(it.q.y),R(it.q.z),R(it.q.w),R(it.v.x),R(it.v.y),R(it.v.z),it.own,it.d,it.on||''];
+export const tell=it=>net.send({t:'it',l:[pack(it)]});
+const okNum=a=>a.every(Number.isFinite);
+export function unpack(a){if(!Array.isArray(a)||typeof a[0]!=='string'||!TYPES[a[1]]||!okNum(a.slice(2,13)))return;let it=items.get(a[0]);if(!it){if(items.size>60)return;it=make(a[1],V(),null,a[0])}
+  for(const h of P.hands)if(h.held===it)h.held=null;const b=belt.indexOf(it);if(b>=0)belt[b]=null;               // somebody took it out of your hands
+  it.st=a[2];it.p.set(a[3],a[4],a[5]);it.q.set(a[6],a[7],a[8],a[9]).normalize();it.v.set(a[10],a[11],a[12]);it.own=String(a[13]||'');it.on=String(a[15]||'');it.rest=0;const d=a[14]||{};for(const k in it.d)if(typeof d[k]===typeof it.d[k])it.d[k]=d[k]}
+net.on.it=d=>{if(Array.isArray(d.l))d.l.slice(0,40).forEach(unpack)};net.on.gone=d=>{const it=items.get(d.id);if(it)drop_(it)};
+export const vanish=it=>{net.send({t:'gone',id:it.id});drop_(it)};
+
+/* ---------- hands and belt ---------- */
+export const held=t=>P.hands.map(h=>h.held).find(i=>i&&(!t||i.type===t))||null;
+export const carried=()=>[...new Set([...P.hands.map(h=>h.held),...belt].filter(Boolean))];
+function into(it,hand){if((it.st===LEFT||it.st===RIGHT)&&it.own!==net.id())return false;it.st=1+hand;it.own=net.id();it.on='';it.rest=0;P.hands[hand].held=it;play('grab',{g:.5});tell(it);return true}
+export function take(it){ // keys and thumbs: into the first free slot
+  let s=belt[sel]?belt.indexOf(null):sel;if(s<0){ui.say('Your hands are full. Q throws what you hold.',2);play('no',{g:.3});return false}belt[s]=it;it.st=STOWED;it.own=net.id();it.on='';if(it.type==='cam'||s===sel)choose(s,true);else{play('grab',{g:.4});tell(it)}return true}
+export function choose(s,now){if(inVR())return;const o=P.hands[1].held;if(s===sel&&!now&&o)return;if(o&&o!==belt[s]){o.st=STOWED;if(o.d.rec)record(o,false);tell(o)}sel=s;P.hands[1].held=null;if(belt[s])into(belt[s],1)}
+export function release(hand,v){const it=P.hands[hand].held;if(!it)return;P.hands[hand].held=null;const b=belt.indexOf(it);if(b>=0)belt[b]=null;it.st=LOOSE;it.rest=0;it.v.copy(v);it.own=net.id();
+  // a camera let go of beside a tripod sits down on it
+  if(it.type==='cam'){const t=nearTripod(it.p,.4);if(t&&v.length()<2.5)return mount(it,t,it.q)}
+  play(v.length()>4?'drop':'grab',{p:it.p,g:.5});tell(it)}
+export const toss=()=>{const it=P.hands[1].held;if(!it)return;it.p.copy(P.hands[1].p);release(1,_b.copy(P.dir).multiplyScalar(it.type==='tripod'?2.5:9.5).add(P.vel).add(V(0,2.2,0)))};
+export const dropAll=()=>{for(const it of carried()){for(const h of P.hands)if(h.held===it)h.held=null;const b=belt.indexOf(it);if(b>=0)belt[b]=null;it.p.copy(P.head).add(V(rnd(-.3,.3),-.2,rnd(-.3,.3)));it.st=LOOSE;it.rest=0;it.v.set(rnd(-1,1),1,rnd(-1,1));tell(it)}};
+export const nearTripod=(p,r)=>[...items.values()].find(t=>t.type==='tripod'&&t.st===STUCK&&t.p.distanceTo(p)<r&&![...items.values()].some(c=>c.st===MOUNT&&c.on===t.id));
+export function mount(cam,t,q){for(const h of P.hands)if(h.held===cam)h.held=null;const b=belt.indexOf(cam);if(b>=0)belt[b]=null;cam.st=MOUNT;cam.on=t.id;cam.own=net.id();_e.setFromQuaternion(q,'YXZ');_e.z=0;_e.x=cl(_e.x,-.5,.5);cam.q.setFromEuler(_e);cam.p.copy(t.p).add(_a.set(0,.075,0));play('click',{p:cam.p});tell(cam);ui.say(cam.d.rec?'It is filming on its own.':'Press record, then leave it to film on its own.',3)}
+// nearest thing you could pick up. In VR by your hand; otherwise what you look at
+export function reachable(p,dir,r=2.4){let best=null,bd=1e9;for(const it of items.values()){if(it.st===LEFT||it.st===RIGHT||it.st===STOWED)continue;_a.copy(it.p).sub(p);const d=_a.length();if(d>r)continue;let s=d;if(dir){const c=_a.normalize().dot(dir);if(d>.5&&c<.86)continue;s=d*(1.6-c)}if(s<bd&&!(d>.6&&blocked(p,_b.copy(it.p).setY(it.p.y+.06)))){bd=s;best=it}}return best}
+/* VR: squeeze to take, let go to drop. The belt is at your hips and shoulders */
+const beltAt=(i,o)=>{const y=Math.atan2(-P.dir.x,-P.dir.z),s=i%2?1:-1,c=Math.cos(y),z=Math.sin(y),x=s*(i<2?.24:.2),f=i<2?-.02:.1;return o.set(P.head.x+x*c+f*z,P.head.y-(i<2?.52:.12),P.head.z-x*z+f*c)};
+export function vrGrip(hand,down,was){const h=P.hands[hand],other=P.hands[1-hand];
+  if(down&&!was){if(other.held?.type==='cam'&&h.p.distanceTo(_a.copy(other.held.p))<.34){P.two=true;P.lead=1-hand;VR.buzz(hand,.3,20);return}
+    for(let i=0;i<4;i++)if(belt[i]&&h.p.distanceTo(beltAt(i,_a))<.2){const it=belt[i];belt[i]=null;into(it,hand);VR.buzz(hand);return}
+    const it=reachable(h.p,null,.32);if(it&&into(it,hand))VR.buzz(hand)}
+  if(!down&&was){if(P.two&&P.lead!==hand){P.two=false;return}if(P.two&&P.lead===hand&&h.held){const it=h.held;P.two=false;h.held=null;into(it,1-hand);return}   // hand it over
+    if(h.held){for(let i=0;i<4;i++)if(!belt[i]&&h.held.type!=='boom'&&h.p.distanceTo(beltAt(i,_a))<.2){const it=h.held;h.held=null;if(it.d.rec)record(it,false);belt[i]=it;it.st=STOWED;it.own=net.id();tell(it);VR.buzz(hand,.6,40);return}release(hand,_b.copy(h.v).multiplyScalar(1.35))}}}
+
+/* ---------- using them ---------- */
+export let record=(it,on)=>{if(!it||it.d.rec===on)return;if(on&&(it.d.bat<=0||it.d.tape>=1)){play('no',{g:.4});ui.say(it.d.bat<=0?'The battery is flat. Upload it at the van to swap in a fresh one.':'The tape is full. Upload it at the van.',3);return}it.d.rec=on;play(on?'rec':'stop',{g:.45});tell(it)};
+export function use(hand){const it=P.hands[hand].held;if(!it)return false;if(it.type==='cam')record(it,!it.d.rec);
+  else if(it.type==='flare'){if(!it.d.lit){it.d.lit=true;tell(it);both({t:'burn',k:'flare',p:it.p.toArray(),d:P.dir.toArray()});if(!inVR())ui.say('Q throws it.',2)}}
+  else if(it.type==='flash'){if(it.d.cd>0){play('no',{g:.3});return true}it.d.cd=7;play('charge',{g:.25});_a.set(0,0,-1).applyQuaternion(it.q);both({t:'burn',k:'flash',p:it.p.toArray(),d:_a.toArray()})}
+  else if(it.type==='sensor'||it.type==='tripod'){if(!inVR()){release(hand,_b.copy(P.dir).multiplyScalar(2.2))}}
+  return true}
+export const pop={t:0,p:V(),k:''};
+net.on.burn=d=>{if(!Array.isArray(d.p)||!Array.isArray(d.d)||!okNum([...d.p,...d.d]))return;pop.p.fromArray(d.p);pop.k=d.k;pop.t=d.k==='flash'?.28:.35;play(d.k==='flash'?'flash':'ignite',{p:pop.p,g:1.3,ref:6});onBurn(d.k,pop.p.clone(),V().fromArray(d.d).normalize())};
+export let onBurn=()=>{};export const setBurn=f=>onBurn=f;
+export const lit_=()=>[...items.values()].filter(i=>i.type==='flare'&&i.d.lit);
+
+/* ---------- every frame ---------- */
+const off=V(),GRAV=9.8;let beepT=0;
+export function tick(dt,mates,foes){let L=0;const me=net.id();
+  for(const it of[...items.values()]){const mine=it.own===me;if(!mine&&(it.st===LEFT||it.st===RIGHT||it.st===STOWED)&&!mates.has(it.own)){it.st=LOOSE;it.rest=0;it.v.set(0,0,0);it.d.rec=false}const h=it.st===LEFT?0:it.st===RIGHT?1:-1;
+    if(h>=0){const H=mine?P.hands[h]:mates.get(it.own)?.h[h];if(H){it.p.copy(H.p);if(mine){if(P.two&&P.lead===h){it.q.slerp(H.aim,Math.min(1,dt*7));const o=P.hands[1-h].p;_a.copy(o).sub(H.p)}else if(inVR())it.q.slerp(H.aim,Math.min(1,dt*30));else it.q.copy(H.aim)}else it.q.copy(H.q)}}
+    else if(it.st===STOWED){const i=belt.indexOf(it);it.m.visible=mine&&inVR()&&i>=0;if(i>=0&&mine){beltAt(i,it.p);it.q.setFromAxisAngle(UP,Math.atan2(-P.dir.x,-P.dir.z))}else if(mates.get(it.own))it.p.copy(mates.get(it.own).p)}
+    else if(it.st===MOUNT){const t=items.get(it.on);if(!t||t.st!==STUCK){it.st=LOOSE;it.rest=0;it.v.set(0,0,0)}}
+    else if(it.st===LOOSE&&it.rest<1&&world.bvh){it.v.y-=GRAV*dt;_a.copy(it.v).multiplyScalar(dt);if(cast(it.p,_a,it.r)){const hit=S.n.clone(),v=it.v.dot(hit);it.p.copy(S.p);
+          if(it.type==='sensor'&&v<0){it.st=STUCK;it.q.setFromUnitVectors(UP,hit);play('click',{p:it.p});if(mine)tell(it)}
+          else{if(v<0){if(v<-1.5){play('stone',{p:it.p,g:cl(-v/8,.1,.9)});if(mine)P.noise(cl(-v/10,.1,.7),it.p)}it.v.addScaledVector(hit,-1.36*v)}it.v.multiplyScalar(hit.y>.5?.72:.9);if(it.v.length()<.5&&hit.y>.4){it.rest=1;it.v.set(0,0,0);
+            if(it.type==='tripod'){it.st=STUCK;const f=floorAt(it.p.x,it.p.y+.1,it.p.z,3);it.p.y=(f??it.p.y)+1;it.q.identity()}else if(it.type!=='flare')it.q.setFromAxisAngle(UP,new T.Euler().setFromQuaternion(it.q,'YXZ').y);if(mine)tell(it)}}}else{it.p.add(_a);if(it.v.length()>2&&it.type!=='tripod')it.q.multiply(_q.setFromAxisAngle(_b.set(1,0,0),-dt*6))}
+        if(it.p.y<-30||world.map.outside&&it.p.y<-12){const s=world.spots.van;it.p.set(s.p[0],s.p[1]+1,s.p[2]);it.v.set(0,0,0)}}
+    if(it.st!==STOWED)it.m.visible=true;it.m.position.copy(it.p);it.m.quaternion.copy(it.q);
+    if(it.d.cd>0)it.d.cd-=dt;
+    if(it.type==='flare'&&it.d.lit){it.d.left-=dt;it.glow??=scene.add(glowDot(0xff7040,.9))&&scene.children.at(-1);it.glow.position.copy(it.p).add(_a.set(0,.12,0).applyQuaternion(_q.setFromAxisAngle(_b.set(1,0,0),-Math.PI/2).premultiply(it.q)));it.glow.scale.setScalar(.6+Math.random()*.35);if(!it.snd)it.snd=play('hiss',{p:it.p,g:.35,loop:true})||null;it.snd?.at(it.p);if(L<2){const f=flares[L++];f.position.copy(it.p);f.position.y+=.25;f.color.setHex(0xff5a30);f.intensity=(22+Math.random()*9)*Math.min(1,it.d.left/4);f.distance=22}if(it.d.left<=0){it.snd?.stop();if(mine)vanish(it)}}
+    if(it.type==='sensor'&&it.st===STUCK&&(it.d.cd<=0)){const m=foes.find(f=>f.on&&f.p.distanceTo(it.p)<9);if(m){it.d.cd=cl(m.p.distanceTo(it.p)*.11,.18,1);play('beep',{p:it.p,g:.9,ref:7});it.blink??=it.m.add(glowDot(0xff3020,.4))&&it.m.children.at(-1);it.blink.position.set(0,.08,0);it.blinkT=.12}else it.d.cd=.3}if(it.blink){it.blinkT-=dt;it.blink.visible=it.blinkT>0}
+    if(it.gone)it.snd?.stop()}
+  if(pop.t>0){pop.t-=dt;const f=flares[1];f.position.copy(pop.p);f.color.setHex(pop.k==='flash'?0xeaf2ff:0xff6a38);f.intensity=pop.k==='flash'?160*pop.t/.28:60*pop.t/.35;f.distance=34;L=2}
+  if(G.stage==='hub'&&!L){const a=world.spots.gear2.p,b=world.spots.mirror.p;flares[0].position.set(a[0]+.5,2.7,a[2]+2.4);flares[1].position.set(b[0]-.6,2.5,b[2]-2.6);for(const f of flares){f.color.setHex(0xffe2bd);f.intensity=9;f.distance=6}L=2}
+  for(;L<2;L++)flares[L].intensity=0}
+
+// your name on the wire changes when you join or leave a room; what you carry stays yours
+export const reown=()=>{for(const it of carried())it.own=net.id()};
