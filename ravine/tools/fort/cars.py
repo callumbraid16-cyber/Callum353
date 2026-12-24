@@ -89,7 +89,7 @@ def build(kind,lod):
             for s_ in(-1,1):x=s_*(W+.01);add([(x,.02,z-.24),(x,.02,z+.24),(x,.6,z+.24),(x,.6,z-.24)],'tyre')
         for s_ in(-1,1):add([(s_*W*.55,lo+.36,L+.01),(s_*W*.86,lo+.38,L-.06),(s_*W*.86,lo+.48,L-.06),(s_*W*.55,lo+.46,L+.01)],'drl');add([(s_*W*.62,belt*.74,-Lb-.01),(s_*W*.88,belt*.74,-Lb+.03),(s_*W*.88,belt*.9,-Lb+.03),(s_*W*.62,belt*.9,-Lb-.01)],'tail2')
         return{k:(np.array(q)[:,:3],np.array(q)[:,3:6],np.array(q)[:,6:],np.arange(len(q)).reshape(-1,3)) for k,q in zip(('paint','trim'),out)}
-    bm=sub([0,1,2][lod]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bpy.data.objects.remove(o);out=dict(P=[],N=[],M=[]);K=KEYS.index;big=9
+    bm=sub([1,1,2][lod]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bpy.data.objects.remove(o);out=dict(P=[],N=[],M=[]);K=KEYS.index;big=9
     def tri(p,n,m):out['P']+=[tuple(q) for q in p];out['N']+=[tuple(q) for q in n];out['M'].append(K(m))
     def rbox(m,x,y,z,a,h,c,r_):
         """a box with rounded corners and smooth shading"""
@@ -156,7 +156,7 @@ def build(kind,lod):
         for a,s in((rows[0],Q[0]-Q[-1]),(rows[-1],Q[-1]-Q[0])):q4(*a,s)
     LN=lambda a,b,n:[a+(b-a)*i/n for i in range(n+1)]
     F_,Bk=(0,0,-1),(0,0,1)
-    if lod:
+    if 1:
         # ---- windows ----
         cz,wz=S[co][0],S[wt][0];cy=S[co][2][7];zA=lambda y:cz+(wz-cz)*(y-cy)/(S[wt][2][7]-cy)-.17
         y0,y1=belt+.022,rail-.045;B0,B1=(-.33,-.43) if not van else(.18,.10)
@@ -182,12 +182,13 @@ def build(kind,lod):
             t0,t1=dict(hatch=(.78,.955),saloon=(.80,.945),suv=(.95,1.13))[kind]
             for s in(-1,1):pane([exy(s,(W*.5,t0+.03),(W,t0),(0,-1)),Y1(t1),X(s,W*(.56 if not sal else .52)),Z1(-Lb+.30)],'tail','black',.006,.004)
         # ---- grille, lower intake, bumpers, sills ----
+        inner=lod>0
         gy=dict(hatch=(.585,.665),saloon=(.53,.68),suv=(.68,.86),van=(.70,.86))[kind];gx=dict(hatch=.47,saloon=.36,suv=.42,van=.54)[kind];pane([Y0(gy[0]),Y1(gy[1]),Z0(L-.3),*[exy(s,(W*gx*.9,gy[0]),(W*gx,gy[1]),(1,0)) for s in(-1,1)]],'gap','gloss',.01,.03)
         iy=(lo+.075,lo+.205) if not van else(lo+.12,lo+.28);pane([Y0(iy[0]),Y1(iy[1]),Z0(L-.3),*[exy(s,(W*.60,iy[0]),(W*.52,iy[1]),(1,0)) for s in(-1,1)]],'gap','black',.012,.03)
-        for s in(-1,1):pane([Y0(iy[0]+.02),Y1(iy[1]+.03),Z0(L-.32),exy(s,(W*.68,iy[0]),(W*.64,iy[1]),(-1,0)),X(-s,-W*.83)],'black','black',.008,.018)
+        for s in(-1,1) if inner else():pane([Y0(iy[0]+.02),Y1(iy[1]+.03),Z0(L-.32),exy(s,(W*.68,iy[0]),(W*.64,iy[1]),(-1,0)),X(-s,-W*.83)],'black','black',.008,.018)
         low=lo+.055 if not(suv or van) else lo+.12
         pane([Y1(low)],'plastic')
-        pane([Y1(lo+.19 if not van else lo+.30),Z1(-Lb+.32),X(1,-W*.72),X(-1,-W*.72)],'plastic')
+        pane([Y1(lo+.19 if not van else lo+.30),Z1(-Lb+.32),X(1,-W*.72),X(-1,-W*.72)],'plastic') if inner else None
         if van:pane([Y1(lo+.30),Z0(L-.5)],'plastic')
     if lod:
         # ---- wheel arches ----
