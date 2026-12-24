@@ -79,3 +79,12 @@ A private chat for friends in `chat/`: open `chat/`, pick a nickname, make a roo
 
 - **How it connects:** straight between devices with PeerJS (`chat/lib/`, MIT), using its free public server only to find each other. One person's device passes the messages on, and somebody else takes over if they leave.
 - **Messages:** the last 300 per room are kept on each person's own device. If nobody with a copy is in the room, newcomers don't see older ones. There is no public list of rooms.
+
+# Earth
+
+A copy of Earth you can visit in VR, in `earth/`. You start in space with the globe and land in a real place. First place: **Easterhouse, Glasgow**, about 3.3 by 2.4 km.
+
+- **Play:** open `earth/` over `https://`. Computer: WASD, mouse, Shift run, Space jump, F fly, T time of day, G globe. Phone: left side moves, right side looks. VR: push off the ground and walls with your hands, left stick moves, right stick turns, A fly, X time of day, Y globe, click the left stick to stand at full height.
+- **What is real:** street layout and names, building shapes and positions, street lamps, bus stops, single trees, lochs, bridges and the shape of the ground. **What is a guess:** the walls, doors, windows and roof type of most buildings, front gardens, parked cars and trees inside woods.
+- **How it is built:** `tools/fetch_map.py` gets the map, `tools/textures.py` paints the walls, `tools/world.py` turns the map into 3D, `tools/build.py` does the modelling in Blender (`pip install bpy`), and `tools/pack.mjs` shrinks it for the web.
+- **Credits:** map data (c) OpenStreetMap contributors and Microsoft, by way of Overture Maps (ODbL). Heights: Terrain Tiles on AWS (SRTM, EU-DEM and others). Ground and roof scans: Poly Haven (CC0). Globe pictures: from the three.js examples.

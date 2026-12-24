@@ -78,5 +78,11 @@ cell(5,2,lum(flat(L('concrete_pavement')),1.1,.3))
 for j in range(2):
     for i in range(3): pane(C*3+12+i*170,y+16+j*256,C*3+158+i*170,y+225+j*256,(64,70,78),0,False,(225,232,255))
 at.save(f'{out}/walls.jpg',quality=86); rough.convert('RGB').resize((W//2,H//2)).save(f'{out}/walls_r.jpg',quality=80); lit.resize((W//4,H//4)).save(f'{out}/walls_lit.jpg',quality=80)
-for n,(s,k,sat,t) in {'grass':('leafy_grass',1.0,.8,(205,255,175)),'forest':('forrest_ground_01',.9,.9,None),'asphalt':('clean_asphalt',1.0,.3,None),'paving':('concrete_pavement',1.0,.5,None),'tiles':('roof_tiles_14',1.15,.7,(255,232,222)),'slate':('grey_roof_01',.9,.35,None)}.items():
+for n,(s,k,sat,t) in {'grass':('leafy_grass',1.0,.6,(222,248,190)),'forest':('forrest_ground_01',.9,.9,None),'asphalt':('clean_asphalt',1.4,.25,None),'paving':('concrete_pavement',1.0,.5,None),'tiles':('roof_tiles_14',1.15,.7,(255,232,222)),'slate':('grey_roof_01',.9,.35,None)}.items():
     lum(flat(L(s)),k,sat,t).resize((1024,1024)).save(f'{out}/{n}.jpg',quality=82)
+# a sprig of leaves with see-through gaps
+S=512; lf=Image.new('RGBA',(S,S),(70,96,40,0)); d=ImageDraw.Draw(lf); random.seed(5); import math
+for i in range(230):
+    a=random.random()*6.283; r=235*math.sqrt(random.random())*(.75+.25*math.sin(a*5)); x,y=S/2+r*math.cos(a),S/2+r*math.sin(a); t=random.random()*6.283; L=random.uniform(17,30); q=L*.42; k=random.uniform(.6,1.2); c=(int(84*k),int(118*k),int(48*k),255)
+    ca,sa=math.cos(t),math.sin(t); p=[(-L,0),(-L*.4,q),(L*.35,q*.8),(L,0),(L*.35,-q*.8),(-L*.4,-q)]; d.polygon([(x+u*ca-v*sa,y+u*sa+v*ca) for u,v in p],fill=c); d.line((x-L*ca,y-L*sa,x+L*ca,y+L*sa),fill=(int(110*k),int(140*k),int(70*k),255),width=2)
+lf.save(f'{out}/leaves.png',optimize=True)

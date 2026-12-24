@@ -116,7 +116,7 @@ for nm, g, mat, tint, lift in [
     ('road', road, 'asphalt', (1, 1, 1), 0), ('rail', railbed, 'forest', (1, .95, .95), .02), ('walk', walk, 'paving', (1.05, 1.04, 1.02), .11),
     ('water', water, 'water', (1, 1, 1), -.35), ('park', park, 'asphalt', (1.25, 1.25, 1.25), .1), ('play', polys(lu, {'playground'}), 'asphalt', (1.35, .85, .7), .1),
     ('pitch', polys(lu, {'pitch', 'track'}), 'grass', (.95, 1.18, .9), .1), ('wood', wood, 'forest', (.8, .85, .75), .1), ('paved', paved, 'paving', (.85, .85, .86), .1),
-    ('farm', polys(lu, {'farmland', 'meadow'}), 'grass', (1.12, 1.1, .78), .1), ('rough', polys(lu, {'brownfield', 'construction'}), 'forest', (1.2, 1.1, .95), .1), ('grass', CORE, 'grass', (1, 1, 1), .1)]:
+    ('farm', polys(lu, {'farmland', 'meadow'}), 'grass', (1.0, 1.06, .72), .1), ('rough', polys(lu, {'brownfield', 'construction'}), 'forest', (1.0, 1.08, .8), .1), ('grass', CORE, 'grass', (.84, 1.0, .74), .1)]:
     g = shapely.make_valid(g); g = g if used is None else g.difference(used)
     used = g if used is None else shapely.union(used, g); layer[nm] = g; tints[nm] = (mat, tint, lift)
 print('hectares', {k: round(v.area / 1e4, 1) for k, v in layer.items()}, flush=True)
@@ -199,6 +199,13 @@ for r in veh:
             for d in np.arange(4, g.length - 6, 8): strip(substring(g, d, d + 2), .12, .02, 'paint', (1, 1, 1), o, step=9)
     if c == 'motorway':
         for o in (-5.4, 5.4): strip(g, .18, .02, 'paint', (1, 1, 1), o, step=12)
+for i, r in enumerate(veh):
+    if r['c'] not in ('tertiary', 'secondary', 'primary') or r['sub'] or r['g'].length < 25 or rnd(r['n']) > .6 or not builtup.intersects(r['g']): continue
+    others = unary_union([q['g'].buffer(q['w'] / 2 + 2.5) for k, q in enumerate(veh) if k != i and q['g'].distance(r['g']) < 6] or [Polygon()])
+    for sg in (1, -1):
+        for o in (.3, .52):
+            l = r['g'].offset_curve(sg * (r['w'] / 2 - o))
+            for q in parts(l.difference(others), 'LineString'): strip(q, .09, .02, 'paint', (1.0, .68, .08), step=12)
 for r in rails:
     for o in (-.72, .72): strip(r['g'], .09, .16, 'metal', (.55, .5, .47), o, step=15)
 for d in decks:
@@ -207,12 +214,13 @@ for d in decks:
     r = strip(d['g'], 2 * hw, ez, 'paving' if foot or d['rail'] else 'asphalt', (1, 1, 1))
     if not r: continue
     strip(d['g'], -2 * hw, lambda s: ez(s, -.85), 'concrete', (.6, .6, .6))   # underside
+    rest = [x['g'].buffer(x['w'] / 2 + 1.2, cap_style='flat') for x in decks if x is not d and x['c'] not in FOOT and x['g'].distance(d['g']) < 14] if not foot else []
     p, zz, t = r; nn = np.c_[-t[:, 1], t[:, 0]] * hw
     for sg in (1, -1):
         q = p + nn * sg
         for i in range(len(q) - 1):
             m = (q[i] + q[i + 1]) / 2
-            if not CORE.contains(Point(m)): continue
+            if not CORE.contains(Point(m)) or any(shapely.contains_xy(g, *m) for g in rest): continue     # no wall down the middle of a double bridge
             a, b = (q[i], zz[i]), (q[i + 1], zz[i + 1]); l = math.dist(a[0], b[0]) / 3
             for s, e in ((a, b), (b, a)): M(*m, 'concrete').quad((*s[0], s[1] - .9), (*e[0], e[1] - .9), (*e[0], e[1] + 1.05), (*s[0], s[1] + 1.05), [(0, 0), (l, 0), (l, .6), (0, .6)], (1.05, 1.05, 1.05))
     if not foot and L > 12:
@@ -287,7 +295,7 @@ for bi, (P, p) in enumerate(bp):
         L = ln[i]
         if L < .05: continue
         d = (e - s) / L; facing = out[i] @ to; nb = max(1, round(L / CW)); bw = L / nb; frac = min(1, bw / CW); end = pitched and abs(out[i] @ ax) > .8
-        W.quad((*s, zl), (*e, zl), (*e, zf), (*s, zf), cell(5, 2, 0, min(1, L / 8), 0, .2), tint * .75)
+        for b in range(nb): W.quad((*(s + d * bw * b), zl), (*(s + d * bw * (b + 1)), zl), (*(s + d * bw * (b + 1)), zf), (*(s + d * bw * b), zf), cell(row, 0, 0, frac, 0, min(1, (zf - zl) / FLOOR)), tint * .66)
         dr = nb // 2 if nb < 4 else int(J * (nb - 1))
         for k in range(F):
             za, zb = zf + k * fh, zf + (k + 1) * fh
@@ -333,26 +341,40 @@ for bi, (P, p) in enumerate(bp):
 print('buildings', len(bp), stats, flush=True)
 
 # ---------- fences, hedges, walls
+KIND = dict(fence=(1.5, 'metal', (.32, .36, .34)), wall=(1.2, 'concrete', (.95, .88, .8)), hedge=(1.5, 'forest', (.55, .85, .42)), garden_wall=(.75, 'concrete', (1.25, .98, .84)), garden_hedge=(1.1, 'forest', (.6, .95, .45)))
+def barrier(l, c):
+    hgt, mat, col = KIND[c]; vv = np.asarray(l.segmentize(6).coords)
+    for a, b in zip(vv, vv[1:]):
+        m = (a + b) / 2; L = math.dist(a, b)
+        if not CORE.contains(Point(m)) or L < .1: continue
+        za, zb = float(H(*a)), float(H(*b)); K = M(*m, mat); t = np.array([-(b - a)[1], (b - a)[0]]) / L * (.12 if 'wall' in c else .4)
+        both = ((a, b, za, zb, -t), (b, a, zb, za, t))
+        if c == 'fence':
+            for s, e, zs, ze, _ in both:
+                for lo, hi in ((.35, .41), (1.32, 1.38)): K.quad((*s, zs + lo), (*e, ze + lo), (*e, ze + hi), (*s, zs + hi), [(0, 0)] * 4, col)
+                for x in np.arange(0, L, .4):
+                    q = s + (e - s) * x / L; zq = zs + (ze - zs) * x / L; w = (e - s) / L * .025
+                    K.quad((*(q - w), zq), (*(q + w), zq), (*(q + w), zq + hgt), (*(q - w), zq + hgt), [(0, 0)] * 4, col)
+            continue
+        for s, e, zs, ze, o in both: K.quad((*(s + o), zs - .2), (*(e + o), ze - .2), (*(e + o), ze + hgt), (*(s + o), zs + hgt), [(0, 0), (L / 3, 0), (L / 3, .5), (0, .5)], [np.array(col) * .7] * 2 + [col] * 2)
+        K.quad((*(a - t), za + hgt), (*(b - t), zb + hgt), (*(b + t), zb + hgt), (*(a + t), za + hgt), [(0, 0), (L / 3, 0), (L / 3, .1), (0, .1)], col)
+        for q, zq, sg in ((a, za, -1), (b, zb, 1)): K.quad((*(q - t * sg * -1), zq - .2), (*(q + t * sg * -1), zq - .2), (*(q + t * sg * -1), zq + hgt), (*(q - t * sg * -1), zq + hgt), [(0, 0), (.1, 0), (.1, .5), (0, .5)], col)
 for g, p in inf:
-    c = p.get('class')
-    if c not in ('fence', 'wall', 'hedge'): continue
-    hgt, mat, col = dict(fence=(1.5, 'metal', (.32, .36, .34)), wall=(1.2, 'concrete', (.95, .88, .8)), hedge=(1.5, 'forest', (.45, .7, .35)))[c]
-    for l in parts(g, 'LineString'):
-        vv = np.asarray(l.segmentize(6).coords)
-        for a, b in zip(vv, vv[1:]):
-            m = (a + b) / 2; L = math.dist(a, b)
-            if not CORE.contains(Point(m)) or L < .1: continue
-            za, zb = float(H(*a)), float(H(*b)); K = M(*m, mat); t = np.array([-(b - a)[1], (b - a)[0]]) / L * (.12 if c == 'wall' else .4)
-            both = ((a, b, za, zb, -t), (b, a, zb, za, t))
-            if c == 'fence':
-                for s, e, zs, ze, _ in both:
-                    for lo, hi in ((.35, .41), (1.32, 1.38)): K.quad((*s, zs + lo), (*e, ze + lo), (*e, ze + hi), (*s, zs + hi), [(0, 0)] * 4, col)
-                    for x in np.arange(0, L, .4):
-                        q = s + (e - s) * x / L; zq = zs + (ze - zs) * x / L; w = (e - s) / L * .025
-                        K.quad((*(q - w), zq), (*(q + w), zq), (*(q + w), zq + hgt), (*(q - w), zq + hgt), [(0, 0)] * 4, col)
-            else:
-                for s, e, zs, ze, o in both: K.quad((*(s + o), zs - .2), (*(e + o), ze - .2), (*(e + o), ze + hgt), (*(s + o), zs + hgt), [(0, 0), (L / 3, 0), (L / 3, .5), (0, .5)], col)
-                K.quad((*(a - t), za + hgt), (*(b - t), zb + hgt), (*(b + t), zb + hgt), (*(a + t), za + hgt), [(0, 0), (L / 3, 0), (L / 3, .1), (0, .1)], col)
+    if p.get('class') in ('fence', 'wall', 'hedge'):
+        for l in parts(g, 'LineString'): barrier(l, p['class'])
+# front gardens: not on the map, so these are a guess. A low wall or hedge between pavement and houses, with gaps for paths
+homes = STRtree([b[0] for b in bp if 45 < b[0].area < 900]); stop = unary_union([road, layer['walk'], layer['park'], layer['paved'], layer['water']] + [b[0] for b in bp]).buffer(.15); shapely.prepare(stop); gardens = 0
+for r in side:
+    if r['c'] not in ('residential', 'unclassified', 'tertiary') or r['g'].length < 14: continue
+    for sg in (1, -1):
+        l = r['g'].offset_curve(sg * (r['w'] / 2 + 2.6))
+        if l.geom_type != 'LineString': continue
+        k = max(1, round(l.length / 8.5)); u = l.length / k
+        for i in range(k):
+            q = substring(l, i * u + .65, (i + 1) * u - .65); m = l.interpolate((i + .5) * u); v = rnd(r['n'], int(m.x // 45), int(m.y // 45))
+            if q.length < 2 or v > .82 or not shapely.contains_xy(resid, m.x, m.y) or not len(homes.query(m, 'dwithin', 13)) or shapely.intersects(stop, q): continue
+            barrier(q, 'garden_wall' if v < .42 else 'garden_hedge'); gardens += 1
+print('garden fronts', gardens, flush=True)
 
 # ---------- things that repeat: trees, lamps, bus stops, cars (the page places copies of a few models)
 R = lambda *a: [round(float(x), 2) for x in a]
@@ -399,5 +421,9 @@ for r in veh:
         for o in (5.2, -5.2): park_along(r['g'], o, 2.6, .5, math.pi / 2, .1, solid)
 streets = [[r['n'], [R(*c) for c in r['g'].simplify(2).coords]] for r in veh if r['n'] and r['g'].intersects(CORE)]
 drive = [[round(r['w'], 1), r['c'], [R(c[0], c[1], H(*c) + .02) for c in r['g'].segmentize(12).coords]] for r in veh if r['c'] in ('primary', 'secondary', 'tertiary', 'trunk', 'motorway', 'unclassified') and r['g'].length > 60 and CORE.contains(r['g'])]
-data = dict(origin=[LON, LAT, BASE], bounds=[X0, Y0, X1, Y1], chunk=CH, trees=trees, lamps=lamps, stops=stops, signals=signals, pylons=pylons, lines=lines, cars=cars, streets=streets, labels=labels, drive=drive)
+_e = [(x, Y0) for x in np.arange(X0, X1, G)] + [(X1, y) for y in np.arange(Y0, Y1, G)] + [(x, Y1) for x in np.arange(X1, X0, -G)] + [(X0, y) for y in np.arange(Y1, Y0, -G)]
+edge = [R(x, y, H(x, y) + .1) for x, y in _e]     # rim of the map, so the page can carry the land on to the horizon
+_r = max((r for r in side if r['n'] and r['c'] == 'residential' and r['g'].length > 90 and shapely.contains_xy(resid, *r['g'].interpolate(.4, normalized=True).coords[0])), key=lambda r: len(homes.query(r['g'].interpolate(.4, normalized=True), 'dwithin', 45)) - r['g'].interpolate(.4, normalized=True).distance(Point(0, 0)) / 60)
+_a, _b = (np.array(_r['g'].interpolate(t, normalized=True).coords[0]) for t in (.4, .43)); spawn = R(*_a, math.atan2(-(_b - _a)[0], (_b - _a)[1])); print('start on', _r['n'], spawn)
+data = dict(origin=[LON, LAT, BASE], bounds=[X0, Y0, X1, Y1], chunk=CH, trees=trees, lamps=lamps, stops=stops, signals=signals, pylons=pylons, lines=lines, cars=cars, streets=streets, labels=labels, drive=drive, edge=edge, spawn=spawn)
 print('trees', mapped, 'mapped +', len(trees) - mapped, 'in woods; lamps', len(lamps), 'stops', len(stops), 'signals', len(signals), 'cars', len(cars), 'pylons', len(pylons), 'named', len(labels), flush=True)
