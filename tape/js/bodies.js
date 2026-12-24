@@ -1,15 +1,20 @@
 // The parts that make a monster a monster, sculpted in tools/gore.py: how they look (wet) and how they open.
 import {T,V,cl,load,lit,lite,scene,U,L_NIGHT} from './core.js';
 const M={},PIT=new T.MeshBasicMaterial({color:0x020000});
-/* flesh: colours are painted on the model; the fine fibres and the wet shine are worked out here */
-function wet(m){m.vertexColors=true;lit(m,{glow:.02,near:false});const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFP=position;');
+/* flesh: the colours are painted on the model, and the surface is one of two rendered in tools/goretex.py: muscle where it is
+   red, dead skin where it is not. Fibres run along the limb. Low places hold blood and shine */
+const pic=(n,c)=>{const t=new T.TextureLoader().load('./tex/'+n,()=>{t.ok=true});t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=lite?2:8;if(c)t.colorSpace=T.SRGBColorSpace;return t};
+export const TEX={meat:{value:pic('meat.jpg',1)},skin:{value:pic('skin.jpg',1)},meatN:{value:pic('meat_n.jpg')},skinN:{value:pic('skin_n.jpg')}};
+function wet(m){m.vertexColors=true;lit(m,{glow:.02,near:false});const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);Object.assign(s.uniforms,{tMe:TEX.meat,tSk:TEX.skin,tMeN:TEX.meatN,tSkN:TEX.skinN});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFP,vFN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFP=position;vFN=normal;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform mat3 normalMatrix;varying vec3 vFP;float fh(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
-float fn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fib(vec3 p){return fn(p*vec3(170.,38.,170.))*.6+fn(p*vec3(60.,60.,60.))*.4;}`)
-   .replace('#include <color_fragment>','#include <color_fragment>\nfloat fb=fib(vFP),gr=fn(vFP*9.)*.6+fn(vFP*31.)*.4;diffuseColor.rgb*=(.12+.62*fb)*(.45+.9*gr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.003,.002),smoothstep(.52,.72,fn(vFP*6.+3.))*.75);')
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.45+1.2*fn(vFP*22.)),.08,1.);')
-   .replace('#include <normal_fragment_maps>',lite?'#include <normal_fragment_maps>':'#include <normal_fragment_maps>\n{vec3 e=vec3(.0022,0.,0.),gd=vec3(fib(vFP+e.xyy),fib(vFP+e.yxy),fib(vFP+e.yyx))-fb;gd=normalMatrix*gd;normal=normalize(normal-1.1*(gd-dot(gd,normal)*normal));}')};m.customProgramCacheKey=()=>'flesh'}
+uniform mat3 normalMatrix;uniform sampler2D tMe,tSk,tMeN,tSkN;varying vec3 vFP,vFN;
+vec3 tri(sampler2D t,vec3 p,vec3 w){return texture2D(t,p.yz).rgb*w.x+texture2D(t,p.yx).rgb*w.z+texture2D(t,p.xz).rgb*w.y;}
+vec3 slope(sampler2D t,vec3 p,vec3 w,out float h){vec3 a=texture2D(t,p.yz).rgb,b=texture2D(t,p.yx).rgb,c=texture2D(t,p.xz).rgb;h=dot(vec3(a.b,c.b,b.b),w);a=a*2.-1.;b=b*2.-1.;c=c*2.-1.;return vec3(0.,a.r,a.g)*w.x+vec3(b.g,b.r,0.)*w.z+vec3(c.r,0.,c.g)*w.y;}`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+vec3 w3=pow(abs(normalize(vFN)),vec3(5.));w3/=w3.x+w3.y+w3.z;vec3 fp=vFP*6.4+vec3(.13,.31,.57);float red=(vColor.r-vColor.g)/max(vColor.r,.001),raw_=smoothstep(.60,.80,red),lum=dot(vColor.rgb,vec3(.5,.3,.2));float hM,hS;vec3 sM=slope(tMeN,fp,w3,hM),sS=slope(tSkN,fp*.8,w3,hS);
+vec3 cM=tri(tMe,fp,w3)*mix(.18,.80,smoothstep(.03,.34,lum)),cS=diffuseColor.rgb*tri(tSk,fp*.8,w3)*1.3;diffuseColor.rgb=mix(cS,cM,raw_)*.62;float low=1.-smoothstep(.12,.42,mix(hS,hM,raw_));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.050,.003,.002),low*mix(.35,.65,raw_));`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.62,.38,raw_),.13,low*(.4+.6*raw_));')
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*mix(sS,sM,raw_)*'+(lite?'.7':'.95')+');')};m.customProgramCacheKey=()=>'flesh2'}
 export async function loadGore(){const g=await load('./gore.glb'),done=new Set();for(const o of[...g.scene.children]){const m=o.material;if(m.name.startsWith('pit'))o.material=PIT;else if(!done.has(m)){done.add(m);m.side=T.FrontSide;const n=m.name.split('.')[0];if(n==='flesh')wet(m);else if(n.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2)}else{if(n==='tooth')m.color.multiplyScalar(.5);lit(m,{glow:.02,near:false})}}(M[o.name.split('-')[0]]??=[]).push(o)}}
 export const part=n=>{const g=new T.Group();for(const o of M[n]){const c=new T.Mesh(o.geometry,o.material);c.position.copy(o.position);c.scale.copy(o.scale);c.quaternion.copy(o.quaternion);c.castShadow=!lite;g.add(c)}return g};
 /* flaps of flesh on hinges in a ring. open(0) shut, open(1) wide */

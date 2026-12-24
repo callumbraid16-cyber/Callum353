@@ -9,7 +9,7 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   const T=(n,s,f)=>{a=b=l=h=0;B[n]=make(s,f)};
   T('ground',.16,(s,k)=>low(.12)*Math.exp(-s*34));T('wood',.18,(s)=>(Math.sin(s*TAU*150)*.7+low(.3))*Math.exp(-s*30));T('metal',.5,s=>(Math.sin(s*TAU*412)+.6*Math.sin(s*TAU*873)+.4*Math.sin(s*TAU*1391)+low(.5)*Math.exp(-s*60))*Math.exp(-s*11));T('stone',.12,s=>low(.45)*Math.exp(-s*52));
   T('click',.05,s=>N()*Math.exp(-s*260));T('rec',.3,(s,k)=>Math.sin(s*TAU*(k<.45?880:1320))*(k%.5<.3?1:0)*.6);T('stop',.3,(s,k)=>Math.sin(s*TAU*(k<.45?1320:760))*(k%.5<.3?1:0)*.6);
-  T('key',.12,(s,k)=>(N()*.5+Math.sin(s*TAU*1250)*.4)*Math.exp(-s*26));T('roger',.42,(s,k)=>k<.35?Math.sin(s*TAU*1480)*.55:N()*.6*Math.exp(-(k-.35)*7));T('ping',.3,s=>(Math.sin(s*TAU*1175)+.6*Math.sin(s*TAU*1760))*Math.exp(-s*16));
+  T('flies',2.2,(s,k)=>{const f=s*TAU*(172+14*Math.sin(s*9)+9*Math.sin(s*31));return(Math.sin(f)+.6*Math.sin(f*2.02)+.35*Math.sin(f*3.01))*.3*Math.sin(k*Math.PI)*(.6+.4*Math.sin(s*13))});T('key',.12,(s,k)=>(N()*.5+Math.sin(s*TAU*1250)*.4)*Math.exp(-s*26));T('roger',.42,(s,k)=>k<.35?Math.sin(s*TAU*1480)*.55:N()*.6*Math.exp(-(k-.35)*7));T('ping',.3,s=>(Math.sin(s*TAU*1175)+.6*Math.sin(s*TAU*1760))*Math.exp(-s*16));
   T('grab',.09,s=>low(.6)*Math.exp(-s*55));T('no',.22,s=>saw(s*140)*Math.exp(-s*8));T('buy',.5,(s,k)=>(Math.sin(s*TAU*1046)+Math.sin(s*TAU*(k>.2?1568:1318)))*Math.exp(-s*7));
   T('flash',.35,s=>N()*Math.exp(-s*40)+.3*Math.sin(s*TAU*(3000-s*4000))*Math.exp(-s*14));T('charge',2.4,(s,k)=>Math.sin(ph(900+k*5200)*TAU)*.4*Math.sin(k*3.14));
   T('ignite',1.1,(s,k)=>{l+=(N()-l)*.7;return l*(Math.exp(-s*3)+.2)*(1-k)});T('hiss',2,()=>{l+=(N()-l)*.8;return(N()-l)*.6});
