@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Earth</title><meta name="description" content="A copy of Earth you can walk around in VR. First stop: Easterhouse, Glasgow.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#04060b;color:#eef2f5;font:16px/1.45 system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
-canvas{display:block}
+canvas{display:block;touch-action:none}html,body{position:fixed;inset:0;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #menu{position:fixed;left:clamp(20px,6vw,80px);bottom:clamp(24px,9vh,90px);max-width:21rem}
 #menu h1{font-size:clamp(44px,8vw,76px);line-height:1;margin:0 0 10px;font-weight:650;letter-spacing:-.03em}
 #menu p{margin:0 0 20px;color:#b9c4cf}
@@ -13,12 +13,19 @@ button:disabled{background:#3a4450;color:#a9b4bf;cursor:default}button.alt{backg
 #hud{position:fixed;inset:0;pointer-events:none}#where{position:absolute;left:18px;bottom:16px;text-shadow:0 1px 5px #000c;font-weight:600;font-size:19px}
 #keys{position:absolute;left:18px;top:14px;font-size:14px;text-shadow:0 1px 4px #000c;max-width:22rem}#touch{position:absolute;right:12px;bottom:14px;pointer-events:auto;display:flex;flex-direction:column}#touch button{margin:0 0 8px;padding:11px 14px;background:#101820cc;color:#fff}
 #credit{position:fixed;right:10px;top:8px;font-size:11px;color:#ccd5dd;text-shadow:0 1px 3px #000;text-align:right}#credit a{color:inherit}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;background:#0d141b55;border:2px solid #ffffff66;left:calc(92px + env(safe-area-inset-left));top:calc(100% - 104px - env(safe-area-inset-bottom))}
+#stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#ffffffb0}
+.phone #touch{right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));align-items:flex-end;gap:10px}.phone #touch div{display:flex;gap:8px}
+.phone #touch button{margin:0;min-width:58px;min-height:46px;padding:10px 12px;border-radius:12px;background:#0d141ba8;touch-action:none}.phone #touch .big{width:78px;height:78px;border-radius:50%;padding:0;border:2px solid #ffffff66}.phone #touch .held{background:#f2d16b;color:#0b1118}
+.phone #where{left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));bottom:auto;font-size:17px;max-width:60vw}.phone #keys{left:0;right:0;top:27%;margin:auto;max-width:none;text-align:center;font-size:17px;font-weight:600;transition:opacity 1s}
+.phone #credit{top:auto;bottom:calc(3px + env(safe-area-inset-bottom));right:0;left:0;text-align:center;font-size:10px}.phone #menu{left:calc(22px + env(safe-area-inset-left));bottom:calc(38px + env(safe-area-inset-bottom))}
+@media(max-height:480px){.phone #menu h1{font-size:44px}.phone #keys{top:20%}}
 [hidden]{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"../ravine/lib/three.module.min.js"}}</script>
 </head><body>
 <div id="menu"><h1>Earth</h1><p id="say">First stop: Easterhouse, Glasgow. Real streets, real buildings, real hills.</p><button id="go" disabled>Loading…</button><button id="vr" class="alt" hidden>Enter VR</button></div>
-<div id="hud" hidden><div id="keys"></div><div id="where"></div><div id="touch" hidden><button data-k="KeyF">Fly</button><button data-k="KeyT">Time</button><button data-k="KeyG">Globe</button></div></div>
+<div id="hud" hidden><div id="keys"></div><div id="where"></div><div id="stick" hidden><i></i></div><div id="touch" hidden><div><button data-k="KeyF">Fly</button><button data-k="KeyT">Time</button><button data-k="KeyG">Globe</button></div><div><button class="big" data-hold="KeyC" hidden>Down</button><button class="big" data-hold="Space">Jump</button></div></div></div>
 <div id="credit">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Overture Maps, Microsoft</div>
 <script type="module">
 import * as T from 'three';
@@ -27,11 +34,11 @@ import {MeshBVH,acceleratedRaycast} from '../ravine/lib/three-mesh-bvh.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,Q=new URLSearchParams(location.search);
 const touch=matchMedia('(pointer:coarse)').matches,lite=Q.has('lite')||touch||/Quest|Android|iPhone/i.test(navigator.userAgent);
-const FAR=lite?750:1700;
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,lite?1.5:2));R.toneMapping=T.ACESFilmicToneMapping;R.xr.enabled=true;R.xr.setFoveation?.(1);
+let FAR=lite?750:1700,sharp=Math.min(devicePixelRatio,lite?1.5:2);if(touch)document.body.classList.add('phone');
+const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(sharp);R.toneMapping=T.ACESFilmicToneMapping;R.xr.enabled=true;R.xr.setFoveation?.(1);
 R.shadowMap.enabled=!lite;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.05,9000),rig=new T.Group();rig.add(cam);scene.add(rig);
-const size=()=>{if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+const size=()=>{if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?82:70;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
 const tl=new T.TextureLoader(),tex=(n,srgb=true,rep=true)=>{const t=tl.load('./tex/'+n);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=lite?4:8;return t};
 
 // ---------------------------------------------------------------- the globe
@@ -77,7 +84,7 @@ T.Mesh.prototype.raycast=acceleratedRaycast;
 let D,chunks=new Map(),props={},ready=false;
 const B=(x,y,z)=>V(x,z,-y);           // map (east, north, up) to the 3D world (x, up, -north)
 const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),get=(u,f)=>new Promise((ok,no)=>ld.load(u,ok,e=>f?.(e.loaded),no));
-let got=0;const prog=n=>{got=n;$('go').textContent='Loading '+Math.min(99,Math.round(got/$size*100))+'%'},$size=15e6;
+let got=0;const prog=n=>{got=n;$('go').textContent='Loading '+Math.min(99,Math.round(got/$size*100))+'%'},$size=18e6;
 async function load(){
  const [g,p,d]=await Promise.all([get('./city.glb',prog),get('./props.glb'),fetch('./city.json').then(r=>r.json())]);D=d;
  g.scene.updateMatrixWorld(true);const all=[];g.scene.traverse(o=>{if(o.isMesh)all.push(o)});
@@ -176,7 +183,8 @@ const dress=()=>{scene.fog=mode==='city'?city.userData.fog:null;R.toneMappingExp
 // ---------------------------------------------------------------- moving about
 let mode='globe',fly=false,yaw=0,pitch=0,vel=V(),grounded=false,hands=true,msg='';const keys={},SPAWN=[0,0,0];
 const xr=()=>R.xr.isPresenting,head=()=>cam.getWorldPosition(V());
-function arrive(x=SPAWN[0],y=SPAWN[1],a=SPAWN[2]){if(!ready)return;mode='city';space.visible=false;city.visible=true;$('menu').hidden=true;$('hud').hidden=false;$('touch').hidden=!touch;dress();yaw=a;pitch=0;vel.set(0,0,0);fly=false;const h=floor(x,300,-y);rig.rotation.set(0,xr()?a:0,0);rig.position.set(x,h?h.point.y:20,-y);last=[null,null];refill(true)}
+function arrive(x=SPAWN[0],y=SPAWN[1],a=SPAWN[2]){if(!ready)return;mode='city';space.visible=false;city.visible=true;$('menu').hidden=true;$('hud').hidden=false;$('touch').hidden=$('stick').hidden=!touch;$('keys').style.opacity=1;if(touch)setTimeout(()=>$('keys').style.opacity=0,6000);slow=0;meter=-4;frames=0;dress();yaw=a;pitch=0;vel.set(0,0,0);fly=false;flyUi();const h=floor(x,300,-y);rig.rotation.set(0,xr()?a:0,0);rig.position.set(x,h?h.point.y:20,-y);last=[null,null];refill(true)}
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').hidden=true;$('menu').hidden=false;$('say').textContent='Your phone ran out of graphics memory. Close other apps or tabs, then start again.';$('go').textContent='Start again';$('go').disabled=false;$('go').onclick=()=>location.reload()});
 function toGlobe(){mode='globe';space.visible=true;city.visible=false;$('menu').hidden=false;$('hud').hidden=true;document.exitPointerLock?.();dress();rig.position.set(0,0,0);rig.rotation.set(0,0,0);cam.rotation.set(0,0,0);yaw=pitch=0}
 let lastFill=V(1e9),bvhQ=[];
 function refill(now){const p=head();for(const c of chunks.values()){const u=c.userData,d=Math.hypot(Math.max(0,Math.abs(p.x-u.x)-150),Math.max(0,Math.abs(p.z-u.z)-150));c.visible=d<FAR;for(const o of u.small)o.visible=d<(lite?160:420);if(d<40)for(const o of u.solid)if(!o.geometry.boundsTree&&!bvhQ.includes(o))bvhQ.push(o)}
@@ -216,25 +224,32 @@ function body(dt,mv,sp,inVR){const eyeUp=inVR&&!hands?cam.position.y:inVR?.85:1.
   if(!f&&h.y<-60){const g=floor(h.x,400,h.z);rig.position.y+=(g?g.point.y+3:30)-h.y;vel.set(0,0,0)}}
  const b=D.bounds,h=head();rig.position.x+=clamp(h.x,b[0]+4,b[2]-4)-h.x;rig.position.z+=clamp(h.z,-b[3]+4,-b[1]-4)-h.z;if(h.y>900)rig.position.y-=h.y-900}
 // keyboard, mouse and touch
-const act=k=>{if(mode!=='city')return;if(k==='KeyF')fly=!fly;if(k==='KeyT')times(tod+1);if(k==='KeyG')toGlobe()};
+let slow=0,meter=0,frames=0;
+// a phone that cannot keep up gets a softer picture first, then a shorter view
+function ease(dt){if(!touch||xr())return;meter+=dt;if(meter<0)return;frames++;if(meter<2)return;const fps=frames/meter;meter=frames=0;slow=fps<33?slow+1:0;if(slow<2)return;slow=0;if(sharp>.75){sharp=Math.max(.7,sharp*.82);R.setPixelRatio(sharp)}else if(FAR>450){FAR=450;times(tod)}}
+const flyUi=()=>{document.querySelector('[data-hold=KeyC]').hidden=!fly;document.querySelector('[data-hold=Space]').textContent=fly?'Up':'Jump';keys.KeyC=keys.Space=false};
+const act=k=>{if(mode!=='city')return;if(k==='KeyF'){fly=!fly;flyUi()}if(k==='KeyT')times(tod+1);if(k==='KeyG')toGlobe()};
 addEventListener('keydown',e=>{if(!e.repeat)act(e.code);keys[e.code]=true;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-for(const b of document.querySelectorAll('#touch button'))b.onclick=()=>act(b.dataset.k);
+for(const b of document.querySelectorAll('#touch [data-k]'))b.onclick=()=>act(b.dataset.k);
+for(const b of document.querySelectorAll('#touch [data-hold]')){const set=v=>{keys[b.dataset.hold]=v;b.classList.toggle('held',v)};b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);set(true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false)}
+for(const n of['touchmove','gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+function knob(p,x=0,y=0){const s=$('stick').style;s.left=p?p.sx+'px':'';s.top=p?p.sy+'px':'';$('stick').firstChild.style.transform=`translate(${x*42}px,${y*42}px)`}
 const el=R.domElement,ptr=new Map();let stick=null;
-el.addEventListener('pointerdown',e=>{if(mode==='city'&&e.pointerType==='mouse'){try{el.requestPointerLock()?.catch?.(()=>{})}catch{}}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,l:e.clientX<innerWidth*.45});});
+el.addEventListener('pointerdown',e=>{if(mode==='city'&&e.pointerType==='mouse'){try{el.requestPointerLock()?.catch?.(()=>{})}catch{}}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,l:e.clientX<innerWidth*.45&&!stick});const p=ptr.get(e.pointerId);if(mode==='city'&&p.l&&e.pointerType!=='mouse'){stick=[0,0];p.st=true;knob(p)}});
 addEventListener('pointermove',e=>{const lock=document.pointerLockElement===el,p=ptr.get(e.pointerId);let dx=0,dy=0;if(lock){dx=e.movementX;dy=e.movementY}else if(p){dx=e.clientX-p.x;dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY}else return;
- if(mode==='globe'){earth.rotation.y+=dx*.005;space.rotation.x=clamp(space.rotation.x+dy*.004,-1.2,1.2);return}if(p&&p.l&&e.pointerType!=='mouse'){stick=[clamp((e.clientX-p.sx)/60,-1,1),clamp((e.clientY-p.sy)/60,-1,1)];return}const k=e.pointerType==='mouse'?.0023:.005;yaw-=dx*k;pitch=clamp(pitch-dy*k,-1.5,1.5)});
-for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(ptr.get(e.pointerId)?.l)stick=null;ptr.delete(e.pointerId)});
+ if(mode==='globe'){earth.rotation.y+=dx*.005;space.rotation.x=clamp(space.rotation.x+dy*.004,-1.2,1.2);return}if(p?.st){const x=(e.clientX-p.sx)/52,y=(e.clientY-p.sy)/52,l=Math.max(1,Math.hypot(x,y));stick=[x/l,y/l];knob(p,x/l,y/l);return}const k=e.pointerType==='mouse'?.0023:.005;yaw-=dx*k;pitch=clamp(pitch-dy*k,-1.5,1.5)});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(ptr.get(e.pointerId)?.st){stick=null;knob()}ptr.delete(e.pointerId)});
 function flat(dt){cam.position.set(0,1.68,0);cam.rotation.set(pitch,yaw,0,'YXZ');const f=V(-Math.sin(yaw),0,-Math.cos(yaw)),s=V(-f.z,0,f.x);if(fly){f.multiplyScalar(Math.cos(pitch));f.y=Math.sin(pitch)}
- const k=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0),mv=f.multiplyScalar(k('KeyW','KeyS')+k('ArrowUp','ArrowDown')-(stick?.[1]||0)).addScaledVector(s,k('KeyD','KeyA')+k('ArrowRight','ArrowLeft')+(stick?.[0]||0));if(mv.length()>1)mv.normalize();if(fly)mv.y+=k('Space','KeyC');else if(keys.Space&&grounded)vel.y=4.4;
- const fast=keys.ShiftLeft||keys.ShiftRight;body(dt,mv,fly?(fast?90:24):fast?7:3.4,false)}
+ const k=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0),mv=f.multiplyScalar(k('KeyW','KeyS')+k('ArrowUp','ArrowDown')-(stick?.[1]||0)).addScaledVector(s,k('KeyD','KeyA')+k('ArrowRight','ArrowLeft')+(stick?.[0]||0));const full=stick&&Math.hypot(...stick)>.97;if(mv.length()>1)mv.normalize();if(fly)mv.y+=k('Space','KeyC');else if(keys.Space&&grounded)vel.y=4.4;
+ const fast=keys.ShiftLeft||keys.ShiftRight;body(dt,mv,fly?(fast?90:full?45:24):fast||full?7:3.4,false)}
 let segs;function where(x,y){segs??=D.streets.flatMap(([n,p])=>p.slice(1).map((b,i)=>[n,p[i][0],p[i][1],b[0],b[1]]));let m=1e9,r='';for(const [n,ax,ay,bx,by] of segs){const dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1),d=(ax+dx*t-x)**2+(ay+dy*t-y)**2;if(d<m){m=d;r=n}}return m<70*70?r:'Easterhouse'}
-$('keys').textContent=touch?'Left side: move. Right side: look.':'Click to look around. WASD move, Shift run, Space jump, F fly, T time of day, G globe.';
+$('keys').textContent=touch?'Left thumb: walk (push far to run). Right thumb: look around.':'Click to look around. WASD move, Shift run, Space jump, F fly, T time of day, G globe.';
 $('go').onclick=()=>arrive();
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)return;$('vr').hidden=false;$('vr').onclick=async()=>{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s);if(mode==='globe')rig.position.set(0,0,0);else{rig.rotation.y=yaw;last=[null,null]}s.addEventListener('end',()=>{rig.rotation.set(0,0,0);board.visible=false;size()})}}).catch(()=>{});
 let t0=0,tick=0;
-function frame(ms){const dt=Math.min(.05,(ms-t0)/1000||.016);t0=ms;U.time.value+=dt;tick+=dt;
+function frame(ms){const real=t0,dt=Math.min(.05,(ms-t0)/1000||.016);t0=ms;U.time.value+=dt;tick+=dt;
  if(mode==='globe'){space.userData.u.t.value+=dt;if(xr()){space.position.set(0,1.35,-1.75);space.scale.setScalar(.62);vr(dt)}else{cam.position.set(0,0,0);cam.rotation.set(0,0,0);const w=innerWidth>innerHeight;space.scale.setScalar(1);space.position.set(w?.62:0,w?0:.45,w?-2.35:-3.6)}space.userData.stars.position.set(0,0,0);if(!ptr.size&&!spin)earth.rotation.y+=Math.sin(U.time.value*.25)*.0004}
- else{xr()?vr(dt):flat(dt);if(mode==='city'){const p=head();refill(false);bvhStep();drive(dt,p.x,-p.z);sky.position.set(0,0,0);const o=V(Math.round(p.x/4)*4,p.y,Math.round(p.z/4)*4);sun.target.position.copy(o);sun.position.copy(o).addScaledVector(skyU.sun.value,320);if(tick>.4){tick=0;msg=where(p.x,-p.z);$('where').textContent=msg+(fly?'  ·  flying':'')}}}
+ else{xr()?vr(dt):flat(dt);if(mode==='city'){const p=head();refill(false);bvhStep();ease((ms-real)/1000);drive(dt,p.x,-p.z);sky.position.set(0,0,0);const o=V(Math.round(p.x/4)*4,p.y,Math.round(p.z/4)*4);sun.target.position.copy(o);sun.position.copy(o).addScaledVector(skyU.sun.value,320);if(tick>.4){tick=0;msg=where(p.x,-p.z);$('where').textContent=msg+(fly?'  ·  flying':'')}}}
  R.render(scene,cam)}
 R.setAnimationLoop(frame);
 window.earth={cast,arrive,times,toGlobe,rig,cam,R,chunks,floor,V,get ready(){return ready},get D(){return D},look(x,y,up,a,p){fly=true;rig.position.set(x,(floor(x,400,-y)?.point.y||0)+up-1.68,-y);yaw=a;pitch=p;refill(true)},state:()=>({mode,fly,grounded,pos:head().toArray(),msg}),walk(){fly=false}};

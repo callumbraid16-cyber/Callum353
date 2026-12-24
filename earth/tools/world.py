@@ -1,4 +1,4 @@
-"""Turns the real map of Easterhouse, Glasgow into geometry (numpy arrays). Used by build.py.
+"""Turns the real map of a place into geometry (numpy arrays). PLACE picks which one: easterhouse or airport. Used by build.py.
 Map data: (c) OpenStreetMap contributors + Microsoft ML Buildings, by way of Overture Maps (ODbL). Heights: Terrain Tiles on AWS."""
 import json, math, glob, os, zlib
 import numpy as np, shapely, mapbox_earcut as ec
@@ -9,9 +9,10 @@ from shapely.ops import unary_union, substring
 from shapely.affinity import affine_transform
 from PIL import Image
 
-LON, LAT = -4.1195, 55.8678          # the middle of the map: beside The Bridge
+PLACE = os.environ.get('PLACE', 'easterhouse'); AIR = PLACE == 'airport'
+LON, LAT = (-4.4335, 55.8660) if AIR else (-4.1195, 55.8678)          # the middle of the map: Terminal 1, or The Bridge
 KX = 111320 * math.cos(math.radians(LAT)); KY = 111320 * 1.0003
-X0, Y0, NX, NY, CH = -1500, -1200, 11, 8, 300   # metres; the map is NX by NY tiles of CH metres
+X0, Y0, NX, NY, CH = (-1500, -900, 10, 9, 300) if AIR else (-1500, -1200, 11, 8, 300)   # metres; the map is NX by NY tiles of CH metres
 X1, Y1 = X0 + NX * CH, Y0 + NY * CH; G = 15      # G: size of one ground square
 D = os.environ.get('MAPDATA', 'data'); DEM = os.environ.get('MAPDEM', 'dem')
 CORE = box(X0, Y0, X1, Y1)
@@ -52,6 +53,12 @@ def H(x, y):
     a, b, c, d = grid[j, i], grid[j, i + 1], grid[j + 1, i], grid[j + 1, i + 1]
     return np.where(u >= v, a + (b - a) * u + (d - b) * v, a + (d - c) * u + (c - a) * v)
 
+lu = load('land_use'); la = load('land'); wa = load('water'); inf = load('infrastructure'); blds = load('building')
+airside = Polygon()
+if AIR:
+    import airport as ap
+    airside, T1 = ap.ground(inf, blds, grid, gx, gy, blur)
+
 # ---------- roads
 WID = dict(motorway=11.5, trunk=8, primary=8, secondary=7.5, tertiary=7, residential=5.8, unclassified=6, service=4.2, unknown=4,
            living_street=5, pedestrian=4, track=2.6, footway=1.9, path=1.5, cycleway=2.6, steps=2, bridleway=2)
@@ -80,6 +87,7 @@ for g, p in load('segment'):
         if lv > 0 or 'is_bridge' in fl: decks.append(it)
         elif (lv < 0 or 'is_tunnel' in fl) and (it['c'] in FOOT or rail): continue
         else: (rails if rail else roads).append(it)
+if AIR: roads = [r for r in roads if r['g'].intersection(airside).length < .5 * r['g'].length]     # service roads on the apron are only painted lines
 # bridges: dig the lower road down until there is room to drive under
 low = [r for r in roads + rails if r['c'] not in FOOT]; lt = STRtree([r['g'] for r in low]); orig = grid.copy()
 mx, my = np.meshgrid(gx, gy); pts = shapely.points(mx.ravel(), my.ravel())
@@ -100,7 +108,6 @@ core = lambda g: g.intersection(CORE)
 buf = lambda rs, ex=0: [r['g'].buffer(r['w'] / 2 + ex, quad_segs=3) for r in rs]
 veh = [r for r in roads if r['c'] not in FOOT]; ft = [r for r in roads if r['c'] in FOOT]
 road = core(unary_union(buf(veh))).buffer(2.2, quad_segs=3).buffer(-2.2, quad_segs=3).simplify(.08)
-lu = load('land_use'); la = load('land'); wa = load('water'); inf = load('infrastructure'); blds = load('building')
 def polys(src, cls):
     g = [a for a, p in src if p.get('class') in cls and 'Polygon' in a.geom_type]
     return core(unary_union(g)) if g else Polygon()
@@ -112,7 +119,7 @@ walk = unary_union([core(unary_union(buf(side, 2))).intersection(builtup), core(
 park = polys(inf, {'parking', 'parking_space'}); paved = polys(lu, {'retail', 'commercial', 'industrial', 'pedestrian', 'schoolyard'})
 wood = polys(la, {'wood', 'forest', 'scrub'}); railbed = core(unary_union([r['g'].buffer(2.6) for r in rails])) if rails else Polygon()
 layer = {}; tints = {}; used = None
-for nm, g, mat, tint, lift in [
+for nm, g, mat, tint, lift in ([('runway', ap.runway, 'asphalt', (1.05, 1.05, 1.05), 0), ('apron', ap.apron, 'slab', (1.25, 1.24, 1.2), 0), ('taxi', ap.taxi, 'asphalt', (1.35, 1.34, 1.3), 0)] if AIR else []) + [
     ('road', road, 'asphalt', (1, 1, 1), 0), ('rail', railbed, 'forest', (1, .95, .95), .02), ('walk', walk, 'paving', (1.05, 1.04, 1.02), .11),
     ('water', water, 'water', (1, 1, 1), -.35), ('park', park, 'asphalt', (1.25, 1.25, 1.25), .1), ('play', polys(lu, {'playground'}), 'asphalt', (1.35, .85, .7), .1),
     ('pitch', polys(lu, {'pitch', 'track'}), 'grass', (.95, 1.18, .9), .1), ('wood', wood, 'forest', (.8, .85, .75), .1), ('paved', paved, 'paving', (.85, .85, .86), .1),
@@ -143,7 +150,7 @@ def parts(g, kind='Polygon'):
     if g is None or g.is_empty: return []
     if g.geom_type == kind: return [g]
     return [q for s in getattr(g, 'geoms', []) for q in parts(s, kind)]
-SC = dict(asphalt=4, paving=2.4, grass=5, forest=5, water=12)
+SC = dict(slab=7.5, asphalt=4, paving=2.4, grass=5, forest=5, water=12)
 cells = []
 for y in np.arange(Y0, Y1, G):
     for x in np.arange(X0, X1, G): cells += [((x, y), (x + G, y), (x + G, y + G)), ((x, y), (x + G, y + G), (x, y + G))]
@@ -228,6 +235,7 @@ for d in decks:
             a, b = p[i] - nn[i], p[i] + nn[i]; lo = min(float(H(*a)), float(H(*b))) - 7
             if CORE.contains(Point(p[i])):
                 for s, e in ((a, b), (b, a)): M(*p[i], 'concrete').quad((*s, lo), (*e, lo), (*e, zz[i] - .02), (*s, zz[i] - .02), [(0, 0), (4, 0), (4, 3), (0, 3)], (.9, .9, .9))
+if AIR: ap.paint(strip, veh)
 print('roads done', flush=True)
 
 # ---------- buildings
@@ -260,6 +268,7 @@ def gable(P, ax, zb, slope, mat, col, ov=.28):
         for s, e in zip(cut, cut[1:]): T.quad((*s, f(s) - .14), (*e, f(e) - .14), (*e, f(e) + .05), (*s, f(s) + .05), [(0, 0), (1, 0), (1, .1), (0, .1)], (1.5, 1.5, 1.48))
     return f, hw, mid
 for bi, (P, p) in enumerate(bp):
+    if AIR and ap.special(P, p, M, H, cell, tri, labels, name(p)): continue
     a = P.area; cx, cy = P.centroid.coords[0]; cl, su, h = p.get('class'), p.get('subtype'), p.get('height'); fl = p.get('num_floors')
     inres = shapely.contains_xy(resid, cx, cy); inpav = shapely.contains_xy(paved, cx, cy)
     v = np.asarray(P.exterior.coords)[:-1]; z = H(v[:, 0], v[:, 1]); zf = float(z.max()) + .13; zl = float(z.min()) - .4
@@ -280,6 +289,7 @@ for bi, (P, p) in enumerate(bp):
     row = {'church': 5, 'shed': 3, 'unit': 4, 'house': 0 if S < .34 else 1 if S < .55 else 2 if S < .85 else 3, 'flats': 1 if S < .3 else 0 if S < .55 else 2 if S < .8 else 3, 'public': [0, 1, 3][int(S * 3)]}.get(kind, 0)
     F = dict(house=fl or (1 if (h or 5) < 3.6 and a > 60 else 2), flats=fl or (4 if (h or 0) > 11.5 else 3 if (h or 8) > 6 else 2), church=max(2, round((h or 7) / 2.8)), shed=1, garage=1,
              public=fl or max(1, min(4, round((h or 6) / 3))), unit=max(1, min(6, round((h or 6) / 2.8))))[kind]
+    if AIR and name(p) == 'Holiday Inn': F, row, kind = 9, 3, 'public'
     fh = 2.3 if kind in ('shed', 'garage') else FLOOR; top = zf + F * fh; tj = .94 + .12 * J; tint = np.array([tj, tj * (.98 + .04 * S), tj * .98])
     if any(party): e = ed[max((i for i in range(len(ed)) if party[i]), key=lambda i: ln[i])]; d = e[1] - e[0]; ax = np.array([-d[1], d[0]]) / np.linalg.norm(d)
     else: q = np.asarray(P.minimum_rotated_rectangle.exterior.coords); d = max((q[1] - q[0], q[2] - q[1]), key=np.linalg.norm); ax = d / np.linalg.norm(d)
@@ -337,6 +347,7 @@ for bi, (P, p) in enumerate(bp):
             zt = float(f(q)); cs = [q + ax * x * .38 + nn * y * .53 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             for u in range(4): W.quad((*cs[u], zt - .7), (*cs[(u + 1) % 4], zt - .7), (*cs[(u + 1) % 4], zt + .95), (*cs[u], zt + .95), cell(row, 0, 0, .3, 0, .6), tint * .95)
             W.quad(*[(*c, zt + .95) for c in cs], cell(5, 2, 0, .2, 0, .2), (.5, .5, .5))
+    if kind == 'unit' and AIR and name(p) == 'Holiday Inn': pass
     if name(p): labels.append([name(p), round(cx, 1), round(cy, 1), round(top + (3 if pitched else 1), 1)])
 print('buildings', len(bp), stats, flush=True)
 
@@ -423,7 +434,11 @@ streets = [[r['n'], [R(*c) for c in r['g'].simplify(2).coords]] for r in veh if 
 drive = [[round(r['w'], 1), r['c'], [R(c[0], c[1], H(*c) + .02) for c in r['g'].segmentize(12).coords]] for r in veh if r['c'] in ('primary', 'secondary', 'tertiary', 'trunk', 'motorway', 'unclassified') and r['g'].length > 60 and CORE.contains(r['g'])]
 _e = [(x, Y0) for x in np.arange(X0, X1, G)] + [(X1, y) for y in np.arange(Y0, Y1, G)] + [(x, Y1) for x in np.arange(X1, X0, -G)] + [(X0, y) for y in np.arange(Y1, Y0, -G)]
 edge = [R(x, y, H(x, y) + .1) for x, y in _e]     # rim of the map, so the page can carry the land on to the horizon
-_r = max((r for r in side if r['n'] and r['c'] == 'residential' and r['g'].length > 90 and shapely.contains_xy(resid, *r['g'].interpolate(.4, normalized=True).coords[0])), key=lambda r: len(homes.query(r['g'].interpolate(.4, normalized=True), 'dwithin', 45)) - r['g'].interpolate(.4, normalized=True).distance(Point(0, 0)) / 60)
-_a, _b = (np.array(_r['g'].interpolate(t, normalized=True).coords[0]) for t in (.4, .43)); spawn = R(*_a, math.atan2(-(_b - _a)[0], (_b - _a)[1])); print('start on', _r['n'], spawn)
-data = dict(origin=[LON, LAT, BASE], bounds=[X0, Y0, X1, Y1], chunk=CH, trees=trees, lamps=lamps, stops=stops, signals=signals, pylons=pylons, lines=lines, cars=cars, streets=streets, labels=labels, drive=drive, edge=edge, spawn=spawn)
+if AIR: spawn = ap.spawn
+else:
+    _r = max((r for r in side if r['n'] and r['c'] == 'residential' and r['g'].length > 90 and shapely.contains_xy(resid, *r['g'].interpolate(.4, normalized=True).coords[0])), key=lambda r: len(homes.query(r['g'].interpolate(.4, normalized=True), 'dwithin', 45)) - r['g'].interpolate(.4, normalized=True).distance(Point(0, 0)) / 60)
+    _a, _b = (np.array(_r['g'].interpolate(t, normalized=True).coords[0]) for t in (.4, .43)); spawn = R(*_a, math.atan2(-(_b - _a)[0], (_b - _a)[1])); print('start on', _r['n'], spawn)
+data = dict(origin=[LON, LAT, BASE], bounds=[X0, Y0, X1, Y1], chunk=CH, trees=trees, lamps=lamps, stops=stops, signals=signals, pylons=pylons, lines=lines, cars=cars, streets=streets, labels=labels, drive=drive, edge=edge, spawn=spawn, place=PLACE)
+if AIR: data.update(planes=ap.planes, runway=ap.line, home='Glasgow Airport')
+else: data['home'] = 'Easterhouse'
 print('trees', mapped, 'mapped +', len(trees) - mapped, 'in woods; lamps', len(lamps), 'stops', len(stops), 'signals', len(signals), 'cars', len(cars), 'pylons', len(pylons), 'named', len(labels), flush=True)
