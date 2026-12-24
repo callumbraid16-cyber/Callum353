@@ -1,8 +1,8 @@
-// How the sandbox maps look: daylight sky, sun, and the materials of the packed maps (tools/pack_fort.mjs)
+// How the sandbox maps look: daylight sky, sun, and the materials of the packed maps (tools/fort)
 export const SUN_DAY=[-.52,.66,.54];
 import{makeCars}from'./sandbox_cars.js';
 export function makeLook({T,renderer,lite}){
-  const W={day:1},uD={value:1},uE={value:0},uG={value:new T.Vector2(1,0)},sunD=new T.Vector3(...SUN_DAY).normalize();
+  const W={day:1},uD={value:1},uE={value:0},uG={value:new T.Vector2(1,0)},uX={value:0},sunD=new T.Vector3(...SUN_DAY).normalize();
   /* sky: blue, haze near the ground, drifting clouds lit from the sun's side; at night dark blue with stars */
   const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:sunD},day:uD,eve:uE,time:{value:0},raw:{value:0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader:`uniform vec3 sun;uniform float day,eve,time,raw;varying vec3 d;
@@ -24,9 +24,9 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
   let envD=null;function env(day){const pm=new T.PMREMGenerator(renderer),s=new T.Scene(),m=new T.Mesh(sky.geometry,skyM);s.add(m);const a=uD.value;uD.value=day;skyM.uniforms.raw.value=1;const t=pm.fromScene(s,0,.1,500).texture;skyM.uniforms.raw.value=0;uD.value=a;pm.dispose();return t}
   const mats=[],glows=[],cars=makeCars({T,lite});W.cars=cars;
   // baked: colour with corner shadows, how much sky each point sees, light from the shop lamps (x) and the street lamps (y), roughness and metal
-  function patch(m,plain){m.vertexColors=true;m.dithering=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uGl:uG,uDay:uD});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;varying vec4 vG;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=_glow;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vG;uniform vec2 uGl;uniform float uDay;').replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb*vColor.rgb;'+(m.alphaTest>0?'diffuseColor.a*=1.;':'diffuseColor.a=opacity;'))
-     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nfloat sk=vColor.a;reflectedLight.indirectDiffuse*=mix(.07,1.,sk);reflectedLight.indirectSpecular*=mix(.12,1.,smoothstep(.0,.55,sk));reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vG.x*vG.x*vec3(1.,.93,.80)*uGl.x+vG.y*vG.y*vec3(1.,.80,.52)*uGl.y)'+(m.alphaTest>0?'*.22;':';'));
+  function patch(m,plain){m.vertexColors=true;m.dithering=true;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uGl:uG,uDay:uD,uXt:uX});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _glow;varying vec4 vG;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=_glow;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vG;uniform vec2 uGl;uniform float uDay,uXt;').replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb*vColor.rgb;'+(m.alphaTest>0?'diffuseColor.a*=1.;':'diffuseColor.a=opacity;'))
+     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n\n#if NUM_HEMI_LIGHTS>0\nreflectedLight.indirectDiffuse=max(vec3(0.),reflectedLight.indirectDiffuse-uXt*getHemisphereLightIrradiance(hemisphereLights[0],normal)*BRDF_Lambert(material.diffuseColor));\n#endif\nfloat sk=vColor.a;reflectedLight.indirectDiffuse*=mix(.07,1.,sk);reflectedLight.indirectSpecular*=mix(.12,1.,smoothstep(.0,.55,sk));reflectedLight.indirectDiffuse+=diffuseColor.rgb*(vG.x*vG.x*vec3(1.,.93,.80)*uGl.x+vG.y*vG.y*vec3(1.,.80,.52)*uGl.y)'+(m.alphaTest>0?'*.22;':';'));
     if(plain)s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=max(.05,vG.z);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vG.w;')};m.customProgramCacheKey=()=>'fort'+(plain?'P':'')+(m.alphaTest>0?'A':'');mats.push(m);return m}
   // names of the shops, drawn here: [ink, board, font, weight]
   const ST=[['#ffffff','#22262b','Barlow',600],['#f4f1ea','#17191c','Georgia',400],['#ffffff','#1b3a66','Barlow',700],['#f2efe6','#1c2a40','Georgia',700],['#ffffff','#2c7a55','Barlow',600],['#ffe07a','#a3231f','Barlow',700],['#1d1d1f','#f0e2bd','Barlow',600],['#2a2420','#d8d2c4','Georgia',700],['#ffffff','#c02620','Barlow',700],['#f6f2dc','#3d7f35','Georgia',700],['#f5f2e4','#1d2522','cursive',400],['#ff5a2a','','Barlow',700],['#ff4a3a','','Barlow',700],['#ffffff','','Barlow',700],['#ffffff','','Barlow',700],['#1c1c1e','#d8c9cc','Barlow',600],['#23314f','#e4e6e4','Georgia',700],['#ffffff','#18191b','Barlow',700]];
@@ -43,5 +43,8 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
   // 'day', 'eve' or 'night'
   const envs={};W.time=k=>{W.now=k;uD.value=k==='night'?0:1;uE.value=k==='eve'?1:0;const e=envs[k]??=env(uD.value),n=k!=='day';for(const m of mats){m.envMap=e;m.envMapIntensity=k==='day'?.75:1.1}for(const m of W.pane||[])m.envMap=e;const g=k==='day'?[1.5,0,.35,.12]:k==='eve'?[2.6,3.6,2.4,.65]:[3.2,5.5,3,.9];uG.value.set(g[0],g[1]);for(const m of glows)m.color.set(m.kind==='glow1'?0xffe2b0:m.kind==='glow2'?0xb8c8ff:0xfff4e2).multiplyScalar(m.kind==='glow1'?g[2]:m.kind==='glow2'?1.3:1.55);if(W.signM)W.signM.emissiveIntensity=g[3]};
   W.env=()=>envs[W.now];
+  // the map has its lamp light baked in; people, weapons and monsters get theirs from here: how bright the lamps are at a place
+  W.lampsAt=(L,p)=>{let s=0;for(const[x,y,z,g,w]of L){const k=g?uG.value.y:uG.value.x;if(!k)continue;const d=(x-p.x)**2+(y-p.y)**2+(z-p.z)**2,R=g?700:150;if(d<R)s+=k*w/39.5/(d+4)*(1-d/R)}return s};
+  W.extra=uX;
   W.tick=(p,t)=>{cars.tick(p);skyM.uniforms.time.value=t;sky.position.copy(p);const far=lite?30:86;for(const s of W.small||[])s.o.visible=s.c.distanceTo(p)<far+s.r};
   return W}

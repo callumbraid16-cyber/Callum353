@@ -479,5 +479,5 @@ for x,y,z,a,c,v in CARS:
     f=F((x,y,z),a);t=Mesh();w,h,l=(1.8,1.5,4.8) if v==1 else(1.72,.9,4)
     p=np.array([f.at(i*w/2,.24+(j>0)*h,k*l/2) for j in(-1,1) for i,k in((-1,-1),(1,-1),(1,1),(-1,1))]);occ.append((p,np.array([(0,1,2),(0,2,3),(4,6,5),(4,7,6),(0,4,5),(0,5,1),(1,5,6),(1,6,2),(2,6,7),(2,7,3),(3,7,4),(3,4,0)])))
 light={} if 'nolight' in sys.argv else bake(12 if quick else 40,occ)
-write(os.path.join(HERE,'..','..','fort.glb'),'Glasgow Fort',dict(names=[],nav=NAV,spawn=[0,.05,76.5],look=[0,0,-1],hub=list(HUB),cars=CARS,edge=178),light,cars.allcars())
+write(os.path.join(HERE,'..','..','fort.glb'),'Glasgow Fort',dict(names=[],nav=NAV,spawn=[0,.05,76.5],look=[0,0,-1],hub=list(HUB),cars=CARS,edge=178,lamps=[[round(float(a),1) for a in q[:3]]+[q[3],int(q[4])] for q in LAMPS]),light,cars.allcars())
 if 'blend' in sys.argv:bpy.data.objects.remove(bpy.data.objects['probes']) if 'probes' in bpy.data.objects else None;bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
