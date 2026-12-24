@@ -27,10 +27,11 @@ with at((-4.2, Y1 - .25, 0)):
     box('wood', (0, .1, 1.7), (6.0, .08, 2.3))
     for i in range(30):
         for j in range(3): cyl('~dark', (-2.8 + i * .193, .05, .9 + j * .75), (-2.8 + i * .193, .02, .9 + j * .75), .012, 5)
-    for z in (1.0, 1.75): box('steel', (0, -.15, z), (6, .42, .04)); box('steel', (0, -.35, z + .04), (6, .02, .08))
+    for z in (.4, 1.0, 1.75): box('steel', (0, -.15, z), (6, .42, .04)); box('steel', (0, -.35, z + .04), (6, .02, .08))
     for x in (-2.98, 0, 2.98): box('steel', (x, -.15, 1.45), (.04, .42, 2.9))
     text('stripe', 'GEAR', (0, -.02, 2.62), .34)
-    for i in range(12): spot('gear%d' % i, (-2.5 + (i % 6) * 1.0, -.17, 1.03 if i < 6 else 1.78), PI)
+    for i in range(18): spot('gear%d' % i, (-2.62 + (i % 9) * .655, -.17, 1.03 if i < 9 else 1.78), PI)
+    for i in range(6): spot('gear%d' % (18 + i), (-2.5 + i, -.17, .43), PI)
     box('dark', (0, -.3, 2.95), (5.6, .12, .06)); box('~glowwarm', (0, -.3, 2.91), (5.5, .06, .02))
     for x in (-2, 0, 2): lamp((x, -.45, 2.8), 14, (1, .78, .5))
 # the TV corner, west

@@ -1,14 +1,14 @@
 // The four things out there, and the strange things that never move. The leader's game thinks for them; everyone else follows.
 import {T,V,cl,lerp,load,lit,lite,scene,U,rnd,pick,seeded,wrap,glowDot,L_NIGHT,inVR,screen} from './core.js';
-import {world,blocked,ray,flicker,floorAt} from './world.js';import {play,A,mimicVoice,radioClip} from './audio.js';import {models,items,ST,lit_,setBurn,tell,radio} from './items.js';
+import {world,blocked,ray,flicker,floorAt} from './world.js';import {play,A,mimicVoice,radioClip} from './audio.js';import {models,items,ST,lit_,lamps,toys,setBurn,tell,radio} from './items.js';
 import {Ape} from './apes.js';import {part,shutterHead,mimicHead,coldOne} from './bodies.js';import * as Gore from './gore.js';import {P} from './player.js';import {G,net,lead,both,ui} from './state.js';import {setSubjects} from './film.js';
 export const foes=[],odd=[];const _a=V(),_b=V(),_c=V(),_d=V(),DOWN=V(0,-1,0),yq=new T.Quaternion(),X=V(1,0,0);
 let everyone=()=>[];export const setPlayers=f=>everyone=f;
 const inVan=p=>{const s=world.spots.van;return!!s&&Math.hypot(p.x-s.p[0],p.z-s.p[2])<2.5&&Math.abs(p.y-s.p[1])<2.6};export const safe=inVan;
-const prey=()=>everyone().filter(q=>!q.ghost&&!q.grab&&!inVan(q.p));
+const prey=()=>[...everyone().filter(q=>!q.ghost&&!q.grab&&!inVan(q.p)),...toys().filter(t=>!inVan(t.p)).map(t=>({u:'toy',toy:t,p:t.p.clone().setY(t.p.y+.8),d:X,down:true}))];
 const cone=(q,p,ang,far)=>{_a.copy(p).sub(q.p);const d=_a.length();return d<far&&_a.divideScalar(d||1).dot(q.d)>Math.cos(ang)&&!blocked(q.p,p)};
 // is light on this spot? Flashlights and the lamps of cameras that are filming
-const lightOn=p=>{for(const q of everyone())if(!q.ghost&&(q.torch||q.rec)&&cone(q,p,.46,q.torch?22:17))return true;for(const c of items.values())if(c.type==='cam'&&c.d.rec&&c.st===ST.MOUNT){_b.set(0,0,-1).applyQuaternion(c.q);if(cone({p:c.p,d:_b.clone()},p,.42,17))return true}return lit_().some(f=>f.p.distanceTo(p)<5)};
+const lightOn=p=>{for(const q of everyone())if(!q.ghost&&(q.torch||q.rec)&&cone(q,p,.46,q.torch?22:17))return true;for(const c of items.values())if(c.type==='cam'&&c.d.rec&&c.st===ST.MOUNT){_b.set(0,0,-1).applyQuaternion(c.q);if(cone({p:c.p,d:_b.clone()},p,.42,17))return true}return lit_().some(f=>f.p.distanceTo(p)<5)||lamps().some(f=>f.p.distanceTo(p)<7.5&&!blocked(_c2.copy(f.p).setY(f.p.y+.15),p))};const _c2=V();
 const seenBy=(p,ang=.75)=>everyone().some(q=>!q.ghost&&cone(q,p,ang,45));
 const cry=(m,n,g=1,r=1)=>both({t:'cry',i:foes.indexOf(m),n,g,r});net.on.cry=d=>{const m=foes[d.i];if(m&&typeof d.n==='string')play(d.n,{p:m.p.clone(),g:cl(+d.g||1,0,3),r:cl(+d.r||1,.4,2),ref:5})};
 
@@ -17,8 +17,8 @@ class Foe{constructor(kind,name,base,h){Object.assign(this,{kind,name,base,h,p:V
   // along the walkable squares towards a point
   walk(to,sp,dt){if(!this.path||(this.pt-=dt)<0||this.to.distanceTo(to)>2.5){this.pt=.8;this.to.copy(to);this.path=world.nav.path(this.p,to)||[];this.i=1}const L=this.path;let q=L[this.i];while(q&&Math.hypot(q.x-this.p.x,q.z-this.p.z)<.45){this.i++;q=L[this.i]}const g=q||(Math.hypot(to.x-this.p.x,to.z-this.p.z)<1.6?to:null);if(!g)return false;const dx=g.x-this.p.x,dz=g.z-this.p.z,l=Math.hypot(dx,dz)||1,s=Math.min(l,sp*dt);this.p.x+=dx/l*s;this.p.z+=dz/l*s;const y=world.nav.y(this.p.x,this.p.z);if(y!==null)this.p.y+=(y-this.p.y)*Math.min(1,dt*10);this.yaw+=wrap(Math.atan2(-dx,-dz)-this.yaw)*Math.min(1,dt*7);return true}
   face(p,k=1){this.yaw+=wrap(Math.atan2(-(p.x-this.p.x),-(p.z-this.p.z))-this.yaw)*k}
-  nearest(L=prey()){let b=null,d=1e9;for(const q of L){const e=q.p.distanceTo(this.p);if(e<d){d=e;b=q}}return[b,d]}
-  grab(q){if(!q||q.grab)return;this.who=q.u;this.set('drag');this.path=null;cry(this,this.kind==='mimic'?'scream':'shriek',2);both({t:'grab',u:q.u,i:foes.indexOf(this)})}
+  nearest(L=prey()){let b=null,d=1e9;for(const q of L){const e=q.p.distanceTo(this.p)*(q.toy?.45:1);if(e<d){d=e;b=q}}return[b,d]}
+  grab(q){if(!q||q.grab)return;if(q.toy){both({t:'smash',id:q.toy.id});this.who=null;this.path=null;cry(this,'growl',1.4,.8);this.set('fed');return}this.who=q.u;this.set('drag');this.path=null;cry(this,this.kind==='mimic'?'scream':'shriek',2);both({t:'grab',u:q.u,i:foes.indexOf(this)})}
   free(){const u=this.who;this.who=null;this.freedT=U.time.value;both({t:'free',u,i:foes.indexOf(this)})}
   drag(dt){if(this.t<.1||!this.goal){const c=world.nav.cells;let b=null;for(let i=0;i<30;i++){const q=world.nav.at(...pick(c)),d=q.distanceTo(this.p);if(d>16&&d<40&&(!b||d<b.distanceTo(this.p)))b=q}this.goal=b||this.p.clone()}if(this.t>1.9&&this.t<6.4)this.walk(   // first it has a good look at you
       this.goal,2.1,dt);if(this.t>8){const u=this.who;this.who=null;this.goal=null;both({t:'take',u});this.set('fed')}}
@@ -62,7 +62,7 @@ function skin(m){const tex=m.map;m.map=m.normalMap=null;m.vertexColors=true;m.co
 /* ---------- the Mimic: stands in dark corners as one of you and calls in your voices ---------- */
 const NAMES=['Dave','Cameraman','Big Tone','Kev'];
 class Mimic extends Foe{constructor(seed){super('mimic','The Mimic',55,1.4);const L=net.mates().map(m=>m.name).filter(Boolean);this.ape=new Ape({name:L.length?L[seed%L.length]:NAMES[seed%4],fur:seed%8,wrong:true});this.sayT=6;this.ph=0;this.speed=0;this.look=0}
-  think(dt){if(this.st==='drag')return this.drag(dt);if(this.st==='wait'){if(this.t>this.delay)this.hide();return}if(this.st==='fed'){if(this.t>9)this.hide();return}if(this.st==='stun'){this.speed=0;if(this.t>5)this.hide();return}
+  think(dt){if(this.st==='drag')return this.drag(dt);if(this.st==='wait'){if(this.t>this.delay)this.hide();return}if(this.st==='fed'){if(this.t>9)this.hide();return}if(this.st==='stun'){this.speed=0;if(this.t>(this.stun||5)){this.stun=0;this.hide()}return}
     const[q,d]=this.nearest();if(!q){this.speed=0;return}_c.copy(this.p).setY(this.p.y+1.1);
     if(this.st==='lure'){this.speed=0;this.face(q.p,Math.min(1,dt*2));if((this.sayT-=dt)<0&&d>6){this.sayT=rnd(7,14);both({t:'say',i:foes.indexOf(this)})}if(this.t>70&&d>14&&!seenBy(_c))this.hide();
       if(d<5.2&&!blocked(q.p,_c)||d<11&&lightOn(_c)&&(this.look+=dt)>2.4){this.look=0;this.set('stare');cry(this,'tear',1.8,.8);cry(this,'crunch',1.3)}return}
@@ -83,7 +83,7 @@ net.on.say=d=>{const m=foes[d.i];if(!m)return;const b=mimicVoice();play('call'+M
 class Lurker extends Foe{constructor(){super('lurker','Canopy Lurker',70,1.5);const g=this.root=new T.Group();this.body=new T.Group();this.body.add(part('lurk_body'));this.guts=part('lurk_guts');this.body.add(this.guts);this.jaw=new T.Group();const j=part('lurk_jaw');j.position.set(0,1.0,.12);this.jaw.position.set(0,-1.0,-.12);this.jaw.add(j);this.body.add(this.jaw);g.add(this.body);this.arms=[0,1,2,3].map(i=>{const u=part('lurk_arm'),f=part('lurk_fore');g.add(u,f);return{u,f,s:i%2?1:-1,hind:i>1,foot:V(),to:V(),k:1}});g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(!lite)o.castShadow=true}});scene.add(g);g.visible=false;this.perch=null;this.gaze=0;this.up=0;this.dripT=2}
   spots(){return world.all.filter(s=>s.n.startsWith('perch')).map(s=>V(...s.p))}
   think(dt){if(this.st==='drag'){this.p.y=Math.min(this.p.y+dt*1.5,(this.perch?.y??this.p.y+4)-.2);if(this.perch&&this.t>1.6){this.p.x=lerp(this.p.x,this.perch.x,dt*.35);this.p.z=lerp(this.p.z,this.perch.z,dt*.35)}if(this.t>8){const u=this.who;this.who=null;both({t:'take',u});this.set('fed')}return}
-    if(this.st==='wait'){if(this.t>this.delay)this.move();return}if(this.st==='fed'){if(this.t>12)this.move();return}if(this.st==='stun'){if(this.t>4)this.move();return}
+    if(this.st==='wait'){if(this.t>this.delay)this.move();return}if(this.st==='fed'){if(this.t>12)this.move();return}if(this.st==='stun'){if(this.t>(this.stun||4)){this.stun=0;this.move()}return}
     const L=prey();
     if(this.st==='hang'){let near=null,nd=1e9;for(const q of L){const h=Math.hypot(q.p.x-this.p.x,q.p.z-this.p.z),dy=this.p.y-q.p.y;if(dy>-1&&dy<16&&h<nd){nd=h;near=q}}_c.copy(this.p).setY(this.p.y-1.2);
       if(near&&nd<5.5){if((this.dripT-=dt)<0){this.dripT=rnd(1.4,3);cry(this,pick(['drip','creak']),.9)}if(near.down)this.gaze+=dt*(1.4-nd*.12);else this.gaze=Math.max(0,this.gaze-dt*.35);
@@ -127,6 +127,8 @@ export function begin(seed){end();if(!world.nav)return;const r=seeded(seed^0x55)
 export function end(){Gore.clear();for(const m of foes){m.end?.();if(m.root)scene.remove(m.root)}foes.length=0;for(const o of odd)scene.remove(o.g);odd.length=0}
 export const noise=(p,v)=>{if(!lead()){net.send({t:'nz',p:p.toArray(),v});return}for(const m of foes)if(m.on&&m.p.distanceTo(p)<8+v*40)m.hear(p,v)};net.on.nz=d=>{if(lead()&&Array.isArray(d.p)&&d.p.every(Number.isFinite))noise(V(...d.p),cl(+d.v||0,0,1))};
 setBurn((k,p,d)=>{if(lead())for(const m of foes)if(m.on&&m.st!=='wait')m.burn(k,p,d)});
+/* a trap goes off. Whatever stood in it stays for nine seconds */
+net.on.snap=d=>{const t=items.get(d.id),m=foes[d.i];if(!t||!m)return;t.d.set=false;play('stone',{p:t.p,g:1.6,r:1.6});play('crunch',{p:t.p,g:1.6});Gore.spray(t.p.clone().setY(t.p.y+.25),V(0,1,0),45,3.4);Gore.pool(t.p.clone(),1.1,3);if(lead()){if(m.st==='drag')m.free();m.who=null;cry(m,'shriek',1.7,1.2);if(m.kind==='stalker')m.p.copy(t.p);m.stun=9;m.set('stun')}};
 net.on.flick=d=>{flicker.t=cl(+d.s||.4,0,2)};
 const STS=['wait','hunt','drag','fed','stun','lure','stare','chase','hang','drop','scuttle','walk','rush'];let sendT=0;
 /* what being dragged off looks like to everybody else, and to you */
@@ -142,6 +144,7 @@ function haunt(dt){if(scare){scare.t-=dt;if(scare.t<0){scare.f(scare.n)?(scare.n
 export function tick(dt){dt_=dt;if(!foes.length&&!odd.length)return;const L=lead();
   for(const m of foes){m.t+=dt;if(L){m.think(dt)}else if(m.net){m.p.lerp(m.net.p,Math.min(1,m.p.distanceTo(m.net.p)>4||m.kind==='stalker'?1:dt*10));m.yaw+=wrap(m.net.yaw-m.yaw)*Math.min(1,dt*10)}
     m.dist=m.p.distanceTo(P.head);m.draw(dt);mess(m,dt)}
+  if(L)for(const t of items.values())if(t.type==='trap'&&t.st===ST.STUCK&&t.d.set)for(const[i,m]of foes.entries())if(m.on&&m.kind!=='cold'&&['hunt','chase','scuttle','stare','drag'].includes(m.st)&&Math.hypot(m.p.x-t.p.x,m.p.z-t.p.z)<(m.kind==='stalker'?2:1.05)&&Math.abs(m.p.y-t.p.y)<1.4){both({t:'snap',id:t.id,i});break}
   haunt(dt);
   if(L&&(sendT-=dt)<0){sendT=.12;net.send({t:'mon',l:foes.map(m=>[STS.indexOf(m.st),+m.p.x.toFixed(2),+m.p.y.toFixed(2),+m.p.z.toFixed(2),+m.yaw.toFixed(2),m.who||'',m.pose||0])})}
   for(const o of odd){const t=U.time.value+o.ph;o.g.position.y=o.y0+.07*Math.sin(t*.8);if(o.m!=='odd_tvs'&&o.m!=='odd_effigy')o.g.rotation.y+=dt*.35;if(o.m==='odd_effigy')o.g.rotation.z=.06*Math.sin(t);if(o.m==='odd_tvs'&&o.g.position.distanceTo(P.head)<10&&!(o.snd>t)){o.snd=t+2.4;play('static',{p:o.p,g:.25})}}

@@ -2,6 +2,7 @@
 from kit import *
 import kit
 OBJS = []
+MATS['fur'] = (None, (.15, .07, .03), .95, 0, 1); MATS['skin'] = (None, (.52, .33, .21), .7, 0, 1)
 
 
 def thing(name):
@@ -51,6 +52,44 @@ for k in range(5): box('black', (0, -.019, .008 - k * .008), (.044, .003, .0035)
 cyl('black', (.02, 0, .066), (.02, 0, .215), .0065, 9, .005); ball('black', (.02, 0, .215), .007, 1); cyl('steel', (-.018, 0, .066), (-.018, 0, .083), .009, 12); cyl('black', (-.018, 0, .083), (-.018, 0, .087), .0065, 12)
 box('red', (-.0345, -.002, .012), (.006, .018, .036), bev=.002); box('steel', (0, .022, .015), (.026, .005, .07), bev=.002)
 thing('radio')
+# ---------- more gear ----------
+# grapple gun: +y is where it points
+box('dark', (0, -.03, .02), (.05, .2, .06), bev=.012); box('rubber', (0, -.09, -.055), (.036, .05, .11), rx=-.25, bev=.012); cyl('steel', (0, .05, .03), (0, .21, .03), .026, 14); cyl('black', (0, .2, .03), (0, .225, .03), .031, 14); cyl('yellow', (-.045, -.03, .025), (.045, -.03, .025), .052, 18); cyl('black', (-.05, -.03, .025), (.05, -.03, .025), .038, 16); tube('rope', [(0, -.03 + math.cos(a) * .054, .025 + math.sin(a) * .054) for a in np.linspace(0, 2 * PI, 17)], .007, 5, cap=False)
+box('red', (0, -.035, -.035), (.01, .012, .03), bev=.003); tube('steel', [(0, -.055, -.02), (0, -.02, -.06), (0, .015, -.02)], .004, 5)
+thing('grapple')
+cyl('steel', (0, .0, 0), (0, .09, 0), .008, 8)
+for k in range(4): a = k * PI / 2 + .78; c, s = math.cos(a), math.sin(a); tube('steel', [(0, .09, 0), (c * .02, .12, s * .02), (c * .055, .11, s * .055), (c * .075, .065, s * .075)], [.008, .008, .006, .001], 6)
+thing('hook')
+# motion tracker: a fat handheld with a round screen that faces you (-y, tipped up)
+box('dark', (0, 0, 0), (.16, .05, .13), bev=.014); box('yellow', (0, .004, .058), (.164, .05, .02), bev=.006); box('yellow', (0, .004, -.058), (.164, .05, .02), bev=.006); box('rubber', (0, .005, -.12), (.045, .042, .13), bev=.014); tube('black', [(math.cos(a) * .052, -.026, .004 + math.sin(a) * .052) for a in np.linspace(0, 2 * PI, 25)], .006, 6, cap=False)
+for s in (-1, 1): cyl('black', (s * .055, .01, .06), (s * .075, .03, .16), .008, 8, .005); tube('steel', [(s * .072, -.01, -.03), (s * .09, -.03, 0), (s * .072, -.01, .03)], .005, 5)
+box('red', (.066, -.026, -.036), (.012, .006, .012), bev=.002)
+thing('tracker')
+# bear trap. The base lies flat; one jaw is hinged along x at 0,0,0 and used twice
+tube('steel', [(math.cos(a) * .2, math.sin(a) * .2, .012) for a in np.linspace(0, 2 * PI, 29)], .012, 7, cap=False, rough=.25); box('rust', (0, 0, .012), (.5, .05, .014), bev=.004); cyl('rust', (0, 0, .015), (0, 0, .035), .07, 18, .064)
+for s in (-1, 1): box('rust', (s * .235, 0, .035), (.06, .075, .05), bev=.01); tube('steel', [(s * .26 + math.cos(a) * .012 * 0, math.cos(a) * .028, .05 + math.sin(a) * .028) for a in np.linspace(0, 4 * PI, 33)], .006, 5, cap=False)
+for k in range(9): tube('steel', [(.3 + k * .036 + math.cos(a) * .02, math.sin(a) * (.013 if k % 2 else .002), .012 + math.sin(a) * (.002 if k % 2 else .013)) for a in np.linspace(0, 2 * PI, 9)], .0045, 5, cap=False)
+thing('trap')
+tube('rust', [(-math.cos(a) * .2, math.sin(a) * .2, 0) for a in np.linspace(0, PI, 17)], .013, 7, rough=.3)
+for k in range(9): a = (k + .8) / 9.6 * PI; c, s = -math.cos(a) * .2, math.sin(a) * .2; cyl('steel', (c, s, 0), (c * .93, s * .93, .058), .015, 6, .0012)
+thing('trapjaw')
+# the wind-up monkey: claps, screams, and draws a crowd. +y is its front
+ball('fur', (0, 0, .11), (.062, .055, .075), 3, .12, 2); ball('fur', (0, .005, .215), (.052, .05, .05), 3, .1, 3); ball('skin', (0, .042, .2), (.034, .022, .026), 2); box('red', (0, .012, .12), (.108, .1, .055), bev=.02); [ball('yellow', (0, .066, .105 + k * .02), .005, 1) for k in range(2)]
+for s in (-1, 1):
+    ball('skin', (s * .052, 0, .22), (.012, .02, .022), 2); ball('white', (s * .019, .046, .227), .0135, 2); ball('black', (s * .019, .0585, .227), .0055, 1); tube('fur', [(s * .055, .01, .145), (s * .095, .05, .13), (s * .065, .1, .125)], [.02, .017, .014], 8); cyl('yellow', (s * .052, .1, .125), (s * .044, .1, .125), .042, 20, .03); tube('fur', [(s * .035, .02, .055), (s * .045, .08, .035), (s * .045, .13, .03)], [.026, .022, .02], 8); ball('skin', (s * .045, .145, .035), (.02, .025, .024), 2)
+tube('black', [(-.02, .06, .195), (0, .066, .184), (.02, .06, .195)], .0035, 5); [box('white', ((k - 2.5) * .0065, .066, .191), (.005, .003, .007)) for k in range(6)]; cyl('red', (0, 0, .255), (0, 0, .29), .026, 14, .02); cyl('red', (0, 0, .253), (0, 0, .258), .04, 16); cyl('steel', (0, -.05, .12), (0, -.09, .12), .005, 6); [ball('steel', (s * .018, -.095, .12), (.018, .005, .013), 1) for s in (-1, 1)]
+thing('decoy')
+# glow stick, defibrillator, energy drink, work light
+cyl('~glowgreen', (0, -.085, 0), (0, .075, 0), .0125, 12); ball('~glowgreen', (0, -.085, 0), .0125, 1); cyl('white', (0, .072, 0), (0, .1, 0), .015, 12); tube('white', ring(.012, .108, 0, n=11), .003, 5, cap=False)
+thing('glow')
+box('red', (0, 0, 0), (.25, .09, .19), bev=.022); box('white', (0, .047, .005), (.1, .004, .034)); box('white', (0, .047, .005), (.034, .004, .1)); tube('black', [(-.06, 0, .09), (-.055, 0, .135), (.055, 0, .135), (.06, 0, .09)], .011, 8); box('black', (0, 0, 0), (.255, .012, .195), bev=.004); box('~glowgreen', (.085, .0475, .06), (.028, .003, .014))
+for s in (-1, 1): box('dark', (s * .145, 0, -.01), (.035, .07, .11), bev=.01); box('steel', (s * .1645, 0, -.025), (.004, .055, .065), bev=.001); tube('black', [(s * .15, .03, .04), (s * .16, .055, .075), (s * .1, .05, .1), (s * .07, .03, .08)], .005, 6)
+thing('medkit')
+cyl('yellow', (0, 0, -.06), (0, 0, .05), .032, 20); cyl('steel', (0, 0, .05), (0, 0, .062), .032, 20, .027); cyl('steel', (0, 0, -.068), (0, 0, -.06), .026, 20, .032); cyl('black', (0, 0, -.03), (0, 0, .018), .0325, 20); text('yellow', 'OOK', (0, .0335, -.006), .026, rz=PI, deep=.0006); box('steel', (0, .006, .064), (.011, .02, .002))
+thing('drink')
+box('yellow', (0, 0, .01), (.2, .1, .15), bev=.018); box('black', (0, .052, .012), (.17, .006, .115), bev=.003); [box('~glowwarm', ((k - 1) * .052, .0565, .012), (.044, .003, .095)) for k in range(3)]; tube('black', [(-.112, 0, .02), (-.112, -.01, .13), (.112, -.01, .13), (.112, 0, .02)], .009, 7); [box('rubber', (s * .075, 0, -.075), (.03, .13, .02), bev=.006) for s in (-1, 1)]; [box('dark', (0, -.054, -.03 + k * .022), (.15, .014, .007)) for k in range(5)]
+thing('lamp')
+# ---------- tripod, picks ----------
 box('black', (0, 0, 0), (.09, .09, .03), bev=.008); cyl('steel', (0, 0, -.25), (0, 0, 0), .015, 8); cyl('dark', (0, 0, -.3), (0, 0, -.2), .032, 10)
 for a in (.5, 2.6, 4.7): cyl('dark', (0, 0, -.24), (math.cos(a) * .24, math.sin(a) * .24, -.62), .013, 7); cyl('steel', (math.cos(a) * .24, math.sin(a) * .24, -.62), (math.cos(a) * .4, math.sin(a) * .4, -.98), .009, 6); ball('rubber', (math.cos(a) * .4, math.sin(a) * .4, -.98), .018, 1)
 thing('tripod')

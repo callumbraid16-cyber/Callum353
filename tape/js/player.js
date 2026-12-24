@@ -8,7 +8,9 @@ export const keys={},joy={x:0,y:0};
 export const P={head:V(),dir:V(0,0,-1),vel:V(),yaw:0,pitch:0,grounded:false,speed:0,jump:false,ghost:false,grab:null,two:false,down:0,heavy:0,torch:true,finder:0,picks:false,noise:()=>{},
   hands:[0,1].map(i=>({p:V(),q:new T.Quaternion(),aim:new T.Quaternion(),held:null,v:V(),old:V()}))};      // 0 left, 1 right. aim is where the thing in your hand points
 const last=V(),_a=V(),_b=V(),_m=V(),_o=V(),_p=V(),_q=new T.Quaternion(),_e=new T.Euler();
-const pace=()=>1-.14*P.heavy*(P.picks?.35:1);
+const pace=()=>(1-.14*P.heavy*(P.picks?.35:1))*(P.boost>0?1.38:1);
+/* the grapple gun reels you in, and lets go with a hop at the top */
+function reel(dt){const h=P.hook;if(!h)return;h.t+=dt;_a.copy(h.p).addScaledVector(h.n,.45).sub(P.head);const d=_a.length();if(P.grab||P.ghost||d<.75||h.t>2.6||h.t>.35&&h.old-d<dt*1.2&&(h.slow=(h.slow||0)+dt)>.25){P.hook=null;if(!P.ghost){P.vel.multiplyScalar(.35);P.vel.y=Math.max(P.vel.y,h.n.y>.5?1:3.6)}return}h.old=d;P.vel.copy(_a.multiplyScalar(Math.min(14,4+h.t*30)/d));P.grounded=false}
 const SOUND=[[/ground|cloth|canvas|paper/,'ground'],[/wood|boards|bark|pine|log|heart|plank|rope/,'wood'],[/steel|metal|rust|clad|van|yellow|teal|dark|green|stripe/,'metal']],kind=f=>{const k=kindOf(f);for(const[r,n]of SOUND)if(r.test(k))return n;return'stone'};
 const thud=(f,v,p)=>{play(kind(f),{p,g:.25+v*.8,r:1.15-v*.3});P.noise(v)};
 
@@ -41,7 +43,7 @@ function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDo
 /* where your two hands are when there are no controllers: things you hold sit in front of you */
 let sway=0;function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;for(const i of[0,1]){const h=P.hands[i],s=i?1:-1,it=h.held;_a.set(s*.24,-.24,-.46);_e.set(0,0,0);
     if(it&&it.type==='cam'){const f=P.finder;_a.set(lerp(.27,.155,f),lerp(-.25,-.085,f),lerp(-.52,-.2,f));if(run){_a.x+=.05;_a.y-=.1+.05*Math.sin(sway);_e.set(.35*Math.sin(sway*.5)-.25,-.5+.3*Math.sin(sway),.3)}else{_a.y+=.004*Math.sin(sway);_e.set(.006*Math.sin(sway*.7)*(1-f*.5),.006*Math.cos(sway*.5),0)}}
-    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
+    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it?.type==='tracker'){_a.set(.12,-.17+.006*Math.sin(sway),-.34);_e.set(-.25,.12,0)}else if(it?.type==='grapple'){_a.set(.2,-.18+.006*Math.sin(sway),-.4);_e.set(.05+run*.3,.04,0)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
     h.p.copy(_a).applyQuaternion(camera.quaternion).add(P.head);h.aim.copy(camera.quaternion).multiply(_q.setFromEuler(_e));h.q.copy(h.aim)}}
 
 /* ---------- VR ---------- */
@@ -76,4 +78,4 @@ function drawHands(dt){for(const h of vr){if(!h.src)continue;const s=VR.side(h),
     if(!h.m||h.m.side!==s){if(h.m)scene.remove(h.m);h.m=makeHand(s===0,true);if(!h.m)continue;h.m.side=s;scene.add(h.m)}h.m.visible=!P.ghost;h.m.position.copy(h.last);h.m.quaternion.copy(h.q);H.fingers=[H.held?.45+.5*v(0):.05+.95*v(0),H.held?.8:.1+.85*v(1),H.held?.6:0];bend(h.m,H.fingers,Math.min(1,dt*22));h.m.updateMatrixWorld(true);h.tip.set(-.034*(s?1:-1),.003,-.144).applyQuaternion(h.q).add(h.last)}}
 
 export function hold(p,shake,k=.25){rig.position.add(_a.copy(p).sub(P.head).multiplyScalar(k));rig.position.x+=(Math.random()-.5)*shake;rig.position.z+=(Math.random()-.5)*shake;rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);last.copy(P.head);P.vel.set(0,0,0)}
-export function tick(dt){P.heavy=(P.hands[0].held?.heavy||0)+(P.hands[1].held?.heavy||0);if(inVR())swing(dt);else{for(const h of vr)if(h.m)h.m.visible=false;if(!P.grab)walk(dt);else{camera.rotation.set(P.pitch,P.yaw,0,'YXZ');rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}fakeHands(dt)}camera.getWorldDirection(P.dir);P.down=P.dir.y<-.5?P.down+dt:0}
+export function tick(dt){if(P.boost>0)P.boost-=dt;reel(dt);P.heavy=(P.hands[0].held?.heavy||0)+(P.hands[1].held?.heavy||0);if(inVR())swing(dt);else{for(const h of vr)if(h.m)h.m.visible=false;if(!P.grab)walk(dt);else{camera.rotation.set(P.pitch,P.yaw,0,'YXZ');rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}fakeHands(dt)}camera.getWorldDirection(P.dir);P.down=P.dir.y<-.5?P.down+dt:0}

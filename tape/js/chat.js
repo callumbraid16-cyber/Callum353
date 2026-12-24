@@ -1,22 +1,24 @@
 // Talking to each other: typed messages, the phone you type on in VR, and what the walkie-talkies carry.
 import {T,V,$,cl,scene,camera,inVR,touch} from './core.js';import {G,net,ui} from './state.js';import {P} from './player.js';import {items,radio,ST,setCant,talk} from './items.js';
-import {mates,party} from './party.js';import {A,play,radioVoice,silenced,loud} from './audio.js';import {Panel,panels} from './hub.js';import {foes,noise} from './monsters.js';
+import {mates,party,isOpen} from './party.js';import {A,play,radioVoice,silenced,loud} from './audio.js';import {Panel,panels} from './hub.js';import {foes,noise} from './monsters.js';
 export const log=[],clean=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
 const name=u=>u===net.id()?'You':mates.get(u)?.name||party.list.find(q=>q.u===u)?.n||'Someone',rate=new Map();
-export function send(t){t=clean(t);if(!t)return;const d={t:'chat',m:t,g:P.ghost};net.send(d);show(net.id(),t,P.ghost);if(!party.on)setTimeout(()=>note('Nobody else is here yet. Join a room from the menu.'),400)}
+export function send(t){t=clean(t);if(!t)return;if(isOpen()&&!QUICK.includes(t)){note('Only quick messages work in an open room.');return}const d={t:'chat',m:t,g:P.ghost};net.send(d);show(net.id(),t,P.ghost);if(!party.on)setTimeout(()=>note('Nobody else is here yet. Join a room from the menu.'),400)}
 /* the dead can only be read by the dead, the same as with voices */
-net.on.chat=(d,f)=>{const m=clean(d.m);if(!m||silenced.has(f)||d.g&&!P.ghost&&G.stage!=='hub')return;const now=performance.now(),r=(rate.get(f)||[]).filter(t=>now-t<6000);if(r.length>5)return;r.push(now);rate.set(f,r);show(f,m,!!d.g);play('ping',{g:.4});if(inVR()&&!phone?.m.visible)ui.say(name(f)+': '+m,5)};
+net.on.chat=(d,f)=>{const m=clean(d.m);if(!m||(isOpen()?!QUICK.includes(m):silenced.has(f))||d.g&&!P.ghost&&G.stage!=='hub')return;const now=performance.now(),r=(rate.get(f)||[]).filter(t=>now-t<6000);if(r.length>5)return;r.push(now);rate.set(f,r);show(f,m,!!d.g);play('ping',{g:.4});if(inVR()&&!phone?.m.visible)ui.say(name(f)+': '+m,5)};
 function row(who,m,cls){const d=document.createElement('div'),b=document.createElement('b');if(who){b.textContent=who+' ';d.append(b)}d.append(m);d.className=cls;$('feed').append(d);while($('feed').children.length>8)$('feed').firstChild.remove();setTimeout(()=>d.classList.add('old'),12000)}
 function show(u,m,dead){log.push([name(u),m]);if(log.length>30)log.shift();row(name(u),m,(u===net.id()?'mine':'')+(dead?' dead':''));if(phone?.m.visible)phone.redraw()}
 const note=m=>{row('',m,'note');if(phone?.m.visible){log.push(['Note',m]);phone.redraw()}else if(inVR())ui.say(m,3)};
 /* typing with real keys, or with your thumbs */
 export const typing=()=>!$('chat').hidden;
-export function open(){if(typing())return;$('chat').hidden=false;document.body.classList.add('chatting');$('line').value='';$('line').focus()}
+export function open(){if(typing())return;$('chat').hidden=false;document.body.classList.add('chatting');$('line').value='';$('line').hidden=$('chat').lastElementChild.hidden=isOpen();$('line').focus()}
 export function close(){if(!typing())return;$('chat').hidden=true;document.body.classList.remove('chatting');$('line').blur()}
 $('chat').addEventListener('submit',e=>{e.preventDefault();const t=$('line').value;close();send(t)});$('line').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close()});$('line').addEventListener('blur',()=>setTimeout(close,120));
 
+$('quick').onpointerdown=e=>{const b=e.target.closest('button');if(b){e.preventDefault();close();send(b.textContent)}};
 /* ---------- the phone: VR only. Y takes it out, a finger types ---------- */
 let phone=null,text='';const F='"Barlow Condensed",sans-serif',KEYS=['1234567890','QWERTYUIOP','ASDFGHJKL?','ZXCVBNM,.!'],QUICK=['Run!','Look up','Behind you','Where are you?','I found something','Back to the van','Shh','Help me!'];
+setTimeout(()=>$('quick').replaceChildren(...QUICK.map(q=>Object.assign(document.createElement('button'),{type:'button',textContent:q}))));
 function paint(g,w,h,p){g.fillStyle='#101418';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font=`700 34px ${F}`;g.fillText('Crew chat',26,32);p.button(w-122,10,100,46,'Close',()=>phone.m.visible=false,{col:'#3a2020'});
   log.slice(-4).forEach(([n,m],i)=>{const y=84+i*37;g.font=`700 27px ${F}`;g.fillStyle=n==='You'?'#7fd0ff':'#ffb27a';g.fillText(n,26,y,170);const x=34+Math.min(170,g.measureText(n).width);g.fillStyle='#e8ecef';g.font=`500 27px ${F}`;g.fillText(m,x,y,w-x-24)});if(!log.length){g.fillStyle='#98a2aa';g.font=`500 27px ${F}`;g.fillText('Type with a finger, or press a quick message.',26,84)}
   QUICK.forEach((q,i)=>p.button(24+(i%4)*((w-48)/4),232+(i>>2)*50,(w-48)/4-8,44,q,()=>send(q),{col:'#27465c',big:1.15}));
