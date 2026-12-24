@@ -1,4 +1,4 @@
-// Shared building kit: random numbers, shapes, light baking and the .glb writer. Used by build_map.mjs and build_lab.mjs
+// Shared building kit: random numbers, shapes, light baking and the .glb writer. Used by the build_*.mjs files
 import * as T from 'three';import fs from 'node:fs';import {Worker} from 'node:worker_threads';
 const t0=Date.now(),log=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1)+'s',...a);
 let seed=20260;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},rr=(a,b)=>a+(b-a)*R();
