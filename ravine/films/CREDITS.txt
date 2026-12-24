@@ -1,0 +1,8 @@
+Films on the cinema TV. Both are open movies by the Blender Foundation, licensed under
+Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+
+sintel.mp4          Sintel. (c) copyright Blender Foundation | durian.blender.org
+tears_of_steel.mp4  Tears of Steel. (CC) Blender Foundation | mango.blender.org
+
+Changes: the picture was made smaller so it loads faster. Nothing was cut, credits included, and the sound is untouched.
+The Blender Foundation has nothing to do with this game.
