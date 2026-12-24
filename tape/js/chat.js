@@ -11,14 +11,14 @@ function show(u,m,dead){log.push([name(u),m]);if(log.length>30)log.shift();row(n
 const note=m=>{row('',m,'note');if(phone?.m.visible){log.push(['Note',m]);phone.redraw()}else if(inVR())ui.say(m,3)};
 /* typing with real keys, or with your thumbs */
 export const typing=()=>!$('chat').hidden;
-export function open(){if(typing())return;$('chat').hidden=false;document.body.classList.add('chatting');$('line').value='';$('line').hidden=$('chat').lastElementChild.hidden=isOpen();$('line').focus()}
+export function open(){if(typing())return;$('chat').hidden=false;document.body.classList.add('chatting');$('line').value='';$('line').readOnly=isOpen();$('line').placeholder=isOpen()?(touch?'Tap a message':'Press a number'):touch?'Message your crew':'Type, or press a number';$('chat').lastElementChild.hidden=isOpen();$('line').focus()}
 export function close(){if(!typing())return;$('chat').hidden=true;document.body.classList.remove('chatting');$('line').blur()}
-$('chat').addEventListener('submit',e=>{e.preventDefault();const t=$('line').value;close();send(t)});$('line').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close()});$('line').addEventListener('blur',()=>setTimeout(close,120));
+$('chat').addEventListener('submit',e=>{e.preventDefault();const t=$('line').value;close();send(t)});$('line').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close();else if(/^[1-8]$/.test(e.key)&&!$('line').value&&!touch){e.preventDefault();close();send(QUICK[e.key-1])}else if(isOpen()&&e.key.length===1)e.preventDefault()});$('line').addEventListener('blur',()=>setTimeout(close,120));
 
-$('quick').onpointerdown=e=>{const b=e.target.closest('button');if(b){e.preventDefault();close();send(b.textContent)}};
+$('quick').onpointerdown=e=>{const b=e.target.closest('button');if(b){e.preventDefault();close();send(b.dataset.m)}};
 /* ---------- the phone: VR only. Y takes it out, a finger types ---------- */
 let phone=null,text='';const F='"Barlow Condensed",sans-serif',KEYS=['1234567890','QWERTYUIOP','ASDFGHJKL?','ZXCVBNM,.!'],QUICK=['Run!','Look up','Behind you','Where are you?','I found something','Back to the van','Shh','Help me!'];
-setTimeout(()=>$('quick').replaceChildren(...QUICK.map(q=>Object.assign(document.createElement('button'),{type:'button',textContent:q}))));
+setTimeout(()=>$('quick').replaceChildren(...QUICK.map((q,i)=>{const b=document.createElement('button');b.type='button';b.dataset.m=q;b.textContent=(touch?'':i+1+'  ')+q;return b})));
 function paint(g,w,h,p){g.fillStyle='#101418';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font=`700 34px ${F}`;g.fillText('Crew chat',26,32);p.button(w-122,10,100,46,'Close',()=>phone.m.visible=false,{col:'#3a2020'});
   log.slice(-4).forEach(([n,m],i)=>{const y=84+i*37;g.font=`700 27px ${F}`;g.fillStyle=n==='You'?'#7fd0ff':'#ffb27a';g.fillText(n,26,y,170);const x=34+Math.min(170,g.measureText(n).width);g.fillStyle='#e8ecef';g.font=`500 27px ${F}`;g.fillText(m,x,y,w-x-24)});if(!log.length){g.fillStyle='#98a2aa';g.font=`500 27px ${F}`;g.fillText('Type with a finger, or press a quick message.',26,84)}
   QUICK.forEach((q,i)=>p.button(24+(i%4)*((w-48)/4),232+(i>>2)*50,(w-48)/4-8,44,q,()=>send(q),{col:'#27465c',big:1.15}));

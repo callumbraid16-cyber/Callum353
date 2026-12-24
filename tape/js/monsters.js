@@ -1,10 +1,10 @@
 // The four things out there, and the strange things that never move. The leader's game thinks for them; everyone else follows.
 import {T,V,cl,lerp,load,lit,lite,scene,U,rnd,pick,seeded,wrap,glowDot,L_NIGHT,inVR,screen} from './core.js';
 import {world,blocked,ray,flicker,floorAt} from './world.js';import {play,A,mimicVoice,radioClip} from './audio.js';import {models,items,ST,lit_,lamps,toys,setBurn,tell,radio} from './items.js';
-import {Ape} from './apes.js';import {part,shutterHead,mimicHead,coldOne} from './bodies.js';import * as Gore from './gore.js';import {P} from './player.js';import {G,net,lead,both,ui} from './state.js';import {setSubjects} from './film.js';
+import {Ape} from './apes.js';import {part,shutterHead,mimicHead,coldOne,TEX} from './bodies.js';import * as Gore from './gore.js';import {P} from './player.js';import {G,net,lead,both,ui} from './state.js';import {setSubjects} from './film.js';
 export const foes=[],odd=[];const _a=V(),_b=V(),_c=V(),_d=V(),DOWN=V(0,-1,0),yq=new T.Quaternion(),X=V(1,0,0);
 let everyone=()=>[];export const setPlayers=f=>everyone=f;
-const inVan=p=>{const s=world.spots.van;return!!s&&Math.hypot(p.x-s.p[0],p.z-s.p[2])<2.5&&Math.abs(p.y-s.p[1])<2.6};export const safe=inVan;
+const inVan=p=>{const s=world.spots.van;return!!s&&Math.hypot(p.x-s.p[0],p.z-s.p[2])<2.5&&Math.abs(p.y-s.p[1])<2.6};export const safe=inVan;export const loaded=async()=>{for(let i=0;i<60&&foes.some(m=>m.kind==='stalker'&&!m.ready);i++)await new Promise(r=>setTimeout(r,60))};
 const prey=()=>[...everyone().filter(q=>!q.ghost&&!q.grab&&!inVan(q.p)),...toys().filter(t=>!inVan(t.p)).map(t=>({u:'toy',toy:t,p:t.p.clone().setY(t.p.y+.8),d:X,down:true}))];
 const cone=(q,p,ang,far)=>{_a.copy(p).sub(q.p);const d=_a.length();return d<far&&_a.divideScalar(d||1).dot(q.d)>Math.cos(ang)&&!blocked(q.p,p)};
 // is light on this spot? Flashlights and the lamps of cameras that are filming
@@ -56,8 +56,8 @@ class Stalker extends Foe{constructor(){super('stalker','Shutter-Stalker',62,2.4
     if(d<9&&(this.brT=(this.brT||0)-dt)<0){this.brT=rnd(2.8,4);play('breath',{p:_c.copy(this.p).setY(this.p.y+1.9).clone(),g:1.3,r:.7})}
     this.guts.rotation.x=.12*Math.sin(t*1.7)+jerk*.4;this.guts.rotation.z=.1*Math.sin(t*1.2+1);if(d<20&&(this.drT=(this.drT||0)-dt)<0){this.drT=rnd(.5,1.4);Gore.drip(_c.copy(this.p).setY(this.p.y+.9).clone())}S('thighL','x',-q[7]*1.4);S('thighR','x',-q[7]*1.1);S('shinL','x',q[7]*2.4);S('shinR','x',q[7]*2);b.hips.position.y=lerp(b.hips.position.y,this.rest.hips.y-q[7]*.42,k);
     if(this.st==='drag'){const w=t*5;b.thighL.rotation.x=Math.sin(w)*.6;b.thighR.rotation.x=-Math.sin(w)*.6;b.shinL.rotation.x=.5;b.shinR.rotation.x=.5}}}
-function skin(m){const tex=m.map;m.map=m.normalMap=null;m.vertexColors=true;m.color.setRGB(.95,.96,.98);m.roughness=.5;lit(m,{glow:.02});const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.uniforms.tF={value:tex};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBP,vBN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;vBN=normal;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tF;varying vec3 vBP,vBN;').replace('#include <color_fragment>','vec3 w3=pow(abs(normalize(vBN)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 sq=vBP*1.45;vec3 sc=texture2D(tF,sq.zy).rgb*w3.x+texture2D(tF,sq.xz).rgb*w3.y+texture2D(tF,sq.xy).rgb*w3.z;diffuseColor.rgb*=vColor.rgb*mix(vec3(1.),sc*2.1,smoothstep(.55,.95,vColor.a));')};m.customProgramCacheKey=()=>'stalk';m.needsUpdate=true}
+function skin(m){m.map=m.normalMap=null;m.vertexColors=true;m.color.setRGB(.95,.96,.98);m.roughness=.5;lit(m,{glow:.02});const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.uniforms.tF=TEX.skin;s.uniforms.tR=TEX.meat;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBP,vBN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;vBN=normal;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tF,tR;varying vec3 vBP,vBN;').replace('#include <color_fragment>','vec3 w3=pow(abs(normalize(vBN)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 sq=vBP*3.4;vec3 sc=texture2D(tF,sq.zy).rgb*w3.x+texture2D(tF,sq.xz).rgb*w3.y+texture2D(tF,sq.xy).rgb*w3.z,sr=texture2D(tR,sq.yz).rgb*w3.x+texture2D(tR,sq.xz).rgb*w3.y+texture2D(tR,sq.yx).rgb*w3.z;float rw=smoothstep(.35,.7,(vColor.r-vColor.g)/max(vColor.r,.001));diffuseColor.rgb*=mix(vColor.rgb*sc*1.5,sr*.8,rw);')};m.customProgramCacheKey=()=>'stalk';m.needsUpdate=true}
 
 /* ---------- the Mimic: stands in dark corners as one of you and calls in your voices ---------- */
 const NAMES=['Dave','Cameraman','Big Tone','Kev'];

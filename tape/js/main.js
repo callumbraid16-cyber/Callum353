@@ -1,7 +1,7 @@
 // The night itself: garage, van, map, upload, home. Also the controls, the menu and what is written on your screen.
 import {T,V,$,cl,rnd,pick,scene,camera,rig,renderer,inVR,touch,quest,lite,L_SELF,L_NIGHT,U,load,screen,resize,lerp,glowDot} from './core.js';
 import * as W from './world.js';import * as Pl from './player.js';import {P,keys,joy,VR} from './player.js';import * as I from './items.js';import {items,ST} from './items.js';import * as Fi from './film.js';import * as Mo from './monsters.js';import * as Hub from './hub.js';import * as Pa from './party.js';import {party} from './party.js';
-import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as Chat from './chat.js';import * as Gore from './gore.js';import {loadGore} from './bodies.js';import * as S from './audio.js';import {play,A} from './audio.js';
+import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as Chat from './chat.js';import * as Gore from './gore.js';import {loadGore,TEX} from './bodies.js';import * as S from './audio.js';import {play,A} from './audio.js';
 const {world,torch}=W,_a=V(),num=n=>Math.round(n).toLocaleString('en-GB');
 export const game={G,P,items,I,Fi,Mo,Hub,W,Pa,net,Pl,A,S,Gore,Chat};if(/localhost/.test(location.hostname))window.tape=game;       // for tests
 /* ---------- words on the screen ---------- */
@@ -27,6 +27,8 @@ async function stage(name,seed,keep){Mo.end();Hub.clear();P.ghost=false;P.grab=n
   Pl.spawn(world.spots.spawn,side());if(name==='facility'&&!inVR())P.yaw+=Math.PI/4;Hub.vanSpots({lever,dock});P.picks=G.crew.picks;
   if(name==='hub'){Hub.garage();S.beds([['hum',.05],['wind',.05,.6]])}else{Mo.begin(seed);S.beds(world.map.outside?[['wind',.32],['hum',.02,.5]]:[['hum',.09],['wind',.13,.55]])}
   W.torch.intensity=0;for(const o of scene.children)if(o.isMesh)o.updateMatrixWorld()}
+/* get the monsters ready for the graphics chip while the screen is still black, so nothing stutters when one shows up */
+async function warm(){await Promise.race([Mo.loaded(),wait(4000)]);for(const t of Object.values(TEX))if(t.value.image)renderer.initTexture(t.value);await Promise.race([renderer.compileAsync(scene,camera).catch(()=>{}),wait(5000)])}
 /* everything the crew owns goes up on the wall */
 const dress=()=>{const s=G.crew.stock;if(!(s.cam>0)){s.cam=1;ui.say('No cameras left. The market lent you an old one.',5)}for(let i=0;i<4;i++)for(const k of Object.keys(I.TYPES))if((s[k]||0)>i)Hub.shelve(k)};
 async function lever(){if(moving)return;play('door',{p:V(...world.spots.lever.p),g:.8});
@@ -38,13 +40,13 @@ async function lever(){if(moving)return;play('door',{p:V(...world.spots.lever.p)
   const out=[{p:P.head,ghost:P.ghost},...net.mates()].filter(q=>!q.ghost&&!Mo.safe(q.p));if(out.length)both({t:'bye',s:15});else home(false)}
 net.on.lev=()=>{if(lead())lever()};
 net.on.bye=d=>{G.leaving=cl(+d.s||0,0,60);if(G.leaving){play('engine',{g:.5});ui.say('The van leaves in 15 seconds. Get in!',4)}else ui.say('Staying a little longer.',2)};
-net.on.go=async d=>{if(!Hub.MAPN[d.m]||moving)return;moving=true;if(d.c)G.crew=d.c;G.uploaded=0;G.reels=[];play('engine',{g:.8});await curtain(true,700);await stage(d.m,d.s|0,true);await wait(500);await curtain(false,900);moving=false;ui.say(first()?'Take your gear off the rack in the van. Find something strange, and film it.':pick(['Film something. Bring it back.','The van leaves at 3:33. With or without you.','Keep your voice down out there.']),6)};
+net.on.go=async d=>{if(!Hub.MAPN[d.m]||moving)return;moving=true;if(d.c)G.crew=d.c;G.uploaded=0;G.reels=[];play('engine',{g:.8});await curtain(true,700);await stage(d.m,d.s|0,true);await warm();await curtain(false,900);moving=false;ui.say(first()?'Take your gear off the rack in the van. Find something strange, and film it.':pick(['Film something. Bring it back.','The van leaves at 3:33. With or without you.','Keep your voice down out there.']),6)};
 const first=()=>!mine.seen;
 /* going home. The leader adds everything up */
 function home(wipe){if(moving)return;both({t:'home',w:wipe})}
 net.on.home=async d=>{if(moving||G.stage==='hub')return;moving=true;const w=!!d.w;play(w?'sting':'engine',{g:.7});
   // cameras that made it to the van still count, even if you did not
-  for(const it of[...items.values()])if(it.type==='cam'&&it.own===net.id()&&Mo.safe(it.p)&&Fi.has(it))send(it);
+  for(const it of[...items.values()])if(it.type==='cam'&&Mo.safe(it.p))develop(it);
   if(!w&&!Mo.safe(P.head)&&!P.ghost)ui.say('The van left without you.',4);
   await curtain(true,w?1400:900);await wait(lead()?700:300);mine.seen=true;
   if(lead()){const s=G.crew.stock;for(const it of items.values())if(Mo.safe(it.p)&&!((it.type==='flare'||it.type==='glow')&&it.d.lit))s[it.type]=(s[it.type]||0)+1;const r=count();net.send({t:'res',r,c:G.crew});await arrive(r)}else setTimeout(()=>{if(moving&&G.stage!=='hub')arrive(null)},6000)};
@@ -52,9 +54,11 @@ net.on.res=d=>{if(d.c)G.crew=d.c;if(moving)arrive(Array.isArray(d.r)?d.r.slice(0
 async function arrive(r){Fi.forgetAll();await stage('hub',0,false);if(lead()){dress();save()}else net.send({t:'want'});Hub.premiere(G.reels);if(r)Hub.verdict(r);Hub.redraw();await curtain(false,900);moving=false;if(r&&!G.reels.length)ui.say(r[0]+' '+r[1],5);else if(G.reels.length)ui.say('Movie night. Watch the TV.',4)}
 function count(){const c=G.crew,v=G.uploaded,pay=Math.round(v/14);c.banked+=v;c.cash+=pay;c.best=Math.max(c.best,v);let r=[num(v)+' views',v?`You made $${num(pay)} tonight.`:'Nothing made it back to the van.',''];if(c.banked>=c.quota){const b=60+c.week*40;c.cash+=b;r[2]=`Target hit! $${b} bonus. Week ${c.week+1} starts now.`;c.week++;c.day=1;c.banked=0;c.quota=Math.round(c.quota*1.65/100)*100}else if(++c.day>3){r=['Cancelled',`You needed ${num(c.quota)} views and got ${num(c.banked)}.`,'The crew starts again from nothing.'];const b=c.best;Object.assign(c,fresh(),{best:b})}else r[2]=`${num(c.quota-c.banked)} more views in ${4-c.day} night${c.day===3?'':'s'}.`;return r}
 /* ---------- uploading at the van ---------- */
-let up=null;function send(it){const r=Fi.develop(it);if(!r)return;r.by=mine.name||'You';it.d.bat=1;it.d.tape=0;I.tell(it);both({t:'reel',r})}
+/* what you filmed stays on your own machine, whoever carries the camera home. So everyone who filmed on it sends their part */
+let up=null;const mark=it=>Fi.has(it)||it.d.tape>0,develop=it=>{const r=Fi.has(it)&&Fi.develop(it);if(r){r.by=(party.on&&party.list.find(q=>q.u===net.id())?.n)||mine.name||'You';both({t:'reel',r})}};
+function send(it){it.d.rec=false;both({t:'dev',id:it.id});it.d.bat=1;it.d.tape=0;I.tell(it)}net.on.dev=d=>{const it=items.get(d.id);if(it)develop(it)};
 net.on.reel=d=>{const r=d.r;if(!r||!Number.isFinite(r.all)||!Array.isArray(r.clips))return;const all=cl(Math.round(r.all),0,1e6);G.uploaded+=all;G.reels.push({by:String(r.by||'').slice(0,16),all,clips:r.clips.slice(0,4).map(c=>({v:+c.v||0,tags:(Array.isArray(c.tags)?c.tags:[]).slice(0,3).map(t=>[String(t[0]).slice(0,30),+t[1]||0]),f:(Array.isArray(c.f)?c.f:[]).slice(0,14).filter(s=>typeof s==='string'&&s.startsWith('data:image/jpeg;base64,'))}))});ui.say(`${num(all)} views uploaded.`,3);play('buy',{g:.5})};
-function dock(){if(up)return;const it=I.held('cam')||I.carried().find(i=>i.type==='cam'&&Fi.has(i));if(!it){ui.say('You need a camera with footage on it.',2.5);play('no',{g:.4});return}I.record(it,false);if(!Fi.has(it)){ui.say('There is nothing worth uploading on this tape.',3);play('no',{g:.4});return}up={it,t:0};play('beep',{g:.4})}
+function dock(){if(up)return;const it=I.held('cam')||I.carried().find(i=>i.type==='cam'&&mark(i));if(!it){ui.say('You need a camera with footage on it.',2.5);play('no',{g:.4});return}I.record(it,false);if(!mark(it)){ui.say('There is nothing worth uploading on this tape.',3);play('no',{g:.4});return}up={it,t:0};play('beep',{g:.4})}
 
 /* ---------- caught ---------- */
 let shake=0,warned=false,wiped=0;
@@ -66,7 +70,7 @@ net.on.brk=d=>{const m=Mo.foes[d.i];if(lead()&&m?.who){m.burn('flare',m.p.clone(
 const fallen=new Map(),forget=u=>{const f=fallen.get(u);if(f){scene.remove(f.m);fallen.delete(u)}};let shock=null;
 net.on.fell=(d,f)=>{if(!Array.isArray(d.p)||!d.p.every(Number.isFinite))return;forget(f);const m=glowDot(0xff3040,.5);m.position.set(...d.p);m.position.y+=.35;scene.add(m);fallen.set(f,{p:V(...d.p),m})};
 I.on.medkit=it=>{if(shock)return;let b=null,bd=3;for(const[u,f]of fallen){const d=f.p.distanceTo(P.head);if(d<bd){bd=d;b=u}}if(!b){ui.say(fallen.size?'Get closer to your friend. Look for the red light.':'Nobody here needs it. Use it next to a dead friend.',3);play('no',{g:.3});return}shock={u:b,it,t:0};play('charge',{p:P.head.clone(),g:.6});ui.say('Charging. Stay close.',3)};
-function shocking(dt){for(const f of fallen.values())f.m.scale.setScalar(.3+.35*Math.max(0,Math.sin(U.time.value*5)));if(!shock)return;const f=fallen.get(shock.u);shock.t+=dt;if(!f||P.ghost||P.grab||f.p.distanceTo(P.head)>3.6||items.get(shock.it.id)!==shock.it){shock=null;ui.say('It stopped charging.',2);return}if(shock.t>3){const u=shock.u;I.vanish(shock.it);shock=null;P.noise(1);both({t:'revive',u})}}
+function shocking(dt){for(const u of fallen.keys())if(u!==net.id()&&u!=='me'&&!Pa.mates.has(u))forget(u);for(const f of fallen.values())f.m.scale.setScalar(.3+.35*Math.max(0,Math.sin(U.time.value*5)));if(!shock)return;const f=fallen.get(shock.u);shock.t+=dt;if(!f||P.ghost||P.grab||f.p.distanceTo(P.head)>3.6||items.get(shock.it.id)!==shock.it){shock=null;ui.say('It stopped charging.',2);return}if(shock.t>3){const u=shock.u;I.vanish(shock.it);shock=null;P.noise(1);both({t:'revive',u})}}
 net.on.revive=d=>{const f=fallen.get(d.u);if(!f)return;const p=f.p.clone();forget(d.u);play('flash',{p,g:1.5,ref:6});play('breath',{p,g:1.6});if(d.u!==net.id()){ui.say((Pa.mates.get(d.u)?.name||'Your friend')+' is back!',3);return}if(!P.ghost)return;P.ghost=false;P.night=false;Pl.spawn({p:p.toArray(),a:P.yaw});ui.say('You are alive again. Pick up your gear and run.',4)};
 function fall(){const c=world.nav?.near(P.head.x,P.head.z,5),p=c?world.nav.at(...c):P.head.clone();both({t:'fell',p:p.toArray().map(v=>+v.toFixed(2))});const k=I.carried().find(i=>i.type==='medkit');if(k&&!net.mates().some(m=>!m.ghost)){I.vanish(k);setTimeout(()=>{if(P.ghost&&!moving)both({t:'revive',u:net.id()})},3000)}}
 function struggle(dt){const g=P.grab,m=Mo.foes[g.i];if(!m){P.grab=null;return}g.t+=dt;if(!lead()&&g.t>12){P.grab=null;return}
@@ -138,6 +142,8 @@ function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=
   U.nv.value=P.ghost?.09:0;if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
   if((sayT-=dt)<0&&lastSay){lastSay='';$('say').className='';paintSub()}pops.forEach(p=>p[2]-=dt);if(pops.length&&pops[0][2]<0){pops.shift();paintSub()}sub.m.visible=inVR()&&(sayT>0||pops.length>0);
   if((hudT-=dt)<0){hudT=.1;hud()}renderer.render(scene,camera)}
+/* the browser stops drawing when this tab is hidden. If friends are here the night has to go on without you looking */
+setInterval(()=>{if(!document.hidden||!party.on||inVR()||moving||!world.bvh)return;for(let i=0;i<20;i++){const dt=.05;I.tick(dt,Pa.mates,Mo.foes);if(P.grab)struggle(dt);Mo.tick(dt);night(dt);if(moving)break}Pa.tick(1);last=performance.now()},1000);
 const tq=new T.Quaternion();
 function night(dt){if(G.stage==='hub'){Hub.vanScreen({});return}G.t+=dt;if(up){up.t+=dt/3.2;if(!Mo.safe(P.head)||P.grab){up=null;ui.say('Upload stopped. Stay in the van.',3)}else if(up.t>=1){send(up.it);up=null}}
   Hub.vanScreen({busy:up?.t||0,up:G.uploaded,clock:clock()});const L=G.limit-G.t;if(L<60&&!warned){warned=true;play('engine',{p:V(...world.spots.van.p),g:1.6,ref:14});ui.say('One minute left. Get your cameras to the van!',5)}
