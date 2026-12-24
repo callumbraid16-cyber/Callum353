@@ -1,6 +1,6 @@
 // Rooms for The Ravine. Everyone in a room connects to one player, the "host", who passes messages on.
 // If the host leaves, whoever gets there first takes over. Players only find each other through PeerJS's free public server.
-export const VERSION=10,MAX=8;
+export const VERSION=11,MAX=8;
 const now=()=>performance.now(),str=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,n);
 const okId=u=>typeof u==='string'&&/^[a-z0-9]{10}$/.test(u);
 export function makeNet(H,OPT={}){
