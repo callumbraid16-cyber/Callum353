@@ -10,6 +10,8 @@ export function makeSandbox(X){
   const {T,V,cl,scene,camera,rig,renderer,lite,coarse,burst,hands,FX,GRIPQ,RODQ,RAYQ,side}=X,$=i=>document.getElementById(i),rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),pick=L=>L[Math.random()*L.length|0],now=()=>performance.now();
   const W={eye:0,ready:false,msg:'',as:'ape',weapon:'axe',skin:'pale',time:'day',count:lite?6:14,mood:'mixed',slow:false,hp:100,list:[]},look=makeLook({T,renderer,lite}),gore=makeGore({T,scene,lite}),arms=makeWeapons({T}),root=new T.Group(),UP=V(0,1,0),DN=V(0,-1,0);
   root.position.x=FX;root.visible=false;scene.add(root);let info,data,hub,started=false,parts=0,active=false,t=0,want=0,sun={},stage=[],board,rack=[],boardC,boardT,shown='',hot=-1,touched=[0,0],portal;
+  // a weapon made after you arrive needs the sky to reflect too, or its metal is black
+  {const mk=arms.make;arms.make=id=>{const o=mk(id);if(active){o.material.envMap=look.env();o.material.envMapIntensity=.8}return o}}
   const v0=V(),v1=V(),v2=V(),v3=V(),v4=V(),v5=V(),q0=new T.Quaternion(),q1=new T.Quaternion(),q2=new T.Quaternion(),ray=new T.Ray(),mm=new T.Matrix4(),e0=new T.Euler();
   const rayHit=(o,d,L)=>{ray.origin.copy(o);ray.direction.copy(d);const h=data.bvh.raycastFirst(ray,T.DoubleSide);return h&&h.distance<=L?h:null},floor=(x,y,z)=>{const h=rayHit(v5.set(x,y,z),DN,60);return h?h.point.y:0};
   /* ================= loading ================= */
