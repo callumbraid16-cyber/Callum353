@@ -4,7 +4,7 @@
  "type": "module",
  "scripts": {
   "lab": "python maps/lab.py /tmp/lab_raw.glb && python remaster/remaster.py /tmp/lab_raw.glb ../lab.glb",
-  "build": "node build_map.mjs && npm run lab && node build_woods.mjs && node build_monster.mjs && node build_monster.mjs lite && python body/ape.py && python body/ape.py lite && python body/beasts.py && python body/beasts.py lite && node build_mine.mjs && node build_maw.mjs && node build_maw.mjs lite"
+  "build": "node build_map.mjs && npm run lab && node build_woods.mjs && python body/monster.py && python body/monster.py lite && python body/ape.py && python body/ape.py lite && python body/beasts.py && python body/beasts.py lite && node build_mine.mjs && node build_maw.mjs && node build_maw.mjs lite"
  },
  "dependencies": {
   "three": "0.170.0",

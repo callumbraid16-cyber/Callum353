@@ -34,13 +34,14 @@ class Beast:
         for b,v in L.items():W[:,b]=v
         W=np.exp(-(W-W.min(1,keepdims=True))/(s.k*.45));return W
     def put(s,P,N,C,a,F,W=None):
+        if callable(W):W=W(P)
         if isinstance(W,str):w=np.zeros((len(P),len(s.B)));w[:,s.id[W]]=1;W=w
         elif W is None:W=s.pull(P)
         o=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,o,1);w=np.where(w<.02,0,w);w/=w.sum(1,keepdims=True);T_=[]
         for f in F:T_+=[(f[0],f[i],f[i+1]) for i in range(1,len(f)-1)]
         s.out.append((P,N,np.c_[cl(C),np.full(len(P),a) if np.isscalar(a) else a],o,w,np.array(T_)))
     def tube(s,P,w,c,a=.2,h=None,sides=8,bone=None):
-        P=np.asarray(P,float);v,F=tube(P,w,h,sides=sides if not LITE else max(5,sides*2//3));n=len(v)//len(P);o=np.repeat(P,n,0);s.put(v,nrm(v-o),c(v) if callable(c) else col(c,len(v)),a,F,bone)
+        P=np.asarray(P,float);v,F=tube(P,w,h,sides=sides if not LITE else max(5,sides*2//3));F=[f[::-1] for f in F];n=len(v)//len(P);o=np.repeat(P,n,0);s.put(v,nrm(v-o),c(v) if callable(c) else col(c,len(v)),a,F,bone)
     def solid(s,f,lo,hi,S,c,a,bone=None,n=None):
         P,F=net(f,V(*lo),V(*hi),S*Q);o=mesh('x',P,F)
         if n:thin(o,n//(3 if LITE else 1))
