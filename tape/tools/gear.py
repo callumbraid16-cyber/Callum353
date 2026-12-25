@@ -89,6 +89,51 @@ cyl('yellow', (0, 0, -.06), (0, 0, .05), .032, 20); cyl('steel', (0, 0, .05), (0
 thing('drink')
 box('yellow', (0, 0, .01), (.2, .1, .15), bev=.018); box('black', (0, .052, .012), (.17, .006, .115), bev=.003); [box('~glowwarm', ((k - 1) * .052, .0565, .012), (.044, .003, .095)) for k in range(3)]; tube('black', [(-.112, 0, .02), (-.112, -.01, .13), (.112, -.01, .13), (.112, 0, .02)], .009, 7); [box('rubber', (s * .075, 0, -.075), (.03, .13, .02), bev=.006) for s in (-1, 1)]; [box('dark', (0, -.054, -.03 + k * .022), (.15, .014, .007)) for k in range(5)]
 thing('lamp')
+# ---------- the free table ----------
+# firecrackers: a red bundle with one fuse
+for x, z in ((-.022, -.013), (.022, -.013), (0, .024), (-.044, .024), (.044, .024), (0, -.05)): cyl('red', (x, -.07, z), (x, .06, z), .021, 12); cyl('paper', (x, .058, z), (x, .064, z), .017, 10); cyl('yellow', (x, -.03, z), (x, -.015, z), .0216, 12, cap=False)
+tube('rope', [(0, .06, .01), (.01, .1, .02), (-.01, .13, .05), (.015, .15, .06)], .004, 5); tube('rope', [(math.cos(a) * .072, -.005, -.004 + math.sin(a) * .06) for a in np.linspace(0, 2 * PI, 19)], .004, 5, cap=False)
+thing('bangers')
+# sky rocket
+cyl('wood', (.028, -.3, 0), (.028, .16, 0), .006, 6); cyl('red', (0, -.02, 0), (0, .17, 0), .028, 16); cyl('white', (0, .03, 0), (0, .06, 0), .0285, 16, cap=False); cyl('white', (0, .09, 0), (0, .12, 0), .0285, 16, cap=False); cyl('yellow', (0, .17, 0), (0, .25, 0), .036, 16, .001); cyl('dark', (0, -.035, 0), (0, -.02, 0), .02, 12); tube('rope', [(0, -.035, 0), (-.01, -.07, .01), (.005, -.09, 0)], .003, 5)
+for k in range(3): a = k * 2 * PI / 3 + .5; box('yellow', (math.cos(a) * .04, .0, math.sin(a) * .04), (.034, .05, .004), ry=-a, bev=.001)
+thing('rocket')
+# banana peel, lying flat, inside showing
+for k in range(5):
+    a = k * 2 * PI / 5 + .3; c, s = math.cos(a), math.sin(a); L = .15 + .03 * (k % 2)
+    tube('yellow', [(0, 0, .034), (c * .04, s * .04, .038), (c * .09, s * .09, .022), (c * L, s * L, .008)], [.02, .024, .02, .005], 8, .06, k); tube('paper', [(c * .03, s * .03, .05), (c * .07, s * .07, .042), (c * .115, s * .115, .026)], [.011, .013, .006], 6, .05, k)
+cyl('yellow', (0, 0, .04), (.012, .006, .1), .013, 8, .008); cyl('dark', (.012, .006, .1), (.014, .007, .112), .009, 8)
+thing('peel')
+# salt, and the ring it pours
+cyl('white', (0, 0, 0), (0, 0, .2), .055, 24); cyl('teal', (0, 0, .03), (0, 0, .15), .0555, 24, cap=False); cyl('steel', (0, 0, .2), (0, 0, .207), .056, 24); box('steel', (.02, 0, .214), (.03, .022, .012), bev=.002); text('white', 'SALT', (0, -.0565, .092), .038, rz=0, deep=.0008); text('white', 'SALT', (0, .0565, .092), .038, rz=PI, deep=.0008)
+thing('salt')
+for k in range(150): a = k / 150 * 2 * PI; r = 1.6 + rr(-.045, .045); ball('white', (math.cos(a) * r, math.sin(a) * r, .006), (rr(.03, .06), rr(.03, .06), rr(.008, .02)), 1, .2, k)
+thing('saltring')
+# spring pad
+cyl('black', (0, 0, 0), (0, 0, .035), .3, 28, .28); tube('steel', [(math.cos(a) * .17, math.sin(a) * .17, .035 + a / (8 * PI) * .15) for a in np.linspace(0, 8 * PI, 90)], .014, 7); cyl('red', (0, 0, .185), (0, 0, .225), .28, 28); tube('black', [(math.cos(a) * .28, math.sin(a) * .28, .205) for a in np.linspace(0, 2 * PI, 33)], .016, 7, cap=False); cyl('yellow', (0, 0, .224), (0, 0, .229), .17, 24); cyl('red', (0, 0, .228), (0, 0, .232), .11, 24); cyl('yellow', (0, 0, .231), (0, 0, .235), .05, 18)
+thing('spring')
+# umbrella: the stick, then the top open and shut
+cyl('steel', (0, 0, -.12), (0, 0, .8), .007, 8); cyl('wood', (0, 0, -.16), (0, 0, .06), .016, 10); tube('wood', [(0, 0, -.16), (0, -.01, -.21), (0, -.045, -.235), (0, -.08, -.21), (0, -.085, -.18)], .016, 9); cyl('steel', (0, 0, .8), (0, 0, .85), .006, 6, .001)
+thing('umbrella')
+pts = [(.62, .56), (.7, .44), (.765, .26), (.8, .012)]
+for k in range(8):
+    a, b = k * PI / 4, (k + 1) * PI / 4; m = 'red' if k % 2 else 'white'
+    for (z0, r0), (z1, r1) in zip(pts, pts[1:]):
+        P_ = [(math.cos(a) * r0, math.sin(a) * r0, z0), (math.cos(b) * r0, math.sin(b) * r0, z0), (math.cos(b) * r1, math.sin(b) * r1, z1), (math.cos(a) * r1, math.sin(a) * r1, z1)]
+        quad(m, *P_); quad(m, *[(x, y, z - .004) for x, y, z in P_[::-1]], .55)
+    tube('dark', [(0, 0, .56), (math.cos(a) * .25, math.sin(a) * .25, .755)], .003, 4); tube('dark', [(math.cos(a) * r, math.sin(a) * r, z - .006) for z, r in pts], .003, 4)
+thing('umbopen')
+cyl('red', (0, 0, .2), (0, 0, .3), .022, 12, .04); cyl('red', (0, 0, .3), (0, 0, .8), .04, 12, .009); cyl('white', (0, 0, .34), (0, 0, .37), .041, 12, .039)
+thing('umbshut')
+# air horn. +y is where it blows
+cyl('teal', (0, 0, -.13), (0, 0, .03), .036, 20); cyl('white', (0, 0, -.09), (0, 0, -.02), .0365, 20, cap=False); cyl('steel', (0, 0, .03), (0, 0, .045), .034, 20, .022); box('red', (0, 0, .06), (.05, .06, .035), bev=.008); box('red', (0, -.03, .082), (.026, .045, .012), bev=.004); cyl('red', (0, .02, .062), (0, .09, .062), .013, 14, .022); cyl('red', (0, .09, .062), (0, .17, .062), .022, 20, .062, cap=False); cyl('black', (0, .13, .062), (0, .131, .062), .038, 18)
+thing('horn')
+# a cardboard box with a slot to look out of. 0,0,0 is where your eyes are. Seen from inside it is only dark
+for m, nm in (('boards', 'box'), ('boards', 'boxin')):
+    for x in (-1, 1): box(m, (x * .34, 0, -.2), (.016, .68, .68))
+    box(m, (0, -.34, -.2), (.68, .016, .68)); box(m, (0, 0, .14), (.69, .69, .014)); box(m, (0, .34, .115), (.68, .016, .05)); box(m, (0, .34, -.315), (.68, .016, .45)); [box(m, (x * .305, .34, 0), (.07, .016, .19)) for x in (-1, 1)]
+    if nm == 'box': box('yellow', (0, 0, .149), (.07, .69, .003)); box('yellow', (0, .35, -.24), (.07, .003, .3)); text('black', 'NOT AN APE', (0, .35, -.36), .085, rz=PI, deep=.001); text('red', 'FRAGILE', (0, -.35, -.2), .1, rz=0, deep=.001)
+    thing(nm)
 # ---------- tripod, picks ----------
 box('black', (0, 0, 0), (.09, .09, .03), bev=.008); cyl('steel', (0, 0, -.25), (0, 0, 0), .015, 8); cyl('dark', (0, 0, -.3), (0, 0, -.2), .032, 10)
 for a in (.5, 2.6, 4.7): cyl('dark', (0, 0, -.24), (math.cos(a) * .24, math.sin(a) * .24, -.62), .013, 7); cyl('steel', (math.cos(a) * .24, math.sin(a) * .24, -.62), (math.cos(a) * .4, math.sin(a) * .4, -.98), .009, 6); ball('rubber', (math.cos(a) * .4, math.sin(a) * .4, -.98), .018, 1)

@@ -13,6 +13,7 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   T('grab',.09,s=>low(.6)*Math.exp(-s*55));T('no',.22,s=>saw(s*140)*Math.exp(-s*8));T('buy',.5,(s,k)=>(Math.sin(s*TAU*1046)+Math.sin(s*TAU*(k>.2?1568:1318)))*Math.exp(-s*7));
   T('flash',.35,s=>N()*Math.exp(-s*40)+.3*Math.sin(s*TAU*(3000-s*4000))*Math.exp(-s*14));T('charge',2.4,(s,k)=>Math.sin(ph(900+k*5200)*TAU)*.4*Math.sin(k*3.14));
   T('ignite',1.1,(s,k)=>{l+=(N()-l)*.7;return l*(Math.exp(-s*3)+.2)*(1-k)});T('hiss',2,()=>{l+=(N()-l)*.8;return(N()-l)*.6});
+  T('bang',.5,s=>Math.tanh((N()*Math.exp(-s*45)*3+low(.25)*Math.exp(-s*13)*4)));T('spring',.8,(s,k)=>{a+=(170+330*k+60*Math.sin(s*70))/sr;return Math.sin(a*TAU)*Math.exp(-s*5)});T('horn',1.1,(s,k)=>{a+=437/sr;b+=553/sr;return Math.tanh((saw(a)+saw(b)+.25*N())*2.2)*Math.min(1,s*60)*Math.min(1,(1-k)*9)});
   T('beep',.14,s=>Math.sin(s*TAU*1900)*Math.exp(-s*12));
   T('scream',2,(s,k)=>{h+=(N()-h)*.02;const f=(480+860*Math.sin(Math.min(1,k*3)*1.57)-360*k*k)*(1+h*1.7+.05*Math.sin(s*190));a+=f/sr;b+=f*1.507/sr;return Math.tanh((saw(a)*.5+saw(b)*.4+N()*.5)*2.4*(.7+.3*Math.sin(s*430)))*Math.min(1,s*40)*Math.pow(1-k,.7)});
   T('growl',2.6,(s,k)=>{low(.05);a+=(44+9*Math.sin(s*2.1)+l*30)/sr;b+=59/sr;return Math.tanh((saw(a)+.6*saw(b)+l*3)*1.8)*(.55+.45*Math.sin(s*68))*Math.sin(k*3.14)});
