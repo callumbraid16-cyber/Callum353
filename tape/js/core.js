@@ -20,8 +20,9 @@ export const camera=new T.PerspectiveCamera(74,1,.05,260),rig=new T.Group();rig.
 export const resize=()=>{if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()};addEventListener('resize',resize);resize();
 export const inVR=()=>renderer.xr.isPresenting;
 
-/* layers: 0 everything, 1 only seen through a night vision lens, 2 only seen by the cameras' own picture and mirrors (your own body) */
-export const L_NIGHT=1,L_SELF=2;
+/* layers: 0 everything, 3 only seen through a night vision lens, 4 only seen by the cameras' own picture and mirrors (your own body).
+   Never use 1 or 2: in VR three.js shows those to your left and your right eye */
+export const L_NIGHT=3,L_SELF=4;
 
 /* light that reaches everything a little (amb), the lamps baked in Blender (uLight), and how much a night vision lens adds (uNV) */
 export const U={amb:{value:new T.Color(0x0a0e12)},light:{value:1},nv:{value:0},time:{value:0},gust:{value:.3},beamP:{value:V()},beamD:{value:V(0,0,-1)},beamK:{value:0}};

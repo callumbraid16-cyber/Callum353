@@ -105,7 +105,9 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyC')I.talk(false)
 addEventListener('mousemove',e=>{if(locked()&&live()){const k=.0021*(1-.45*P.finder);P.yaw-=e.movementX*k;P.pitch=cl(P.pitch-e.movementY*k,-1.5,1.5)}});
 addEventListener('mousedown',e=>{if(touch||!locked()||!live())return;if(e.button===0)useIt();if(e.button===2)aimHeld=true});addEventListener('mouseup',e=>{if(e.button===0&&!keys.KeyC)I.talk(false);if(e.button===2)aimHeld=false});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(!live()||P.ghost)return;for(let i=1;i<=4;i++){const s=(I.sel+(e.deltaY>0?i:-i)+8)%4;if(I.belt[s]){I.choose(s);break}}},{passive:true});
-document.addEventListener('pointerlockchange',()=>{if(!locked()&&!touch&&!inVR()&&started)show(true)});
+document.addEventListener('pointerlockchange',()=>{if(locked()||touch||inVR()||!started)return;if(Chat.letGo()){relock();return}if(!Chat.typing())show(true)});
+// the mouse is yours while you type, and goes back to looking around afterwards
+const relock=()=>{if(!menu&&!touch&&!inVR()&&!locked()&&!Chat.typing())renderer.domElement.requestPointerLock?.()?.catch?.(()=>{})};Chat.onClose(relock);renderer.domElement.addEventListener('click',relock);
 /* thumbs: the left side walks, the right side looks */
 const T_=new Map();if(touch){document.body.classList.add('touch');const el=renderer.domElement;el.addEventListener('pointerdown',e=>{if(!live())return;const L=e.clientX<innerWidth*.42;T_.set(e.pointerId,{L,x:e.clientX,y:e.clientY,t:performance.now(),m:0});el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{const q=T_.get(e.pointerId);if(!q)return;if(q.L){joy.x=cl((e.clientX-q.x)/55,-1,1);joy.y=cl((e.clientY-q.y)/55,-1,1)}else{P.yaw-=(e.clientX-q.x)*.0052;P.pitch=cl(P.pitch-(e.clientY-q.y)*.0052,-1.5,1.5);q.m+=Math.abs(e.clientX-q.x)+Math.abs(e.clientY-q.y);q.x=e.clientX;q.y=e.clientY}});const off=e=>{const q=T_.get(e.pointerId);T_.delete(e.pointerId);if(!q)return;if(q.L)joy.x=joy.y=0;else if(q.m<8&&performance.now()-q.t<300)act()};el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
   const B=(id,f,g)=>{$(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});if(g)for(const n of['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,g)};B('bJump',()=>{P.jump=true;jumpTap()},()=>P.jump=false);B('bUse',()=>I.use(1),()=>I.talk(false));B('bChat',Chat.open);B('bRadio',()=>I.talk(true),()=>I.talk(false));B('bGrab',act);B('bThrow',I.toss);B('bAim',()=>aimHeld=!aimHeld);B('bLight',light);B('bNight',nv);B('bNext',()=>{for(let i=1;i<=4;i++){const s=(I.sel+i)%4;if(I.belt[s]){I.choose(s);break}}});B('bMenu',()=>show(true))}
@@ -140,7 +142,7 @@ function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=
   self_.set(Pa.myPose());self_.tick(dt);self_.show(!P.ghost);
   // flashlight: in your left hand in VR when it is empty, else on your head
   torch.intensity=P.torch&&!P.ghost&&G.stage!=='hub'?(torch.map?42:30)*W.flicker.k*(P.finder>.6||P.night&&G.crew.lens?.35:1):0;_a.set(inVR()?0:.12,-.06,0).applyQuaternion(camera.getWorldQuaternion(tq)).add(P.head);torch.position.copy(_a);const vl=inVR()&&VR.of(0)&&!P.hands[0].held;if(vl){torch.position.copy(P.hands[0].p);torch.target.position.set(0,0,-6).applyQuaternion(P.hands[0].aim).add(P.hands[0].p)}else torch.target.position.copy(P.dir).multiplyScalar(6).add(_a);
-  Feel.tick(dt,Pa.mates,Mo.foes);W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
+  Feel.tick(dt,Pa.mates,Mo.foes,Mo.stalked());W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
   U.nv.value=P.ghost?.09:0;if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
   if((sayT-=dt)<0&&lastSay){lastSay='';$('say').className='';paintSub()}pops.forEach(p=>p[2]-=dt);if(pops.length&&pops[0][2]<0){pops.shift();paintSub()}sub.m.visible=inVR()&&(sayT>0||pops.length>0);
   if((hudT-=dt)<0){hudT=.1;hud()}renderer.render(scene,camera)}

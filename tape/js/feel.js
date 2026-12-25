@@ -27,9 +27,10 @@ const shadeMat=new T.MeshBasicMaterial({map:dot,color:0,transparent:true,opacity
 const OUT=[['owl',.8,18],['rustle',.9,9],['crack',.8,15],['rustle',.7,14],['creak',.45,13]],IN=[['groan',.8,16],['drip',.7,6],['drip',.6,9],['clang',.6,20],['drip',.7,7],['door',.35,20]];let quietT=6;
 function ambience(dt){if((quietT-=dt)>0||G.stage==='hub'||!world.map)return;const o=world.map.outside;quietT=o?rnd(5,14):rnd(2.5,9);const[n,g,d]=pick(o?OUT:IN),a=rnd(6.28);play(n,{p:V(P.head.x+Math.cos(a)*d,P.head.y+(n==='owl'||n==='creak'?7:n==='drip'?1.5:0),P.head.z+Math.sin(a)*d),g,r:rnd(.85,1.15),ref:4})}
 
-let tired=0,airT=2,expo=1.9;const mateT=new Map(),aim=V(0,0,-1);
-export function tick(dt,mates=new Map(),foes=[]){if(!world.bvh)return;const on=G.stage!=='hub',out=!!world.map?.outside;
-  measure();hear(dt);ambience(dt);bedGain('wind',out?.55+gust.k*1.1:1);
+let hush=0,tired=0,airT=2,expo=1.9;const mateT=new Map(),aim=V(0,0,-1);
+export function tick(dt,mates=new Map(),foes=[],stalked=false){if(!world.bvh)return;const on=G.stage!=='hub',out=!!world.map?.outside;
+  measure();hear(dt);hush=cl(hush+(stalked?dt*.4:-dt*.12),0,1);if(hush<.5)ambience(dt);   // everything goes quiet when you are being followed
+  bedGain('wind',(out?.55+gust.k*1.1:1)*(1-.65*hush));
   // out of breath after a sprint. Only you hear it: monsters do not
   const hard=!P.ghost&&(inVR()?P.speed>3.6:P.run&&P.speed>3)?1:0;tired=cl(tired+(hard?dt*.17:-dt*.13),0,1);
   if((airT-=dt)<0&&!P.ghost){airT=lerp(3.6,.95,tired);if(on&&out)puff(P.head,P.dir,.45+tired*.5);if(tired>.35)play('pant',{g:.1+.32*tired,r:.92+.25*tired})}
