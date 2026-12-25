@@ -7,7 +7,7 @@ export const HERO={
 export const keys={},joy={x:0,y:0},press={};
 export const P={kind:'sol',hp:150,max:150,light:100,nova:0,snare:0,vel:V(),head:V(),feet:V(),dir:V(0,0,-1),fly:false,ground:true,wall:null,yaw:0,pitch:0,dead:0,shake:0,slow:1,ping:0,pingCd:0,pingAt:V(),beam:false,smooth:false,vign:0,frozen:true,size:2.2,scale:1,flip:null,flips:0,
   targets:()=>[],grabs:()=>[],shots:()=>[],hit:()=>{},on:()=>{},
-  hands:[0,1].map(i=>({i,p:V(),v:V(),aim:V(0,0,-1),old:V(),q:new T.Quaternion(),fire:false,grip:false,was:{},line:null,held:null,stick:null,cd:0,jab:0,rel:V()}))};
+  hands:[0,1].map(i=>({i,p:V(),v:V(),aim:V(0,0,-1),old:V(),q:new T.Quaternion(),fingers:[0,0,0,0,0],fist:false,fire:false,grip:false,was:{},line:null,held:null,stick:null,cd:0,jab:0,rel:V()}))};
 const a=V(),b=V(),c=V(),d=V(),hitv={n:V(),p:V()},q1=new T.Quaternion(),e1=new T.Euler(),L=P.hands[0],Rr=P.hands[1];
 
 /* ---------- gloves ---------- */
@@ -17,7 +17,10 @@ function glove(i){const g=new T.Group(),s=i?1:-1,fingers=[],W=0xffffff,D=0x77777
   const gem=new T.Mesh(cyl(.013,.013,.006,20),glowMs[i]);gem.position.set(0,.029,.002);g.add(gem);
   for(let k=0;k<4;k++){const x=(k-1.5)*.0205*s,z=[-.05,-.054,-.052,-.045][k],l=[.036,.04,.037,.029][k],J=[];let o=g,p=[x,.004,z];for(let j=0;j<3;j++){const n=new T.Group();n.position.set(...p);o.add(n);const w=.0098-j*.0008,len=l*[1,.72,.58][j];n.add(new T.Mesh(part(pill(w,len,8),W,{p:[0,0,-len/2-.002],r:[Math.PI/2,0,0]}),suitM));J.push(n);o=n;p=[0,0,-len-.006]}fingers.push(J)}
   const th=new T.Group();th.position.set(-s*.042,-.004,.012);g.add(th);const t2=new T.Group();t2.position.set(0,0,-.04);th.add(new T.Mesh(part(pill(.0118,.034,8),W,{p:[0,0,-.02],r:[Math.PI/2,0,0]}),suitM),t2);t2.add(new T.Mesh(part(pill(.0105,.024,8),W,{p:[0,0,-.014],r:[Math.PI/2,0,0]}),suitM));
-  g.curl=.2;g.bend=(k,dt)=>{g.curl+=(k-g.curl)*ease(18,dt);const f=g.curl;for(const J of fingers){J[0].rotation.x=-1.35*f;J[1].rotation.x=-1.6*f;J[2].rotation.x=-1.1*f}th.rotation.set(-.35*f,s*(.75-1.1*f)*1,0);t2.rotation.y=-s*.9*f};
+  // curl: thumb, first, middle, ring and little finger. 0 is straight, 1 is shut
+  g.curl=[.2,.2,.2,.2,.2];g.bend=(k,dt)=>{const c=g.curl,e=ease(26,dt);for(let i=0;i<5;i++)c[i]+=((k.length?k[i]:k)-c[i])*e;
+    fingers.forEach((J,n)=>{const f=c[n+1];J[0].rotation.set(-1.4*f,(1.5-n)*s*.07*(1-f),0);J[1].rotation.x=-1.65*f;J[2].rotation.x=-1.05*f});
+    const f=c[0];th.rotation.set(-.62*f,s*(.75-1.0*f),0);t2.rotation.y=-s*1.05*f};
   g.traverse(o=>{o.frustumCulled=false});g.scale.setScalar(1.12);scene.add(g);return g}
 const gloves=[glove(0),glove(1)];
 const beams=[0,1].map(()=>new fx.Rod(0xff8a4a,quest?.022:.05)),lines=[0,1].map(()=>new fx.Cord(quest?.009:.006));
@@ -58,12 +61,16 @@ function input(dt){const I={up:false,upNow:false,special:false,boost:false};mv.u
   I.upNow=edge('a',I.up);return I}
 
 function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.was.grip=h.grip;const g=gloves[h.i];
-    if(inVR()){const p=pad(h.i);g.visible=!!p;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];h.fire=(B[0]?.value||0)>.5;h.grip=(B[1]?.value||0)>.5;
+    if(inVR()){const p=pad(h.i);g.visible=!!p;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];const tr=B[0]?.value||0,gr=B[1]?.value||0,th=[2,3,4,5,6].some(n=>B[n]?.touched||B[n]?.pressed);h.grip=gr>.5;
+      // squeeze grip first and then the trigger while standing, and it is only a fist: nothing fires
+      if(tr<=.5)h.fist=false;else if(!h.was.fire&&h.was.grip&&h.grip&&P.ground&&!h.held&&!h.stick)h.fist=true;h.fire=tr>.5&&!h.fist;
+      const f=h.fingers;f[0]=th?(tr>.6&&gr>.6?1:.6):.02;f[1]=Math.max(B[0]?.touched?.24:.02,tr);f[2]=Math.max(.1,gr);f[3]=Math.max(.13,gr);f[4]=Math.max(.16,gr);
+      if(h.held||h.stick)for(let i=0;i<5;i++)f[i]=Math.min(f[i],h.held?.55:.4);
       a.copy(h.p).sub(rig.position);if(!h.on||P.flip){h.rel.copy(a);h.v.set(0,0,0);h.on=true}h.v.lerp(b.copy(a).sub(h.rel).divideScalar(Math.max(dt,.004)),.6);h.rel.copy(a)}
     else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
       a.set(s*(.27-.16*j-.04*out),-.25+.1*j+.07*out+Math.sin(time.value*1.7+h.i)*.004,-.5-.32*j-.1*mo*h.i-.1*out);a.y+=Math.sin(time.value*9+h.i*3.1)*.012*Math.min(1,P.ground?Math.hypot(P.vel.x,P.vel.z)/6:0);h.p.copy(a).applyQuaternion(CQ).add(P.head);h.q.copy(CQ).multiply(q1.setFromEuler(e1.set(.15,s*-.12,-s*.35*(1-j))));
       ray(P.head,P.dir,140,hitv)?b.copy(hitv.p):b.copy(P.dir).multiplyScalar(140).add(P.head);const f=assist(P.head,P.dir,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0)}
-    g.position.copy(h.p);g.quaternion.copy(h.q);g.bend(h.held?.55:h.fire&&sol()?.02:h.grip||h.jab>0||h.line||sol()&&!inVR()?1:.12,dt)}
+    g.position.copy(h.p);g.quaternion.copy(h.q);h.curl=g.curl;g.bend(inVR()?h.fingers:h.held?.55:keys.KeyH||h.jab>0||h.line?1:h.fire&&sol()?.02:P.fly?1:.16,dt)}
   if(!inVR()){const f=!!(press.fire||keys.fire);if(sol()){Rr.fire=L.fire=f}else{if(f&&!lastF)turnH^=1;P.hands[turnH].fire=f;P.hands[turnH^1].fire=false}lastF=f;Rr.grip=L.grip=false}}
 // the thing nearest to where you point, inside a cone
 let lastF=false,turnH=0;
