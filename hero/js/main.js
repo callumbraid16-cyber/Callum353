@@ -1,9 +1,9 @@
 // The game's flow: menu, training, days of emergencies, score, and what you see on screen and in VR.
 import {T,V,cl,rnd,pick,$,wrap,ease,camera,rig,scene,renderer,inVR,quest,touch,lite,makeSky,screen,time,part,block,cyl,melt,metal,glowM,hoop} from './core.js';
-import {build,drive,stroll,HQ,cars,solid,PITCH} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
+import {build,drive,stroll,HQ,cars,solid,PITCH,EDGE,nearby} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
 import * as pl from './player.js';import {P,HERO,keys,joy,press} from './player.js';
-const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,music:1},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
-const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},G,P,F,jobs,pl,HQ,rig,camera,save,V,renderer,scene};
+const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,music:1,flipv:1,size:2.2},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
+const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},G,P,F,jobs,pl,HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
 const say=(t,s=4)=>{G.msg=t;G.msgT=s},shout=(t,s=2.6)=>{G.big=t;G.bigT=s;const e=$('big');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')};
 const add=(n,why)=>{G.score+=n;if(why)say(`${why}  +${n}`,2.2)};
 
@@ -18,11 +18,11 @@ export function swap(k){pl.setHero(k);save.hero=k;keep();fx.flash(P.head,HERO[k]
 
 /* ---------- flow ---------- */
 const sorts=()=>{const L=['robots','rescue','van','bomb'];if(pl.sol())L.push('heli');return L.sort(()=>Math.random()-.5)};
-export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
+export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
   if(save.done[kind])rest(6);else train()}
-function train(){G.step='rings';const y=HQ.y;G.rings=new jobs.Rings(pl.sol()?[V(0,y+7,-24),V(40,y+2,-70),V(85,y-22,-52),V(90,y-40,0)]:[V(30,y-38,-34),V(30,40,-84),V(30,46,-128),V(30,40,-174)])}
-const teach=()=>pl.sol()?inVR()?'Press A to take off. The left stick flies where you look, or hold grip and punch your fist forward':touch?'Tap Up, then push the stick to fly where you look':'Press Space to take off, then W to fly where you look. Hold Shift to go fast'
-  :inVR()?'Aim a hand at a building and hold the trigger to swing. Let go at the end of the swing. Grip reels you in':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go to fly off. Shift reels you in';
+function train(){G.step='rings';if(!pl.sol()){pl.place(V(36,.1,-100),0)}const y=HQ.y;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(36,y+2,-100),V(36,y-30,-190),V(36,y-70,-280)]:[V(36,46,-150),V(36,44,-215),V(36,50,-280),V(36,44,-345)])}
+const teach=()=>pl.sol()?inVR()?'Press A to take off. The left stick flies where you look and speeds up as you hold it. Hold A to rise':touch?'Tap Up, then push the stick to fly where you look':'Press Space to take off, then hold W to fly where you look'
+  :inVR()?'Aim a hand at a building and hold the trigger to swing. Let go as you swing up, then fire again. Grip reels you in':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go as you swing up, then click again. Shift reels you in';
 const teach2=()=>pl.sol()?inVR()?'Trigger fires sun beams. Now swing your fist into one, hard':touch?'Hold Beam, and tap Punch up close':'Hold the left mouse button for sun beams. F or right click punches'
   :inVR()?'Trigger ties a line to it, then pull your hand back to yank it in and punch it':touch?'Line ties it, Grab yanks it in, Punch hits it':'Click to tie a line to it, E to yank it to you, F or right click to punch';
 let dummies=[];function rest(s){G.step='rest';G.wait=s;P.hp=P.max}
@@ -34,7 +34,9 @@ P.on=(n,v)=>{const j=jobs.J.now;j?.hook?.(n,v);if(n==='kill'){G.combo=G.comboT>0
   if(n==='core'){add(200,v?`${v} cores left`:'');P.nova=Math.min(100,P.nova+20)}
   if(n==='slam'&&v>16)for(const f of F.targets())if(!f.boss&&f.p.distanceTo(P.feet)<9)P.hit(f,3,f.p.clone().sub(P.feet).normalize().multiplyScalar(22).add(V(0,9,0)),'nova');
   if(n==='down'){P.dead=3.2;shout('KNOCKED OUT');snd.play('lose')}
-  if(n==='sea'){pl.place(V(cl(P.feet.x,-255,255),.1,cl(P.feet.z,-255,255)),0);say('Tethers can\'t swim. Back to shore')}
+  if(n==='sea'){pl.place(V(cl(P.feet.x,-EDGE+6,EDGE-6),.1,cl(P.feet.z,-EDGE+6,EDGE-6)),0);say('Tethers can\'t swim. Back to shore')}
+  if(n==='swap'&&!P.hands.some(h=>h.held))swap(pl.sol()?'tet':'sol');
+  if(n==='flip'){G.tricks=(G.comboT>0?G.tricks||0:0)+1;G.comboT=Math.max(G.comboT,5);const nm={front:'Front flip',back:'Backflip',left:'Barrel roll',right:'Barrel roll'}[v];add(25*G.tricks,G.tricks>1?`${nm} x${G.tricks}`:nm);snd.play('ok',null,.5);P.nova=Math.min(100,P.nova+5);P.snare=Math.max(0,P.snare-1)}
   if(n==='x'&&(G.step==='rings'||G.step==='dummy'))skip();if(n==='y'){P.vign=save.vign=save.vign?0:1;keep();say(P.vign?'Comfort edges on':'Comfort edges off')}};
 function skip(){G.rings?.end();G.rings=null;F.clear();save.done[P.kind]=1;keep();rest(4)}
 function flow(dt){G.msgT-=dt;G.bigT-=dt;G.comboT-=dt;suits();if(P.dead){P.dead-=dt;if(P.dead<=0){P.dead=0;P.hp=P.max;const k=G.step;pl.place(V(0,HQ.y,6),0);say('Back on your feet')}}
@@ -59,7 +61,7 @@ function lines(g,t,w){const L=[];let l='';for(const q of t.split(' ')){if(g.meas
 function hud(dt){const s=pl.sol(),j=jobs.J.now,sp=s?P.nova/100:1-P.snare/7,spN=s?(P.nova>=100?'NOVA READY':'NOVA'):(P.snare>0?'SNARE':'SNARE READY');ui-=dt;
   if(inVR()){camera.getWorldQuaternion(pq);const y=Math.atan2(-P.dir.x,-P.dir.z);pyaw??=y;const d=wrap(y-pyaw);if(Math.abs(d)>.45)pyaw+=(Math.abs(d)-.45)*Math.sign(d)*ease(6,dt);panel.m.position.set(P.head.x-Math.sin(pyaw)*2.2,P.head.y-.82,P.head.z-Math.cos(pyaw)*2.2);panel.m.rotation.set(-.35,pyaw,0,'YXZ');
     const text=G.bigT>0?G.big:'',sub=G.msgT>0?G.msg:G.goal,tm=j?Math.ceil(jobs.J.left):'',key=[text,sub,tm,G.skip].join('|');panel.m.visible=!!(text||sub);if(key!==lastP&&ui<=0){lastP=key;panel.draw((g,w,h)=>{g.textAlign='center';g.lineJoin='round';g.strokeStyle='#0a1420d0';g.fillStyle='#fff';const wr=(t,x,y)=>{g.strokeText(t,x,y);g.fillText(t,x,y)};let y0=70;if(text){g.font=`900 96px ${F1}`;g.lineWidth=16;wr(text,w/2,86);y0=146}else if(tm!==''){g.font=`800 72px ${F1}`;g.lineWidth=14;if(tm<15)g.fillStyle='#ff9a7a';wr(`${Math.floor(tm/60)}:${String(tm%60).padStart(2,'0')}`,w/2,66);g.fillStyle='#fff';y0=124}g.font=`600 54px ${F1}`;g.lineWidth=13;for(const l of lines(g,sub||'',w-60).slice(0,3)){wr(l,w/2,y0);y0+=55}if(G.skip){g.font=`500 32px ${F1}`;wr(G.skip,w/2,h-10)}})}
-    const h=P.hands[0];wrist.m.visible=!!pl.pad(0);t1.set(0,.062,.115).applyQuaternion(h.q).add(h.p);wrist.m.position.copy(t1);wrist.m.quaternion.copy(h.q).multiply(new T.Quaternion().setFromEuler(pe.set(-Math.PI/2+.25,0,0)));const wk=[Math.round(P.hp),Math.round(P.light/4),Math.round(sp*25),G.trust,G.score,P.kind].join();
+    const h=P.hands[0];wrist.m.visible=!!pl.pad(0);wrist.m.scale.setScalar(P.scale);t1.set(0,.062,.115).multiplyScalar(P.scale).applyQuaternion(h.q).add(h.p);wrist.m.position.copy(t1);wrist.m.quaternion.copy(h.q).multiply(new T.Quaternion().setFromEuler(pe.set(-Math.PI/2+.25,0,0)));const wk=[Math.round(P.hp),Math.round(P.light/4),Math.round(sp*25),G.trust,G.score,P.kind].join();
     if(wk!==lastW&&ui<=0){lastW=wk;wrist.draw((g,w,h)=>{g.fillStyle='#0b151ddd';g.beginPath();g.roundRect(0,0,w,h,28);g.fill();const bar=(y,k,c,t)=>{g.fillStyle='#ffffff22';g.fillRect(20,y,w-40,22);g.fillStyle=c;g.fillRect(20,y,(w-40)*cl(k,0,1),22);g.fillStyle='#fff';g.font=`700 26px ${F1}`;g.textAlign='left';g.fillText(t,20,y-6)};bar(40,P.hp/P.max,'#f2efe6','HEALTH');bar(98,s?P.light/100:1,'#ffc46a',s?'LIGHT':'LINES');bar(156,sp,col(),spN);g.fillStyle='#fff';g.font=`800 38px ${F1}`;g.textAlign='right';g.fillText(G.score,w-20,h-18);for(let i=0;i<5;i++){g.fillStyle=i<G.trust?col():'#ffffff33';g.beginPath();g.arc(32+i*30,h-30,10,0,7);g.fill()}})}
     if(ui<=0)ui=.12;return}
   panel.m.visible=wrist.m.visible=false;if(ui>0)return;ui=.06;$('hp').style.width=P.hp/P.max*100+'%';$('li').style.width=P.light+'%';$('liR').hidden=!s;$('sp').style.width=cl(sp,0,1)*100+'%';$('spN').textContent=spN.toLowerCase().replace(/^./,c=>c.toUpperCase())+(sp>=1&&!touch?' (Q)':'');$('spR').classList.toggle('full',sp>=1);$('score').textContent=G.score;$('trust').textContent='';for(let i=0;i<5;i++){const b=document.createElement('i');if(i<G.trust)b.className='on';$('trust').append(b)}
@@ -68,7 +70,7 @@ function hud(dt){const s=pl.sol(),j=jobs.J.now,sp=s?P.nova/100:1-P.snare/7,spN=s
 
 /* ---------- mouse, keys and thumbs ---------- */
 const cv=renderer.domElement;let locked=false;
-addEventListener('keydown',e=>{if(!G.on||e.repeat||e.target.tagName==='INPUT')return;if(['Space','ArrowUp','ArrowDown'].includes(e.code)||e.ctrlKey&&e.code!=='KeyR')e.preventDefault();keys[e.code]=true;if(e.code==='KeyF')pl.jab();if(e.code==='KeyE')pl.grabKey();if(e.code==='KeyG')for(const h of P.hands)pl.drop(h);if(e.code==='KeyT'&&!P.hands.some(h=>h.held))swap(pl.sol()?'tet':'sol');if(e.code==='KeyN')P.on('x');if(e.code==='KeyM')menu()});
+addEventListener('keydown',e=>{if(!G.on||e.repeat||e.target.tagName==='INPUT')return;if(['Space','ArrowUp','ArrowDown'].includes(e.code)||e.ctrlKey&&e.code!=='KeyR')e.preventDefault();keys[e.code]=true;if(e.code==='KeyF')pl.jab();if(e.code==='KeyR')pl.trick(keys.KeyS?-1:1);if(e.code==='KeyE')pl.grabKey();if(e.code==='KeyG')for(const h of P.hands)pl.drop(h);if(e.code==='KeyT'&&!P.hands.some(h=>h.held))swap(pl.sol()?'tet':'sol');if(e.code==='KeyN')P.on('x');if(e.code==='KeyM')menu()});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;press.fire=false});
 cv.addEventListener('mousedown',e=>{if(!G.on||touch||!$('menu').hidden)return;if(!locked){cv.requestPointerLock?.()?.catch?.(()=>{});}if(e.button===0){if(P.hands.some(h=>h.held))pl.grabKey();else press.fire=true}if(e.button===2)pl.jab()});addEventListener('mouseup',e=>{if(e.button===0)press.fire=false});addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&G.on&&!inVR()&&!touch&&!window.__test)menu()});
@@ -78,21 +80,22 @@ if(touch){document.body.classList.add('touch');let st=null,lk=null,lx,ly;const b
   const end=e=>{for(const t of e.changedTouches){if(t.identifier===st){st=null;joy.x=joy.y=0;kn.style.transform='';base.classList.remove('on')}if(t.identifier===lk)lk=null}};addEventListener('touchend',end);addEventListener('touchcancel',end)}
 // buttons can be held while the same thumb steers the view
 const hold=(id,k,f)=>{const b=$(id);let x,y;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;b.classList.add('on');if(k)press[k]=true;f?.()});b.addEventListener('pointermove',e=>{if(b.hasPointerCapture(e.pointerId)){lookBy((e.clientX-x)*.0058,(e.clientY-y)*.0058);x=e.clientX;y=e.clientY}});const u=()=>{b.classList.remove('on');if(k)press[k]=false};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u)};
-hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');
+hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');hold('bR',null,()=>pl.trick(joy.y>.5?-1:1));
 function menu(){if(inVR())return;P.frozen=true;$('menu').hidden=false;$('resume').hidden=!G.on;document.exitPointerLock?.();for(const k in keys)keys[k]=false;press.fire=false}
 $('bM').onclick=menu;$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=false;if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
 for(const k of['sol','tet'])$('pick-'+k).onclick=()=>{play(k);if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
-for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['oM','music',v=>snd.music(!!v)]]){const e=$(id);e.checked=!!save[k];e.onchange=()=>{save[k]=e.checked?1:0;f(save[k]);keep()}}
+for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['oM','music',v=>snd.music(!!v)],['oF','flipv',v=>P.flipView=!!v]]){const e=$(id);e.checked=!!save[k];e.onchange=()=>{save[k]=e.checked?1:0;f(save[k]);keep()}}
+const sz=$('oH'),szT=()=>$('oHt').textContent=(+sz.value).toFixed(1)+' m';sz.value=save.size;szT();sz.oninput=()=>{save.size=P.size=+sz.value;szT();keep();pl.resize()};
 /* VR */
 const vb=$('vr');if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vb.hidden=!ok;$('novr').hidden=ok}).catch(()=>{});
-vb.onclick=async()=>{snd.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(lite)renderer.xr.setFramebufferScaleFactor(.95);await renderer.xr.setSession(s);try{const r=s.supportedFrameRates;if(r?.length)s.updateTargetFrameRate([...r].includes(72)?72:r[0])}catch(e){}if(!G.on)play(save.hero||'sol');else{$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0)}say('Walk to a suit to change hero',5)}catch(e){$('load').textContent='VR did not start: '+e.message}};
-renderer.xr.addEventListener('sessionend',()=>{camera.position.set(0,1.68,0);menu()});
+vb.onclick=async()=>{snd.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(lite)renderer.xr.setFramebufferScaleFactor(.95);await renderer.xr.setSession(s);try{const r=s.supportedFrameRates;if(r?.length)s.updateTargetFrameRate([...r].includes(72)?72:r[0])}catch(e){}if(!G.on)play(save.hero||'sol');else{$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0)}setTimeout(pl.resize,400);setTimeout(pl.resize,1500);say('Click the right stick to change hero. Flick it up or down in the air to flip',7)}catch(e){$('load').textContent='VR did not start: '+e.message}};
+renderer.xr.addEventListener('sessionend',()=>{pl.resize();menu()});
 
 /* ---------- every frame ---------- */
 let last=0,slowT=0,orbit=0;
 window.__step=d=>step(d);
-export function step(dt){time.value+=dt;if(P.frozen&&!G.on){orbit+=dt*.045;rig.position.set(Math.sin(orbit+.6)*155,96,Math.cos(orbit+.6)*155);camera.position.set(0,0,0);camera.rotation.set(-.2,orbit+.6,0,'YXZ');rig.updateMatrixWorld(true);drive(dt);stroll(dt);fx.tick(dt,innerHeight*renderer.getPixelRatio());return}
-  pl.tick(dt);if(!P.frozen){drive(dt);stroll(dt);F.tick(dt);flow(dt)}hud(dt);const h=inVR()?renderer.xr.getCamera().cameras[0]?.viewport?.w||1600:innerHeight*renderer.getPixelRatio();fx.tick(dt,h)}
+export function step(dt){time.value+=dt;if(P.frozen&&!G.on){orbit+=dt*.045;rig.position.set(Math.sin(orbit+.6)*360,235,Math.cos(orbit+.6)*360);camera.position.set(0,0,0);camera.rotation.set(-.2,orbit+.6,0,'YXZ');rig.updateMatrixWorld(true);drive(dt);stroll(dt);nearby(rig.position);fx.tick(dt,innerHeight*renderer.getPixelRatio());return}
+  pl.tick(dt);nearby(P.head);if(!P.frozen){drive(dt,P.head);stroll(dt);F.tick(dt);flow(dt)}hud(dt);const h=inVR()?renderer.xr.getCamera().cameras[0]?.viewport?.w||1600:innerHeight*renderer.getPixelRatio();fx.tick(dt,h)}
 (async()=>{try{await makeSky();await Promise.race([document.fonts?.load?.('800 40px "Barlow Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);await build();roofTop();camera.position.set(0,0,0);step(.016);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);$('load').hidden=true;$('go').hidden=false;$('best').textContent=save.best?`Best: ${save.best} points, day ${save.day}`:'';window.__ready=true;
   renderer.setAnimationLoop(t=>{const dt=cl((t-last)/1000,.001,.05);last=t;if(window.__hold)return;step(dt);renderer.render(scene,camera);
     // draw fewer pixels if this device can't keep up

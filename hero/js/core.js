@@ -15,8 +15,9 @@ renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');render
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;   // the city never moves, so its shadow is drawn once
 document.body.prepend(renderer.domElement);
 export const HAZE=0xa9bdd6;
-export const scene=new T.Scene();scene.fog=new T.FogExp2(HAZE,.00105);
-export const camera=new T.PerspectiveCamera(78,1,.08,4000),rig=new T.Group();rig.add(camera);scene.add(rig);
+export const scene=new T.Scene();scene.fog=new T.FogExp2(HAZE,.00082);
+export const camera=new T.PerspectiveCamera(78,1,.08,4000),rig=new T.Group(),body=new T.Group();rig.add(body);body.add(camera);   // body holds your size and your flips
+scene.add(rig);
 const resize=()=>{if(renderer.xr.isPresenting)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()};addEventListener('resize',resize);renderer.xr.addEventListener('sessionend',()=>setTimeout(resize,50));resize();
 export const inVR=()=>renderer.xr.isPresenting;
 export const time={value:0};
@@ -30,7 +31,7 @@ export async function makeSky(){const[big,small]=await Promise.all(['sky','sky_s
   for(const t of[big,small]){t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping}
   const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(small).texture;scene.environmentIntensity=1.5;scene.background=big;scene.backgroundIntensity=1.1;pm.dispose();
   const u=.592,az=(u-.5)*2*Math.PI,el=.86;SUN.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
-  const s=new T.DirectionalLight(0xfff0d8,3.4);s.position.copy(SUN).multiplyScalar(600);scene.add(s,s.target);s.castShadow=true;const c=s.shadow.camera;c.left=c.bottom=-390;c.right=c.top=390;c.near=50;c.far=1200;s.shadow.mapSize.setScalar(lite?3072:4096);s.shadow.bias=-.0006;s.shadow.normalBias=.35}
+  const s=new T.DirectionalLight(0xfff0d8,3.4);s.position.copy(SUN).multiplyScalar(1100);scene.add(s,s.target);s.castShadow=true;const c=s.shadow.camera;c.left=c.bottom=-640;c.right=c.top=640;c.near=50;c.far=2400;s.shadow.mapSize.setScalar(4096);s.shadow.bias=-.0006;s.shadow.normalBias=.35}
 
 /* models are built from simple shapes, each with its own colour, melted into one mesh */
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler();
