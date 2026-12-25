@@ -4,7 +4,8 @@ import {MeshBVH} from 'bvh';
 export const MAPS={
   hub:{file:'./hub.glb',name:'The garage',fog:.012,sky:0x050607,amb:0x232830,light:1.5,top:4.9},
   forest:{file:'./forest.glb',name:'Blackpine Reserve',fog:.024,sky:0x141d23,amb:0x1c2830,light:2.1,top:34,outside:true},
-  facility:{file:'./facility.glb',name:'Station 9',fog:.03,sky:0x040606,amb:0x101717,light:2.4,top:11.5}};
+  facility:{file:'./facility.glb',name:'Station 9',fog:.03,sky:0x040606,amb:0x101717,light:2.4,top:11.5},
+  fort:{file:'./fort.glb',name:'Glasgow Fort',fog:.017,sky:0x10171e,amb:0x161e26,light:2.5,top:26,outside:true,reach:60,hard:true}};
 export const world={name:'',map:null,spots:{},all:[],bvh:null,kinds:null,nav:null,root:new T.Group(),trees:null};scene.add(world.root);
 let ranges=[];
 
@@ -23,7 +24,7 @@ export async function enter(name){
   const P=[],kind=[];let n=0;const solid=(geo,mx,k)=>{const p=geo.attributes.position,I=geo.index,q=V(),c=I?I.count:p.count,a=new Float32Array(c*3);for(let i=0;i<c;i++){q.fromBufferAttribute(p,I?I.getX(i):i).applyMatrix4(mx).toArray(a,i*3)}P.push(a);n+=c;kind.push([n/3,k])};
   g.scene.updateMatrixWorld(true);const kinds=new Map();
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=m.name;o.matrixAutoUpdate=false;
-    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true,wet:name==='facility'&&/concrete|tile|asphalt|stone/.test(nm)});else lit(m,{sway:M.outside?/leaves/.test(nm)?2:/pine|bark/.test(nm)?1:0:0})}
+    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true,wet:name==='facility'&&/concrete|tile|asphalt|stone/.test(nm)||(name==='fort'&&/asphalt|paving|tile/.test(nm)?.2:false)});else lit(m,{sway:M.outside?/leaves/.test(nm)?2:/pine|bark/.test(nm)?1:0:0})}
     if(!lite){o.castShadow=!nm.startsWith('glow');o.receiveShadow=true}
     if(o.name.startsWith('hard_'))solid(o.geometry,o.matrixWorld,nm)});
   W.trees=null;if(J('trees'))plant(g,J('trees'),solid);

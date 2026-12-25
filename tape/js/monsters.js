@@ -29,7 +29,7 @@ class Foe{constructor(kind,name,base,h){Object.assign(this,{kind,name,base,h,p:V
   mug(o){const h=this.head||this.maw||this.jaw;return h?h.getWorldPosition(o):o.copy(this.p).setY(this.p.y+this.h*.9)}}
 
 /* ---------- stalking. It picks one of you, keeps behind them, and only moves when nobody is looking ---------- */
-const step_=()=>world.map.outside?'ground':'stone';
+const step_=()=>world.map.outside&&!world.map.hard?'ground':'stone';
 // how much each person moves, so it can stop when you stop
 const pace_=new Map();const paceOf=(q,dt)=>{let e=pace_.get(q.u);if(!e)pace_.set(q.u,e={p:q.p.clone(),v:0});if(e.at!==U.time.value){const v=Math.hypot(q.p.x-e.p.x,q.p.z-e.p.z)/Math.max(dt,.001);e.v+=(Math.min(v,8)-e.v)*Math.min(1,dt*5);e.p.copy(q.p);e.at=U.time.value}return e.v};
 const alone=q=>!everyone().some(o=>o.u!==q.u&&!o.ghost&&o.p.distanceTo(q.p)<9);
@@ -174,7 +174,7 @@ function mess(m,dt){const q=m.st==='drag'&&m.who&&victim(m.who);if(!q){m.trail=n
 /* things that happen when nothing is there. Only you see and hear yours */
 function haunt(dt){if(scare){scare.t-=dt;if(scare.t<0){scare.f(scare.n)?(scare.n++,scare.t=scare.gap):scare=null}return}if(P.ghost||P.grab||G.stage==='hub'||inVan(P.head)||(scareT-=dt)>0)return;scareT=rnd(40,85);const b=V(-P.dir.x,0,-P.dir.z).normalize(),h=P.head.clone(),far=Math.min(6,(ray(h,b,6)?.distance??6.5)-.5);if(far<1.5)return;const side=V(b.z,0,-b.x);
   const w=radio();if(w&&!w.d.tx&&Math.random()<.4){scare={n:0,t:0,gap:1,f:()=>{w.rx=3;play('roger',{p:w.p,g:.5});radioClip(w.p.clone(),mimicVoice());return false}};return}      // that was not one of your friends
-  scare=pick([()=>({n:0,t:0,gap:.34,f:i=>{const p=h.clone().addScaledVector(b,far*(1-i/9));play(world.map.outside?'ground':'stone',{p,g:.9+i*.12});return i<7}}),
+  scare=pick([()=>({n:0,t:0,gap:.34,f:i=>{const p=h.clone().addScaledVector(b,far*(1-i/9));play(step_(),{p,g:.9+i*.12});return i<7}}),
    ()=>({n:0,t:0,gap:1.6,f:i=>{play(i?'breath':'whisper',{p:P.head.clone().addScaledVector(b,.35).addScaledVector(side,i?-.2:.25),g:1.1,r:i?.8:1});return i<1}}),
    ()=>({n:0,t:0,gap:.42,f:i=>{const f=b.clone().negate(),p=h.clone().addScaledVector(f,Math.min(7,(ray(h,f,7)?.distance??7.4)-.4)*(1-i/11)).addScaledVector(side,i%2?.16:-.16).setY(h.y-.3),s=Gore.print(p,Math.atan2(f.x,f.z));play('squelch',{p:s||p,g:1.1});return i<8}}),
    ()=>({n:0,t:0,gap:.9,f:i=>{if(!i){flicker.t=1.1;play('dread',{g:.5})}else play('shriek',{p:h.clone().addScaledVector(b,22).addScaledVector(side,rnd(-9,9)),g:1.5,r:.7,ref:8});return i<1}})])()}

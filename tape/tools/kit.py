@@ -31,6 +31,7 @@ MATS = {
     'stripe': (None, (.75, .24, .05), .4, .1, 1), 'red': (None, (.42, .03, .025), .5, 0, 1), 'yellow': (None, (.65, .42, .05), .55, 0, 1),
     'green': (None, (.08, .2, .12), .65, 0, 1), 'teal': (None, (.05, .2, .22), .6, 0, 1), 'glass': (None, (.02, .03, .035), .08, 0, 1),
     'cloth': (None, (.16, .1, .075), 1, 0, 1), 'plaster': ('concrete', (1, 1, 1), .9, 0, 4.5), 'paper': (None, (.6, .56, .45), 1, 0, 1), 'rubber': (None, (.02, .02, .02), .95, 0, 1),
+    'paving': ('f_stone', (.68, .6, .5), .95, 0, 1.6), 'skin': ('panel', (.42, .46, .5), .5, .4, 2.6), 'leaf': (None, (.035, .06, .025), 1, 0, 1), 'leaves': (None, (.05, .075, .03), 1, 0, 1), 'bluepaint': (None, (.05, .2, .42), .6, 0, 1), 'copper': ('wood', (.55, .26, .12), .8, 0, 1.4),
     'bone': (None, (.55, .5, .4), .8, 0, 1), 'rope': (None, (.22, .17, .1), 1, 0, 1), 'water': (None, (.012, .02, .02), .05, 0, 1),
     'glowwarm': (None, (1, .72, .38), 1, 0, 1), 'glowcold': (None, (.75, .92, 1), 1, 0, 1), 'glowred': (None, (1, .08, .04), 1, 0, 1), 'glowgreen': (None, (.2, 1, .45), 1, 0, 1),
 }
@@ -185,15 +186,17 @@ def sag(a, b, drop, n=10):
     return [a.lerp(b, i / n) - V((0, 0, drop * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]
 
 
-def text(m, s, c, size, rz=0, rx=PI / 2, deep=.01, shade=None):
+def text(m, s, c, size, rz=0, rx=PI / 2, deep=.01, shade=None, res=1):
     cu = bpy.data.curves.new('t', 'FONT')
-    cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y, cu.resolution_u = s, size, deep, 'CENTER', 'CENTER', 1
+    cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y, cu.resolution_u = s, size, deep, 'CENTER', 'CENTER', res
     o = bpy.data.objects.new('t', cu)
     COL.objects.link(o)
     bpy.context.view_layer.update()
     t = bmesh.new()
     t.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
     bpy.data.objects.remove(o)
+    t.normal_update()
+    if res > 1: bmesh.ops.delete(t, geom=[f for f in t.faces if f.normal.z < -.5], context='FACES')      # nobody sees the backs
     bmesh.ops.transform(t, matrix=Matrix.Translation(c) @ Euler((rx, 0, rz)).to_matrix().to_4x4(), verts=t.verts)
     merge('~' + m, t, shade)
 

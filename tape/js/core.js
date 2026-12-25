@@ -48,7 +48,7 @@ export function lit(m,{baked=false,glow=0,near=true,sway=0,wet=false}={}){
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       float flatK=smoothstep(.93,.99,dot(nonPerturbedNormal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz))),wetN=wn_(vW.xz*.42)*.72+wn_(vW.xz*1.9)*.28,damp=flatK*smoothstep(.44,.6,wetN),pool=flatK*smoothstep(.6,.655,wetN);
       normal=normalize(mix(normal,nonPerturbedNormal,pool));roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*.6,damp),.13,pool);diffuseColor.rgb*=1.-.3*damp-.25*pool;`);
-    if(wet&&baked)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vL*uLight*pool*.3*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>')};
+    if(wet&&baked)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight+=vL*uLight*pool*${(.3*wet).toFixed(3)}*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);\n#include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'lit'+baked+near+sway+wet;return m}
 
 const loader=new GLTFLoader(),files=new Map();export const load=f=>{if(!files.has(f))files.set(f,loader.loadAsync(f));return files.get(f)};
