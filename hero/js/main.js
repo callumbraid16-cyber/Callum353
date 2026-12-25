@@ -80,7 +80,7 @@ if(touch){document.body.classList.add('touch');let st=null,lk=null,lx,ly;const b
   const end=e=>{for(const t of e.changedTouches){if(t.identifier===st){st=null;joy.x=joy.y=0;kn.style.transform='';base.classList.remove('on')}if(t.identifier===lk)lk=null}};addEventListener('touchend',end);addEventListener('touchcancel',end)}
 // buttons can be held while the same thumb steers the view
 const hold=(id,k,f)=>{const b=$(id);let x,y;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;b.classList.add('on');if(k)press[k]=true;f?.()});b.addEventListener('pointermove',e=>{if(b.hasPointerCapture(e.pointerId)){lookBy((e.clientX-x)*.0058,(e.clientY-y)*.0058);x=e.clientX;y=e.clientY}});const u=()=>{b.classList.remove('on');if(k)press[k]=false};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u)};
-hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');hold('bR',null,()=>pl.trick(joy.y>.5?-1:1));
+hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');hold('bR','flip',()=>pl.trick(joy.y>.5?-1:1));
 function menu(){if(inVR())return;P.frozen=true;$('menu').hidden=false;$('resume').hidden=!G.on;document.exitPointerLock?.();for(const k in keys)keys[k]=false;press.fire=false}
 $('bM').onclick=menu;$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=false;if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
 for(const k of['sol','tet'])$('pick-'+k).onclick=()=>{play(k);if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
@@ -88,7 +88,7 @@ for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['
 const sz=$('oH'),szT=()=>$('oHt').textContent=(+sz.value).toFixed(1)+' m';sz.value=save.size;szT();sz.oninput=()=>{save.size=P.size=+sz.value;szT();keep();pl.resize()};
 /* VR */
 const vb=$('vr');if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vb.hidden=!ok;$('novr').hidden=ok}).catch(()=>{});
-vb.onclick=async()=>{snd.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(lite)renderer.xr.setFramebufferScaleFactor(.95);await renderer.xr.setSession(s);try{const r=s.supportedFrameRates;if(r?.length)s.updateTargetFrameRate([...r].includes(72)?72:r[0])}catch(e){}if(!G.on)play(save.hero||'sol');else{$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0)}setTimeout(pl.resize,400);setTimeout(pl.resize,1500);say('Click the right stick to change hero. Flick it up or down in the air to flip',7)}catch(e){$('load').textContent='VR did not start: '+e.message}};
+vb.onclick=async()=>{snd.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});if(lite)renderer.xr.setFramebufferScaleFactor(.95);await renderer.xr.setSession(s);try{const r=s.supportedFrameRates;if(r?.length)s.updateTargetFrameRate([...r].includes(72)?72:r[0])}catch(e){}if(!G.on)play(save.hero||'sol');else{$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0)}setTimeout(pl.resize,400);setTimeout(pl.resize,1500);say('Click the right stick to change hero. In the air, push it up or down to flip: a bit for half, all the way for a full flip',7)}catch(e){$('load').textContent='VR did not start: '+e.message}};
 renderer.xr.addEventListener('sessionend',()=>{pl.resize();menu()});
 
 /* ---------- every frame ---------- */

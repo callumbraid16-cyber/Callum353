@@ -110,7 +110,7 @@ Pick a hero, then answer the alarms: robot attacks, a ticking bomb, a rooftop fi
 
 - **Solstice** flies, fires sun beams from both hands, lifts cars, and drinks enemy shots to charge a Supernova.
 - **Tether** swings on light-lines, climbs walls, yanks robots in, and has a danger sense that slows time. Change hero by clicking the right stick, at the suits on the tower roof, or with T.
-- **Flips:** flick the right stick up or down in the air (R on a keyboard). They score points, more in a row. `flip` and `pose` in `js/player.js`; a menu switch stops them turning your view in VR.
+- **Flips:** in the air, the right stick decides how far you tip. Part way holds you there, let go to roll back, all the way is a full flip, and holding it keeps you spinning. Tap or hold R on a keyboard. Full flips score points, more in a row. `tilt` in `js/player.js` sets how far each push goes, `SPIN` how fast; a menu switch stops flips turning your view in VR.
 - **Swinging:** `seek` in `js/player.js` picks where each hand's line will catch (the teal markers), `swing` is the pendulum, `launch` is the tug and the two-handed slingshot, and `cling` is wall running. Lines pull you along the street rather than into the wall they are stuck to. The cords are `Cord` in `js/fx.js`.
 - **Hands:** each finger follows the controller (`hands` and `bend` in `js/player.js`): grip for three fingers, trigger for the first, and the thumb when it rests on a button. Grip first and then trigger while standing makes a fist without firing. H on a keyboard.
 - **Your size:** the height slider in the menu (`resize` in `js/player.js`). In VR your arms and hands grow with it.
