@@ -186,15 +186,17 @@ def sag(a, b, drop, n=10):
     return [a.lerp(b, i / n) - V((0, 0, drop * 4 * (i / n) * (1 - i / n))) for i in range(n + 1)]
 
 
-def text(m, s, c, size, rz=0, rx=PI / 2, deep=.01, shade=None):
+def text(m, s, c, size, rz=0, rx=PI / 2, deep=.01, shade=None, res=1):
     cu = bpy.data.curves.new('t', 'FONT')
-    cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y, cu.resolution_u = s, size, deep, 'CENTER', 'CENTER', 1
+    cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y, cu.resolution_u = s, size, deep, 'CENTER', 'CENTER', res
     o = bpy.data.objects.new('t', cu)
     COL.objects.link(o)
     bpy.context.view_layer.update()
     t = bmesh.new()
     t.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())
     bpy.data.objects.remove(o)
+    t.normal_update()
+    if res > 1: bmesh.ops.delete(t, geom=[f for f in t.faces if f.normal.z < -.5], context='FACES')      # nobody sees the backs
     bmesh.ops.transform(t, matrix=Matrix.Translation(c) @ Euler((rx, 0, rz)).to_matrix().to_4x4(), verts=t.verts)
     merge('~' + m, t, shade)
 

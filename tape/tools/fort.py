@@ -1,5 +1,5 @@
 """Glasgow Fort, years after the last shopper left. A horseshoe of big shops, a street, a row of small ones, the car park, and the
-cinema at the end, shrunk to about a third of the real size. Shop signs have lost letters."""
+cinema at the end, shrunk to about a third of the real size. The shops are the ones on the centre's own map, in plain lettering."""
 from kit import *
 
 CX, CY = 0, -4
@@ -136,8 +136,18 @@ def litter(w, d, n=14):
     for k in range(4): ball('concrete', (rr(-w / 2, w / 2), rr(1, d - 1), .15), (rr(.1, .3), rr(.1, .3), .08), 1, .4, rr(0, 9))
 
 
+def board(n, c, b, p, w, h, rz=0, tilt=0, deep=.03):
+    """a shop name on a board, on two lines if it is long. Faces -y before turning"""
+    L = n.split(' ')
+    if len(n) > 9 and len(L) > 1:
+        k = min(range(1, len(L)), key=lambda k: max(len(' '.join(L[:k])), len(' '.join(L[k:])))); n = ' '.join(L[:k]) + '\n' + ' '.join(L[k:])
+    rows = n.split('\n'); q = min(h * (.74 if len(rows) == 1 else .43), (w - .2) / (.68 * max(map(len, rows))))
+    with at(p, rz):
+        with at((0, 0, 0), 0, 0, tilt): box(b, (0, 0, 0), (w, .16, h), bev=.02, shade=rr(.65, .95)); text(c, n, (0, -.09, 0), q, deep=deep, res=2)
+
+
 # ---------- a shop. +x runs along the front to the right as you look at it, +y goes in, z up ----------
-def shop(a0, a1, sign, col, back='black', H=7.6, inside=None, tint=1., floor='tile', door='wide', two=False):
+def shop(a0, a1, sign, H=7.6, inside=None, tint=1., floor='tile', door='wide', two=False):
     am = (a0 + a1) / 2
     w = 2 * RF * math.sin(rad(abs(a0 - a1)) / 2)
     f = RF * math.cos(rad(abs(a0 - a1)) / 2)
@@ -181,8 +191,9 @@ def shop(a0, a1, sign, col, back='black', H=7.6, inside=None, tint=1., floor='ti
             if rr() < .7: box('glass', (x + 1.05, -1.6, 4.0), (2.0, 2.8, .05), rx=-.133)
         # the sign
         if sign:
-            L = max(3.4, min(w - 2.4, len(sign) * .95 + .8)); drop = rr() < .3
-            with at((rr(-.6, .6), -.42, z1 + (H - z1) * .56 + .2), 0, -.06, rr(.1, .22) if drop else 0): box(back, (0, 0, 0), (L, .3, 1.75), bev=.03, shade=.8); text(col, sign, (0, -.17, 0), min(1.35, 1.55 * L / (len(sign) * .95 + .8)), deep=.05)
+            sw = (w - 1.2) / len(sign)
+            for k, (n, c, b) in enumerate(sign):
+                L = min(sw - .3, max(3.6, len(n) * 1.0 + 1)); board(n, c, b, (-w / 2 + .6 + sw * (k + .5), -.36, z1 + (H - z1) * .56 + .2), L, 1.75, tilt=rr(-.16, .16) if rr() < .3 else 0, deep=.05)
         litter(w, D, 16)
         if inside: inside(w, D, H)
         elif rr() < .8: [box('steel', (0, -.12, .3 + k * .22), (w - 1.6, .05, .19), rx=.2, shade=.7) for k in range(13)]
@@ -257,15 +268,30 @@ def toys(w, D, H):
     fixture(0, 5, 3.7, 12, (1, .55, .8), 'glowwarm'); spot('anom5', (0, 8.2, 1.5)); spot('dark9', (w / 2 - 1, 11, 0)); spot('perch5', (-2, 7, 3.8))
 
 
-SHOPS = [(200, 180, 'M  S', 'white', 'dark', 9.4, ms, True), (179, 166, 'H   M', 'red', 'white', 7.6, hm, 0), (165, 152, 'BO TS', 'white', 'bluepaint', 7.6, chemist, 0), (151, 142, 'NOT OPEN', 'white', 'black', 7.0, None, 0), (141, 129, 'C STA', 'white', 'red', 7.6, cafe, 0), (128, 113, 'S PERD Y', 'stripe', 'black', 8.2, jackets, 0),
-         (105, 89, 'N XT', 'white', 'black', 8.2, home, 0), (88, 73, 'ZA A', 'black', 'white', 8.2, None, 0), (72, 58, 'AR OS', 'white', 'red', 7.6, argos, 0), (57, 48, 'G ME', 'white', 'teal', 7.0, None, 0), (47, 33, 'TK  AXX', 'white', 'red', 7.8, bargain, 0), (32, 22, 'S S', 'white', 'red', 7.4, sofas, 0), (21, 7, 'A DA LIV NG', 'white', 'black', 8.0, living, 0), (6, -10, 'SM THS TOYS', 'yellow', 'bluepaint', 7.6, toys, 0)]
-for a0, a1, sign, col, back, H, ins, two in SHOPS: shop(a0, a1, sign, col, back, H, ins, tint=rr(.8, 1.1), two=bool(two), floor=R.choice(('tile', 'concrete', 'boards')))
+W_, K_ = 'white', 'black'
+SHOPS = [(200, 180, [('M&S', W_, 'dark')], 9.4, ms, True), (179, 166, [('H&M', 'red', W_)], 7.6, hm, 0), (165, 152, [('BOOTS', W_, 'bluepaint')], 7.6, chemist, 0), (151, 142, [('PRIMARK', 'teal', W_), ('NEW LOOK', W_, K_)], 7.4, None, 0),
+         (141, 129, [('COSTA', W_, 'red')], 7.6, cafe, 0), (128, 113, [('SUPERDRY', 'stripe', K_), ('SKECHERS', W_, 'bluepaint')], 8.2, jackets, 0), (105, 89, [('NEXT', W_, K_)], 8.2, home, 0), (88, 73, [('ZARA', K_, W_), ('RIVER ISLAND', W_, K_), ('WATERSTONES', W_, K_)], 8.2, None, 0),
+         (72, 58, [('ARGOS', W_, 'red')], 7.6, argos, 0), (57, 48, [('HOBBYCRAFT', W_, 'red'), ('POUNDLAND', W_, 'teal')], 7.4, None, 0), (47, 33, [('TK MAXX', W_, 'red')], 7.8, bargain, 0), (32, 22, [('SCS', W_, 'red')], 7.4, sofas, 0), (21, 7, [('ASDA LIVING', W_, 'green')], 8.0, living, 0), (6, -10, [('SMYTHS TOYS', 'yellow', 'bluepaint')], 7.6, toys, 0)]
+for a0, a1, sign, H, ins, two in SHOPS: shop(a0, a1, sign, H, ins, tint=rr(.8, 1.1), two=bool(two), floor=R.choice(('tile', 'concrete', 'boards')))
 # the way through to the yard behind, between two of them
 with at(pol(109, 48), face(109)): box('steel', (-1.6, -3, 1.2), (.08, 2, 2.4), rz=.6); text('yellow', 'STAFF ONLY', (0, -5.6, 3.6), .4); box('steel', (0, -5.5, 3.6), (4, .08, .7)); [box('green', (1.9, y, .75), (1.2, 1.9, 1.3), bev=.04, shade=.8) for y in (0, 2.6)]
 
 # ---------- the small row, open to the street and to the car park ----------
 KI = [(196, 187), (184, 175), (170, 161), (158, 149), (146, 137), (134, 125), (77, 68), (65, 56), (53, 44), (38, 29), (26, 17), (13, 4)]
-KN = ['CLA KS', 'PH NES', 'NAN O S', 'BU GERS', 'SUBW Y', 'KEYS CUT', 'GREGG', 'NA LS', 'VAPE', 'D UGHNUTS', 'BU BLE TEA', 'CARD F CTORY']
+# four names each: two over the street, two over the car park
+KN = [n.split(', ') for n in '''CLAIRE'S, CLINTONS, THREE, ANN SUMMERS
+BARRHEAD TRAVEL, BEAVERBROOKS, BLUE LAGOON, CARD FACTORY
+CHISHOLM HUNTER, EE, FOOTASYLUM, FOOT LOCKER
+BREAD MEATS BREAD, FUEL JUICE BAR, FORT NEWS, SUBWAY
+GREGGS, GUY & BEARD, H.SAMUEL, HEAVENLY DESSERTS
+HOLLAND & BARRETT, HOTEL CHOCOLAT, JD, LUSH
+MAMAS & PAPAS, MANGO, MENKIND, MILLIE'S COOKIES
+O2, OFFICE, PANDORA, PROCOOK
+QUIZ, RITUALS, SCHUH KIDS, SMIGGLE
+SPECSAVERS, STARBUCKS, SWAROVSKI, THE BODY SHOP
+THE FRAGRANCE SHOP, THE PERFUME SHOP, TIMPSON, TUI
+VICTORIA'S SECRET, VISION EXPRESS, VODAFONE, WARREN JAMES'''.split('\n')]
+LOOK = {'CLAIRE\'S': (W_, 'teal'), 'EE': ('yellow', 'teal'), 'THREE': (W_, K_), 'SUBWAY': ('yellow', 'green'), 'GREGGS': (W_, 'bluepaint'), 'JD': (W_, K_), 'STARBUCKS': (W_, 'green'), 'SPECSAVERS': (W_, 'green'), 'VODAFONE': (W_, 'red'), 'CARD FACTORY': (W_, 'bluepaint'), 'HOLLAND & BARRETT': (W_, 'green'), 'O2': (W_, 'bluepaint'), 'FOOT LOCKER': (W_, 'red'), 'TUI': ('red', W_), 'TIMPSON': (W_, 'red'), 'THE BODY SHOP': (W_, 'green'), 'LUSH': (W_, K_), 'VISION EXPRESS': (W_, 'bluepaint'), 'MILLIE\'S COOKIES': (W_, 'red'), 'MENKIND': (W_, 'stripe')}
 for (a0, a1), nm in zip(KI, KN):
     am = (a0 + a1) / 2; w = 2 * RI * math.sin(rad(a0 - a1) / 2); D = RO - RI; op = rr() < .62
     with at(pol(am, RI), face(am)):
@@ -277,8 +303,9 @@ for (a0, a1), nm in zip(KI, KN):
             if op:
                 for s in (-1, 1): box('copper' if wood else 'brick', (s * (w / 2 - .5), y, .5), (.8, .14, .9)); box('glass', (s * (w / 2 - .5), y, 1.85), (.8, .04, 1.8)) if rr() < .6 else None
             else: [box('steel', (0, y, .25 + k * .24), (w - .3, .05, .21), rx=.2 * out, shade=rr(.55, .8)) for k in range(11)]
-        box('black', (0, D + .16, 3.1), (w * .85, .1, .62)); text(R.choice(('white', 'yellow', 'red', 'stripe')), nm, (0, D + .24, 3.1), min(.5, w * 1.15 / len(nm)), rz=PI, deep=.03)
-        text(R.choice(('red', 'yellow')), nm, (0, -.12, 3.1), min(.45, w * 1.05 / len(nm)), deep=.03)
+        for q, n in enumerate(nm):
+            out = q < 2; c, b = LOOK.get(n, R.choice(((W_, K_), (K_, W_), (W_, 'dark'), ('bluepaint', W_))))
+            board(n, c, b, ((-1, 1)[q % 2] * w * .25, D + .74 if out else -.74, 3.86), w / 2 - .08, .98, PI if out else 0, rr(-.13, .13) if rr() < .25 else 0)
         if op: box('wood', (w / 2 - 1.1, D / 2, .6), (.6, D - 2.2, .95), bev=.02, shade=.7); litter(w - 1, D, 5)
         if op and rr() < .5: fixture(-.3, D / 2, 3.2, 7, R.choice(((1, .7, .4), (1, .25, .15), (.6, .9, 1))), 'glowwarm')
 
@@ -309,13 +336,14 @@ def tower(x, y, a, names):
         for i, (n, c, b) in enumerate(names):
             z = T - .75 - i * 1.55 - (1.0 if i > 4 else 0)
             for s in (-1, 1):
-                if rr() < .86: box(b, (.45, s * .34, z), (1.75, .16, 1.42), bev=.03, shade=.75); text(c, n, (.45, s * .43, z), min(.62, 2.4 / max(3, len(n))), rz=0 if s < 0 else PI, deep=.015)
+                board(n, c, b, (.45, s * .34, z), 1.75, 1.42, 0 if s < 0 else PI, deep=.015)
             box('bluepaint' if i != 5 and i != 6 else 'yellow', (-.85, 0, z), (.85, .84, 1.54), bev=.03, shade=1.3)
-        for i, ch in enumerate('GLASGOW'): [text('white', ch, (-.85, s * .43, 13.2 - i * .74), .66, rz=0 if s < 0 else PI, deep=.012) for s in (-1, 1)]
-        for i, ch in enumerate('FORT'): [text('white', ch, (-.85, s * .43, 7.6 - i * .74), .66, rz=0 if s < 0 else PI, deep=.012) for s in (-1, 1)] if ch != 'R' else None
+        for i, ch in enumerate('GLASGOW'): [text('white', ch, (-.85, s * .43, 13.2 - i * .69), .64, rz=0 if s < 0 else PI, deep=.012, res=2) for s in (-1, 1)]
+        for i, ch in enumerate('FORT'): [text('white', ch, (-.85, s * .43, 8.3 - i * .69), .64, rz=0 if s < 0 else PI, deep=.012, res=2) for s in (-1, 1)]
         box('concrete', (0, 0, .25), (2.6, 1.5, .5), bev=.05); lamp((0, -2.2, .5), 26, (.6, .8, 1), .3); lamp((0, 2.2, .5), 16, (.6, .8, 1), .3)
-NM = [('BO TS', 'bluepaint', 'white'), ('CAF', 'white', 'red'), ('ZA A', 'black', 'white'), ('SH  ES', 'white', 'green'), ('G ME', 'red', 'white'), ('JEANS', 'white', 'black'), ('TO LET', 'black', 'white')]
-tower(*pol(122, 25.5)[:2], face(122), NM); tower(*pol(38, 25.5)[:2], face(38), NM[::-1]); spot('perch6', pol(122, 25.5, 14.2))
+NM = [('BOOTS', 'bluepaint', W_), ('PRET', W_, 'red'), ('ZARA', K_, W_), ('DEICHMANN', W_, 'green'), ('GAME', 'red', W_), ('JACK & JONES', W_, K_), ('VUE', 'stripe', W_)]
+NM2 = [('SCHUH', 'yellow', K_), ('TOPMAN', K_, W_), ('CLARKS', K_, W_), ('VUE', 'stripe', W_), ('SUPERDRUG', W_, K_), ('NEXT', W_, K_), ('POUNDLAND', W_, 'teal')]
+tower(*pol(122, 25.5)[:2], face(122), NM); tower(*pol(38, 25.5)[:2], face(38), NM2); spot('perch6', pol(122, 25.5, 14.2))
 
 # ---------- the car park ----------
 PAINTS = ('rust', 'teal', 'red', 'white', 'dark', 'vanpaint', 'steel', 'bluepaint')
@@ -392,8 +420,9 @@ with at(pol(VA, 36), face(VA)):
     box('skin', (3, -.05, 7.9), (W - 6, .3, H - 3.6), shade=1.35); box('dark', (-9.4, -.25, 8.75), (6.4, .7, 8.7), bev=.03)
     for k in range(9): box('~steel', (-12 + k * .65, -.62, 6.9), (.03, .02, 4.2)); box('~steel', (-9.4, -.62, 4.9 + k * .5), (5.4, .02, .03))
     for s in range(2): tube('~steel', [(-6 + i * 1.85, -.22, 9.8 - s * .35 + math.sin(i * .55) * .8) for i in range(11)], .05, 4)
-    for i, (n, c) in enumerate((('V E', 'stripe'),)): text(c, n, (-9.4, -.66, 10.6), 3.0, deep=.12)
-    for i, (n, c, b) in enumerate((('FR DAYS', 'white', 'red'), ('CHIQ', 'yellow', 'red'), ('PIZ A', 'white', 'black'), ('HARV ST', 'white', 'green'))): box(b, (-3.6 + i * 4.3, -.35, 6.4 + (.0 if i != 1 else -.15)), (3.5, .25, 1.5), bev=.03, ry=.13 if i == 1 else 0); text(c, n, (-3.6 + i * 4.3, -.5, 6.4), .72, deep=.04)
+    for i, (n, c) in enumerate((('VUE', 'stripe'),)): text(c, n, (-9.4, -.66, 10.6), 2.6, deep=.12, res=3)
+    for i, (n, c, b) in enumerate((('TGI FRIDAYS', W_, 'red'), ('PIZZA HUT', W_, 'red'), ('TONY MACARONI', W_, K_), ('STACK & STILL', K_, W_), ('MONTEREY JACKS', 'yellow', 'dark'))): board(n, c, b, (-4.3 + i * 3.7, -.35, 6.0), 3.4, 1.35, tilt=.13 if i == 1 else 0)
+    for i, (n, c, b) in enumerate((("NANDO'S", 'red', K_), ('FIVE GUYS', 'red', W_), ('WAGAMAMA', W_, 'red'), ("FRANKIE & BENNY'S", W_, 'bluepaint'))): board(n, c, b, (-2.4 + i * 3.7, -.35, 7.75), 3.4, 1.25, tilt=-.1 if i == 3 else 0)
     for k in range(17):                                  # glass along the ground, with a wide hole where the doors were
         x = -W / 2 + .75 + k * 1.47
         if abs(x + 9.4) < 1.6: continue
