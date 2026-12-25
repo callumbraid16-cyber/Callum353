@@ -12,7 +12,7 @@ const pace=()=>(1-.14*P.heavy*(P.picks?.35:1))*(P.boost>0?1.38:1);
 /* the grapple gun reels you in, and lets go with a hop at the top */
 function reel(dt){const h=P.hook;if(!h)return;h.t+=dt;_a.copy(h.p).addScaledVector(h.n,.45).sub(P.head);const d=_a.length();if(P.grab||P.ghost||d<.75||h.t>2.6||h.t>.35&&h.old-d<dt*1.2&&(h.slow=(h.slow||0)+dt)>.25){P.hook=null;if(!P.ghost){P.vel.multiplyScalar(.35);P.vel.y=Math.max(P.vel.y,h.n.y>.5?1:3.6)}return}h.old=d;P.vel.copy(_a.multiplyScalar(Math.min(14,4+h.t*30)/d));P.grounded=false}
 const SOUND=[[/ground|cloth|canvas|paper/,'ground'],[/wood|boards|bark|pine|log|heart|plank|rope/,'wood'],[/steel|metal|rust|clad|van|yellow|teal|dark|green|stripe/,'metal']],kind=f=>{const k=kindOf(f);for(const[r,n]of SOUND)if(r.test(k))return n;return'stone'};
-const thud=(f,v,p)=>{play(kind(f),{p,g:.25+v*.8,r:1.15-v*.3});P.noise(v)};
+const thud=(f,v,p)=>{play(kind(f),{p,g:.25+v*.8,r:1.15-v*.3,echo:true});P.noise(v)};
 
 export function spawn(s,off=0){P.vel.set(0,0,0);P.grab=null;const x=s.p[0]+Math.cos(s.a)*off,z=s.p[2]-Math.sin(s.a)*off,y=s.p[1];
   if(inVR()){rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);rig.position.add(_a.set(x,y+1.1,z).sub(P.head));camera.getWorldDirection(_a);turn(s.a-Math.atan2(-_a.x,-_a.z))}else{rig.rotation.y=0;rig.position.set(x,y+EYE+.05,z);camera.position.set(0,0,0);P.yaw=s.a;P.pitch=0;camera.rotation.set(0,s.a,0,'YXZ')}
@@ -25,26 +25,29 @@ function guard(){camera.getWorldPosition(P.head);if(!P.ghost&&last.distanceTo(P.
   rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);last.copy(P.head)}
 
 /* ---------- keys and thumbs ---------- */
-let stepD=0,bob=0,lag=0;
+let stepD=0,bob=0,lag=0,lean=0,dip=0,dipV=0;
 function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,l=Math.max(1,Math.hypot(f,s)),run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(joy.x,joy.y)>.95,vel=P.vel,yaw=P.yaw;P.run=!!run&&(f||s)!==0&&!P.finder;
-  camera.rotation.set(P.pitch,yaw,0,'YXZ');
+  lean+=((P.ghost?0:-s/l*.014*Math.min(1,P.speed/3))-lean)*Math.min(1,dt*7);camera.rotation.set(P.pitch,yaw,lean,'YXZ');
   if(P.ghost){_a.set(s,0,-f).applyQuaternion(camera.quaternion);_a.y+=(keys.Space||P.jump?1:0);vel.lerp(_a.multiplyScalar(run?9:5),Math.min(1,dt*5));rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld(true);guard();return}
   const sp=(P.finder>.5?1.9:P.run?5.6:3.3)*pace()/l,wx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,wz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp,k=Math.min(1,dt*(P.grounded?11:3)),want=P.jump||keys.Space,y0=rig.position.y,g0=P.grounded;
   vel.x+=(wx-vel.x)*k;vel.z+=(wz-vel.z)*k;vel.y-=11*dt;if(P.glide&&vel.y<-1.5)vel.y=-1.5;if(want&&P.grounded){vel.y=4.9;P.grounded=false}
-  const n=Math.max(1,Math.ceil(vel.length()*dt/.1)),h=dt/n,push=_o,q=_p;let g=false,wall=null;
+  const n=Math.max(1,Math.ceil(vel.length()*dt/.1)),h=dt/n,push=_o,q=_p;let g=false,wall=null;const fall=-vel.y;
   for(let i=0;i<n;i++){rig.position.addScaledVector(vel,h);for(const[o,r]of[[-EYE+.27,.27],[-.5,.25],[0,.2]]){pushOut(q.copy(rig.position).setY(rig.position.y+o),r,push);if(push.lengthSq()<1e-12)continue;rig.position.add(push);push.normalize();const v=vel.dot(push);if(v<0&&!(push.y>.6&&vel.y>0))vel.addScaledVector(push,-v);if(push.y>.55)g=true;else if(push.y>-.4)wall=push.clone()}}
   if(!wall&&near(q.copy(rig.position).setY(rig.position.y-.4),.42)&&C.n.y<.55&&C.n.y>-.4)wall=C.n.clone();
   if(wall&&g&&(f||s)&&wx*wall.x+wz*wall.z<0&&!near(q.copy(rig.position).setY(rig.position.y-EYE+.72).addScaledVector(_b.set(wx,0,wz).normalize(),.24),.25))vel.y=Math.max(vel.y,2.3);   // step over low things
   if(want&&wall&&(f||s)&&wx*wall.x+wz*wall.z<.3){vel.y=(P.picks?4.1:2.7)*(P.finder>.5?.5:1);stepD+=dt*3}   // climb
   if(!g&&g0&&vel.y<=0&&near(q.copy(rig.position).setY(rig.position.y-EYE+.15),.27)&&C.n.y>.55)g=true;
-  const hv=Math.hypot(vel.x,vel.z);P.speed=hv;if(g){if(!g0&&vel.y<-1)stepD=9;stepD+=hv*dt;if(!f&&!s){vel.x*=.8;vel.z*=.8;if(vel.y<0)vel.y=0}}P.grounded=g;
+  const hv=Math.hypot(vel.x,vel.z);P.speed=hv;if(g){if(!g0&&fall>2.2){stepD=9;dipV-=Math.min(2.6,(fall-1.6)*.34);if(fall>4.5)play('land',{g:cl(fall/9,.3,1),echo:true})}stepD+=hv*dt;if(!f&&!s){vel.x*=.8;vel.z*=.8;if(vel.y<0)vel.y=0}}P.grounded=g;
   if(stepD>1.5){stepD=0;if(near(q.copy(rig.position).setY(rig.position.y-EYE+.2),.5))thud(C.f,P.run?.5:P.finder>.5?.08:.2,null)}
-  rig.updateMatrixWorld(true);guard();const dy=rig.position.y-y0;if(g&&g0&&Math.abs(dy)<.6)lag=cl(lag+dy,-.3,.3);lag*=Math.exp(-dt*13);bob+=((g?(1-Math.cos(cl(stepD/1.5,0,1)*6.2832))*.014*Math.min(1,hv/3):0)-bob)*Math.min(1,dt*16);camera.position.y=bob-lag;rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}
+  rig.updateMatrixWorld(true);guard();const dy=rig.position.y-y0;if(g&&g0&&Math.abs(dy)<.6)lag=cl(lag+dy,-.3,.3);lag*=Math.exp(-dt*13);bob+=((g?(1-Math.cos(cl(stepD/1.5,0,1)*6.2832))*.014*Math.min(1,hv/3):0)-bob)*Math.min(1,dt*16);dipV+=(-dip*150-dipV*15)*dt;dip=cl(dip+dipV*dt,-.32,.1);camera.position.y=bob-lag+dip;rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}
 /* where your two hands are when there are no controllers: things you hold sit in front of you */
-let sway=0;function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;for(const i of[0,1]){const h=P.hands[i],s=i?1:-1,it=h.held;_a.set(s*.24,-.24,-.46);_e.set(0,0,0);
+let sway=0,ly=0,lp=0,hy=0,hp=0;
+function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;
+  // things in your hands have weight: they trail behind when you turn, and sink when you land
+  const k=(1-P.finder*.8)/Math.max(dt,.008);hy+=(cl(wrap(P.yaw-ly)*k*.012,-.09,.09)-hy)*Math.min(1,dt*9);hp+=(cl((P.pitch-lp)*k*.012,-.07,.07)-hp)*Math.min(1,dt*9);ly=P.yaw;lp=P.pitch;for(const i of[0,1]){const h=P.hands[i],s=i?1:-1,it=h.held;_a.set(s*.24,-.24,-.46);_e.set(0,0,0);
     if(it&&it.type==='cam'){const f=P.finder;_a.set(lerp(.27,.155,f),lerp(-.25,-.085,f),lerp(-.52,-.2,f));if(run){_a.x+=.05;_a.y-=.1+.05*Math.sin(sway);_e.set(.35*Math.sin(sway*.5)-.25,-.5+.3*Math.sin(sway),.3)}else{_a.y+=.004*Math.sin(sway);_e.set(.006*Math.sin(sway*.7)*(1-f*.5),.006*Math.cos(sway*.5),0)}}
     else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it?.type==='umbrella'){_a.set(.2,-.3,-.34);_e.set(-P.pitch,0,0)}else if(it?.type==='tracker'){_a.set(.12,-.17+.006*Math.sin(sway),-.34);_e.set(-.25,.12,0)}else if(it?.type==='grapple'){_a.set(.2,-.18+.006*Math.sin(sway),-.4);_e.set(.05+run*.3,.04,0)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
-    h.p.copy(_a).applyQuaternion(camera.quaternion).add(P.head);h.aim.copy(camera.quaternion).multiply(_q.setFromEuler(_e));h.q.copy(h.aim)}}
+    const w=1+(it?.heavy||0);_a.x+=hy*w;_a.y+=-hp*w+dip*.35;_e.y-=hy*1.6*w;_e.x-=hp*1.6*w;h.p.copy(_a).applyQuaternion(camera.quaternion).add(P.head);h.aim.copy(camera.quaternion).multiply(_q.setFromEuler(_e));h.q.copy(h.aim)}}
 
 /* ---------- VR ---------- */
 export const GRIPQ=[1,-1].map(s=>{const a=1.19,f=V(0,-Math.sin(a),-Math.cos(a)),t=V(0,Math.cos(a),-Math.sin(a)).multiplyScalar(-s),z=f.clone().negate();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(t,V().crossVectors(z,t),z))});

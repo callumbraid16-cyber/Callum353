@@ -11,6 +11,8 @@ let ranges=[];
 /* ---------- lights that move. There is always the same number of them, so nothing has to be rebuilt while you play ---------- */
 export const torch=new T.SpotLight(0xffe9c8,0,30,.5,.6,1.4),camLight=new T.SpotLight(0xdfeaff,0,20,.42,.7,1.4),mateTorch=new T.SpotLight(0xffe9c8,0,26,.5,.6,1.4),flares=[0,1].map(()=>new T.PointLight(0xff5a30,0,24,1.3));
 for(const l of[torch,camLight,mateTorch])scene.add(l,l.target);scene.add(...flares);
+/* real torches are not even: a hot middle, rings from the reflector and some dirt on the glass */
+if(!lite){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=g.createRadialGradient(126,130,0,128,128,128);for(const[k,v]of[[0,255],[.2,250],[.34,190],[.42,165],[.47,188],[.53,150],[.7,120],[.78,132],[.84,96],[1,30]])r.addColorStop(k,`rgb(${v},${v*.985|0},${v*.95|0})`);g.fillStyle=r;g.fillRect(0,0,256,256);for(let i=0;i<26;i++){const a=i*2.4,q=20+i*4.1,x=128+Math.cos(a)*q,y=128+Math.sin(a)*q,s=5+i*7%17,d=g.createRadialGradient(x,y,0,x,y,s);d.addColorStop(0,'rgba(40,36,30,.17)');d.addColorStop(1,'rgba(40,36,30,0)');g.fillStyle=d;g.fillRect(0,0,256,256)}const t=new T.CanvasTexture(c);torch.map=t}
 if(!lite){torch.castShadow=true;torch.shadow.mapSize.set(1024,1024);torch.shadow.camera.near=.3;torch.shadow.bias=-.002;torch.shadow.normalBias=.03}
 
 export async function enter(name){
@@ -21,7 +23,7 @@ export async function enter(name){
   const P=[],kind=[];let n=0;const solid=(geo,mx,k)=>{const p=geo.attributes.position,I=geo.index,q=V(),c=I?I.count:p.count,a=new Float32Array(c*3);for(let i=0;i<c;i++){q.fromBufferAttribute(p,I?I.getX(i):i).applyMatrix4(mx).toArray(a,i*3)}P.push(a);n+=c;kind.push([n/3,k])};
   g.scene.updateMatrixWorld(true);const kinds=new Map();
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=m.name;o.matrixAutoUpdate=false;
-    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true});else lit(m)}
+    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true,wet:name==='facility'&&/concrete|tile|asphalt|stone/.test(nm)});else lit(m,{sway:M.outside?/leaves/.test(nm)?2:/pine|bark/.test(nm)?1:0:0})}
     if(!lite){o.castShadow=!nm.startsWith('glow');o.receiveShadow=true}
     if(o.name.startsWith('hard_'))solid(o.geometry,o.matrixWorld,nm)});
   W.trees=null;if(J('trees'))plant(g,J('trees'),solid);
@@ -71,6 +73,10 @@ function makeNav(n){const N={...n,ok:(i,j)=>i>=0&&j>=0&&i<n.nx&&j<n.nz&&n.c[j*n.
 const mist=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:dot,size:5,transparent:true,opacity:.05,depthWrite:false,color:0x8fa6b0,fog:true}));{const n=90,a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=Math.random()*40-20;mist.geometry.setAttribute('position',new T.BufferAttribute(a,3));mist.frustumCulled=false;scene.add(mist)}
 const dust=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:dot,size:.025,transparent:true,opacity:.35,depthWrite:false,color:0xbfc8c4}));{const n=260,a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=Math.random()*12-6;dust.geometry.setAttribute('position',new T.BufferAttribute(a,3));dust.frustumCulled=false;scene.add(dust)}
 function drift(o,size,vx,vy,dt,h){const p=o.geometry.attributes.position,a=p.array;camera.getWorldPosition(_a);const w=(v,c,s)=>c+((v-c+s/2)%s+s)%s-s/2;for(let i=0;i<a.length;i+=3){a[i]=w(a[i]+vx*dt,_a.x,size);a[i+1]=w(a[i+1]+vy*dt,_a.y,h);a[i+2]=w(a[i+2]+vx*.6*dt,_a.z,size)}p.needsUpdate=true}
+// dust only shows where your torch shines on it
+dust.material.onBeforeCompile=s=>{Object.assign(s.uniforms,{bP:U.beamP,bD:U.beamD,bK:U.beamK});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 bP,bD;uniform float bK;varying float vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 bq=(modelMatrix*vec4(position,1.)).xyz-bP;float bl=length(bq);vB=.12+bK*2.2*smoothstep(.86,.97,dot(bq/max(bl,.01),bD))/(1.+bl*bl*.12);');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vB;').replace('#include <opaque_fragment>','diffuseColor.a*=min(vB,2.4);\n#include <opaque_fragment>')};
+/* wind comes and goes. The trees, the mist and the sound of it all follow this */
+export const gust={k:.3,to:.3,t:0};
 export const flicker={k:1,t:0};
-export function tick(dt){U.time.value+=dt;mist.visible=!!world.map?.outside;if(mist.visible)drift(mist,40,.35,0,dt,7);drift(dust,12,.05,-.03,dt,6);treeLod(dt);
+export function tick(dt){U.time.value+=dt;if((gust.t-=dt)<0){gust.t=2+Math.random()*7;gust.to=Math.random()**1.6}gust.k+=(gust.to-gust.k)*Math.min(1,dt*.7);U.gust.value=gust.k;mist.visible=!!world.map?.outside;if(mist.visible)drift(mist,40,.2+gust.k*1.1,0,dt,7);drift(dust,12,.05,-.03,dt,6);treeLod(dt);
   flicker.t-=dt;flicker.k=lerp(flicker.k,flicker.t>0?(Math.random()<.5?.15:.9):1,.4);if(world.map)U.light.value=world.lightBase*flicker.k}
