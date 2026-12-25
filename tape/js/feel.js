@@ -24,8 +24,8 @@ function puff(p,d,k){for(let i=0;i<2;i++){const f=puffs[pi=(pi+1)%puffs.length];
 const shadeMat=new T.MeshBasicMaterial({map:dot,color:0,transparent:true,opacity:.75,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2}),shades=[...Array(12)].map(()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadeMat);m.visible=false;scene.add(m);return m});
 
 /* ---------- a place is never silent ---------- */
-const OUT=[['owl',.8,18],['rustle',.9,9],['crack',.8,15],['rustle',.7,14],['creak',.45,13]],IN=[['groan',.8,16],['drip',.7,6],['drip',.6,9],['clang',.6,20],['drip',.7,7],['door',.35,20]];let quietT=6;
-function ambience(dt){if((quietT-=dt)>0||G.stage==='hub'||!world.map)return;const o=world.map.outside;quietT=o?rnd(5,14):rnd(2.5,9);const[n,g,d]=pick(o?OUT:IN),a=rnd(6.28);play(n,{p:V(P.head.x+Math.cos(a)*d,P.head.y+(n==='owl'||n==='creak'?7:n==='drip'?1.5:0),P.head.z+Math.sin(a)*d),g,r:rnd(.85,1.15),ref:4})}
+const OUT=[['owl',.8,18],['rustle',.9,9],['crack',.8,15],['rustle',.7,14],['creak',.45,13]],IN=[['groan',.8,16],['drip',.7,6],['drip',.6,9],['clang',.6,20],['drip',.7,7],['door',.35,20]],TOWN=[['clang',.4,20],['door',.35,20],['drip',.6,8],['creak',.5,11],['rustle',.7,11],['groan',.45,20],['owl',.4,30]];let quietT=6;
+function ambience(dt){if((quietT-=dt)>0||G.stage==='hub'||!world.map)return;const o=world.map.outside;quietT=o?rnd(5,14):rnd(2.5,9);const[n,g,d]=pick(world.map.hard?TOWN:o?OUT:IN),a=rnd(6.28);play(n,{p:V(P.head.x+Math.cos(a)*d,P.head.y+(n==='owl'||n==='creak'?7:n==='drip'?1.5:0),P.head.z+Math.sin(a)*d),g,r:rnd(.85,1.15),ref:4})}
 
 let hush=0,tired=0,airT=2,expo=1.9;const mateT=new Map(),aim=V(0,0,-1);
 export function tick(dt,mates=new Map(),foes=[],stalked=false){if(!world.bvh)return;const on=G.stage!=='hub',out=!!world.map?.outside;

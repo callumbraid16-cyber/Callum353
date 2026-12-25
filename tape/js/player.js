@@ -20,7 +20,7 @@ export function spawn(s,off=0){P.vel.set(0,0,0);P.grab=null;const x=s.p[0]+Math.
 // never through a wall, never out of the map
 function guard(){camera.getWorldPosition(P.head);if(!P.ghost&&last.distanceTo(P.head)<4&&blocked(last,P.head)){rig.position.add(_b.copy(last).sub(P.head));P.vel.multiplyScalar(.2);rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}
   const m=world.map;if(P.head.y>m.top){rig.position.y-=P.head.y-m.top;if(P.vel.y>0)P.vel.y=0}
-  if(m.outside){const r=Math.hypot(P.head.x,P.head.z);if(r>57){rig.position.x-=P.head.x*(1-57/r);rig.position.z-=P.head.z*(1-57/r)}}
+  if(m.outside){const r=Math.hypot(P.head.x,P.head.z);const R=m.reach||57;if(r>R){rig.position.x-=P.head.x*(1-R/r);rig.position.z-=P.head.z*(1-R/r)}}
   if(P.head.y<-14||m.outside!==true&&Math.max(Math.abs(P.head.x),Math.abs(P.head.z))>60)spawn(world.spots.spawn);
   rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);last.copy(P.head)}
 
