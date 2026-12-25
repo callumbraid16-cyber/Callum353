@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Halcyon Heights</title><meta name="description" content="A VR superhero game in your browser. Pick a hero, fly or swing over the city, and save it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23102433'/><circle cx='16' cy='13' r='6' fill='%23ff7a4d'/><path d='M4 28V19h6v4h4v-7h5v5h4v-3h5v10z' fill='%23f3eee6'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&display=swap">
+<script type="importmap">{"imports":{"three":"../ravine/lib/three.module.min.js","geo":"../ravine/lib/BufferGeometryUtils.js","loader":"../ravine/lib/GLTFLoader.js"}}</script>
+<style>
+:root{color-scheme:dark;--h:#ff7a4d;--ink:#0c1b27;--paper:#f3eee6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:600 19px/1.35 "Barlow Condensed",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;display:block}button{font:inherit;color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,96px);background:linear-gradient(90deg,#0c1b27e8,#0c1b2790 55%,#0c1b2720);overflow:auto;z-index:5;touch-action:pan-y}
+h1{margin:0;font-size:clamp(54px,10vw,132px);line-height:.82;font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+#menu p{margin:0;max-width:34em;font-size:21px;text-wrap:pretty}
+#go{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+.heroes{display:flex;gap:16px;flex-wrap:wrap}
+.hero{text-align:left;width:min(330px,100%);padding:20px 22px;border-radius:6px;background:var(--c);color:var(--ink);transition:transform .15s}.hero:hover{transform:translateY(-4px)}
+.hero b{display:block;font-size:42px;line-height:1;font-weight:900;text-transform:uppercase}.hero span{display:block;margin-top:8px;font-size:19px;line-height:1.3}
+.row{display:flex;gap:12px 24px;flex-wrap:wrap;align-items:center}.big{padding:12px 24px;border-radius:6px;background:var(--paper);color:var(--ink);font-size:24px;font-weight:800}
+label{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:36px}input{width:20px;height:20px;accent-color:var(--h)}
+details{max-width:660px}summary{cursor:pointer;min-height:36px}table{border-collapse:collapse;font-size:18px}td,th{padding:3px 18px 3px 0;text-align:left;vertical-align:top}
+#hud{display:none}.play #hud{display:block}#hud>*{position:fixed;pointer-events:none;text-shadow:0 1px 5px #04101ac0}
+#goal{left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);width:min(640px,86vw);text-align:center;font-size:23px;text-wrap:balance}
+#clock{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);font-size:46px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}#clock.low{color:#ff9a7a}
+#bars{left:24px;bottom:24px;width:230px;display:grid;gap:7px}#bars div{font-size:16px;line-height:1.1}#bars u{display:block;height:8px;margin-top:3px;background:#04101a88;border-radius:2px;overflow:hidden}#bars u i{display:block;height:100%;background:var(--paper)}#li{background:#ffc46a!important}#sp{background:var(--h)!important}.full{color:var(--h)}
+#side{right:24px;top:calc(16px + env(safe-area-inset-top));text-align:right;font-size:36px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}#trust{display:flex;gap:6px;justify-content:flex-end;margin-top:9px}#trust i{width:13px;height:13px;border-radius:50%;background:#04101a88}#trust i.on{background:var(--h)}#side small{display:block;font-size:15px;font-weight:600;margin-top:6px}
+#big{left:0;right:0;top:27%;text-align:center;font-size:clamp(50px,10vw,128px);line-height:.9;font-weight:900;opacity:0}#big.go{animation:b 2.5s both}@keyframes b{0%{opacity:0;transform:scale(1.5)}9%{opacity:1;transform:none}78%{opacity:1}to{opacity:0}}
+#aim{left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #04101a90;transition:transform .1s}#aim.hit{background:var(--h);transform:scale(1.9)}
+#tip{left:50%;top:57%;transform:translateX(-50%);white-space:pre}#pin{left:0;top:0;margin:20px 0 0 -20px;width:60px;font-size:18px;font-weight:700}
+.tb{display:none}.touch .tb{display:block;pointer-events:auto!important;width:66px;height:66px;border-radius:50%;background:#0c1b2799;border:2px solid #f3eee688;font-size:17px;font-weight:700;padding:0;touch-action:none}.touch .tb.on{background:var(--h);color:var(--ink)}
+#bF{right:96px;bottom:34px;width:82px!important;height:82px!important}#bP{right:20px;bottom:104px}#bU{right:20px;bottom:182px}#bD{right:20px;bottom:26px}#bG{right:106px;bottom:130px}#bQ{right:98px;bottom:208px}
+#bM{pointer-events:auto!important;left:18px;top:calc(14px + env(safe-area-inset-top));background:#0c1b2799;border-radius:6px;padding:8px 16px;min-height:44px}
+#stick{display:none;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #f3eee666}#stick.on{display:block}#stick b{position:absolute;inset:32px;border-radius:50%;background:#f3eee6aa}
+.touch #bars{bottom:auto;top:calc(70px + env(safe-area-inset-top));left:18px;width:120px}.touch #goal{font-size:18px;width:46vw}
+@media(max-width:600px){.touch #goal{top:160px;width:84vw}.hero b{font-size:32px}}@media(prefers-reduced-motion:reduce){#big.go{animation-duration:2.5s;animation-name:c}@keyframes c{0%,80%{opacity:1}to{opacity:0}}.hero{transition:none}}
+</style></head><body>
+<div id="hud"><div id="big" aria-live="polite"></div><div id="clock"></div><div id="goal" aria-live="polite"></div><div id="side"><span id="score">0</span><div id="trust"></div><small>City trust</small></div><div id="bars"><div>Health<u><i id="hp"></i></u></div><div id="liR">Light<u><i id="li"></i></u></div><div id="spR"><span id="spN">Nova</span><u><i id="sp"></i></u></div></div><div id="aim"></div><div id="tip"></div><div id="pin" hidden></div><div id="stick"><b></b></div>
+<button id="bM">Menu</button><button class="tb" id="bF">Beam</button><button class="tb" id="bP">Punch</button><button class="tb" id="bU">Up</button><button class="tb" id="bD">Down</button><button class="tb" id="bG">Grab</button><button class="tb" id="bQ">Nova</button></div>
+<main id="menu"><h1>Halcyon<br>Heights</h1><p id="load">Building the city...</p>
+<div id="go" hidden><p>Robots from Razeworks want to flatten the city. Pick your powers and stop them.</p>
+<div class="heroes"><button class="hero" id="pick-sol" style="--c:#ff8a5e"><b>Solstice</b><span>Fly, fire sun beams and lift cars. Catch enemy shots to charge a Supernova.</span></button><button class="hero" id="pick-tet" style="--c:#3fe0c9"><b>Tether</b><span>Swing on light-lines, climb walls and yank robots in. Danger sense slows time.</span></button></div>
+<div class="row"><button class="big" id="vr" hidden>Enter VR</button><button class="big" id="resume" hidden>Keep playing</button><span id="novr">To play in VR, open this page in your headset's browser.</span></div>
+<div class="row"><label><input type="checkbox" id="oV">Comfort edges in VR</label><label><input type="checkbox" id="oS">Smooth turning in VR</label><label><input type="checkbox" id="oM">Music</label></div>
+<details><summary>Controls</summary><table>
+<tr><th></th><th>VR</th><th>Keyboard and mouse</th></tr>
+<tr><td>Move and turn</td><td>Left stick, right stick (click left to go fast)</td><td>WASD, mouse, Shift</td></tr>
+<tr><td>Take off or jump</td><td>A</td><td>Space (C goes down)</td></tr>
+<tr><td>Solstice: fly</td><td>Left stick, or hold grip and reach forward</td><td>W, where you look</td></tr>
+<tr><td>Solstice: beams</td><td>Trigger</td><td>Left mouse button</td></tr>
+<tr><td>Tether: swing</td><td>Hold trigger, grip reels in</td><td>Hold left mouse button, Shift reels in</td></tr>
+<tr><td>Tether: climb</td><td>Grip a wall, then stick or hands</td><td>Jump at a wall and hold W</td></tr>
+<tr><td>Punch</td><td>Swing your fist</td><td>F or right click</td></tr>
+<tr><td>Pick up and throw</td><td>Grip near it, let go to throw</td><td>E</td></tr>
+<tr><td>Supernova or Snare</td><td>B</td><td>Q</td></tr>
+<tr><td>Change hero</td><td>Walk to a suit on the tower roof</td><td>T</td></tr></table></details><p id="best"></p></div></main>
+<script type="module" src="js/main.js"></script></body></html>

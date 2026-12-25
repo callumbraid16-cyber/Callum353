@@ -101,3 +101,15 @@ Take gear off the garage wall, pick a map on the board and pull the GO lever in 
 - Tune the difficulty with `limit` and `quota` in `js/state.js`, prices in `SHOP` in `js/hub.js`, and pay in `count()` in `js/main.js`.
 
 Voice clips for the Mimic stay in memory on each player's own device and are gone when the page closes.
+
+## Halcyon Heights (`hero/`)
+
+A superhero game in VR, on a computer or on a phone. Play it at `/hero/`. The city, the heroes and the robots are original.
+
+Pick a hero, then answer the alarms: robot attacks, a ticking bomb, a rooftop fire, a getaway van and a falling helicopter. Every fifth one is The Foreman, a walking crane as tall as a building. Lose all five points of city trust and the city falls. You move with the joystick.
+
+- **Solstice** flies, fires sun beams from both hands, lifts cars, and drinks enemy shots to charge a Supernova.
+- **Tether** swings on light-lines, climbs walls, yanks robots in, and has a danger sense that slows time. Change hero at the suits on the tower roof, or press T.
+- **Files:** `js/city.js` builds the city from a seed and does the bumping into things, `js/player.js` has movement and both heroes' powers (`HERO` has their health and colours), `js/foes.js` the robots and the boss, `js/jobs.js` the emergencies (`JOBS`), `js/main.js` the flow, menu and displays, `js/fx.js` the effects and `js/audio.js` the sounds and music, all made live.
+- **To add a hero:** add it to `HERO`, give it a branch in `tick` in `js/player.js`, and a suit in `roofTop` in `js/main.js`.
+- **Pictures:** the walls in `hero/tex` are painted by `hero/tools/walls.py` on top of CC0 scans from Poly Haven, and the sky is Poly Haven's `kloofendal_48d_partly_cloudy_puresky`. The cars are the ones from the Fort (`ravine/cars.glb`).
