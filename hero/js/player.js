@@ -7,7 +7,7 @@ export const HERO={
 export const keys={},joy={x:0,y:0},press={};
 export const P={kind:'sol',hp:150,max:150,light:100,nova:0,snare:0,vel:V(),head:V(),feet:V(),dir:V(0,0,-1),fly:false,ground:true,wall:null,yaw:0,pitch:0,dead:0,shake:0,slow:1,ping:0,pingCd:0,pingAt:V(),beam:false,smooth:false,vign:0,frozen:true,size:2.2,scale:1,flip:null,flips:0,look:V(0,0,-1),
   targets:()=>[],grabs:()=>[],shots:()=>[],hit:()=>{},on:()=>{},
-  hands:[0,1].map(i=>({i,p:V(),v:V(),aim:V(0,0,-1),old:V(),q:new T.Quaternion(),fingers:[0,0,0,0,0],fist:false,fire:false,grip:false,was:{},line:null,held:null,stick:null,cd:0,jab:0,rel:V()}))};
+  hands:[0,1].map(i=>({i,p:V(),v:V(),aim:V(0,0,-1),old:V(),q:new T.Quaternion(),fingers:[0,0,0,0,0],fist:false,fly:false,show:0,bo:V(),bd:V(0,0,-1),fire:false,grip:false,was:{},line:null,held:null,stick:null,cd:0,jab:0,rel:V()}))};
 const a=V(),b=V(),c=V(),d=V(),hitv={n:V(),p:V()},q1=new T.Quaternion(),e1=new T.Euler(),L=P.hands[0],Rr=P.hands[1];
 
 /* ---------- gloves ---------- */
@@ -26,6 +26,9 @@ const gloves=[glove(0),glove(1)];
 const beams=[0,1].map(()=>new fx.Rod(0xff8a4a,quest?.022:.05)),lines=[0,1].map(()=>new fx.Cord(quest?.009:.006));
 // where each hand's line would catch: a small teal kite, one for each hand
 const marks=[0,1].map(i=>{const s=i?1:-1,g=new T.BufferGeometry();const tri=(a,b,c)=>[...a,0,...b,0,...c,0];g.setAttribute('position',new T.Float32BufferAttribute([...tri([s*.12,.6],[s*.6,0],[s*.38,0]),...tri([s*.12,.6],[s*.38,0],[s*.12,.34]),...tri([s*.12,-.6],[s*.38,0],[s*.6,0]),...tri([s*.12,-.6],[s*.12,-.34],[s*.38,0]),...tri([0,.13],[.13,0],[-.13,0]),...tri([0,-.13],[-.13,0],[.13,0])],3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x7ffbe6,side:T.DoubleSide,transparent:true,opacity:.95,depthTest:false,fog:false,toneMapped:false}));m.renderOrder=88;m.visible=false;m.frustumCulled=false;scene.add(m);return m});
+// and where each of Solstice's palms points, in VR
+const dots=[0,1].map(()=>{const m=new T.Mesh(new T.RingGeometry(.3,.5,24),new T.MeshBasicMaterial({color:0xffb27a,side:T.DoubleSide,transparent:true,opacity:.9,depthTest:false,fog:false,toneMapped:false}));m.renderOrder=88;m.visible=false;m.frustumCulled=false;scene.add(m);return m});
+function palmMarks(){for(const h of P.hands){const m=dots[h.i];m.visible=false;if(!inVR()||!sol()||h.held||h.fly||spinning())continue;if(!h.fire&&h.bd.dot(P.look)<.6)continue;const l=ray(h.bo,h.bd,160,hitv)?hitv.t:160,t=assist(h.bo,h.bd,.13,l);m.visible=true;if(t)m.position.copy(t.p);else m.position.copy(h.bd).multiplyScalar(l-.1).add(h.bo);m.quaternion.copy(CQ);m.scale.setScalar(Math.max(.25,m.position.distanceTo(P.head)*(t?.045:.025)))}}
 const shade=new T.Mesh(new T.CircleGeometry(.55,24),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));shade.rotation.x=-Math.PI/2;scene.add(shade);
 // a dark edge at high speed, which helps people who get motion sick
 const vig=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{k:{value:0},c:{value:new T.Color(0)}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c,smoothstep(1.5-k,1.9-k*.7,length(u))*min(1.,k*1.4));}',transparent:true,depthTest:false,depthWrite:false}));vig.frustumCulled=false;vig.renderOrder=99;scene.add(vig);
@@ -75,16 +78,22 @@ function input(dt){const I={up:false,upNow:false,special:false,boost:false};mv.u
   else{mv.x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;mv.z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;const l=Math.hypot(mv.x,mv.z);if(l>1){mv.x/=l;mv.z/=l}I.up=!!(keys.Space||press.up);mv.up=(I.up?1:0)-(keys.KeyC||keys.ControlLeft||press.down?1:0);I.special=edge('b',!!(keys.KeyQ||press.special));I.boost=!!(keys.ShiftLeft||keys.ShiftRight||press.boost||Math.hypot(joy.x,joy.y)>.95)}
   I.upNow=edge('a',I.up);return I}
 
+// Solstice's beams start at the palm and go the way the palm faces, tipped a little towards the fingers
+const palmOf=h=>{b.set(0,-1,0).applyQuaternion(h.q);h.bd.copy(b).multiplyScalar(.95).addScaledVector(c.set(0,0,-1).applyQuaternion(h.q),.31).normalize();h.bo.copy(h.p).addScaledVector(b,.03*P.scale).addScaledVector(c,.012*P.scale)};
 function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.was.grip=h.grip;const g=gloves[h.i];
     if(inVR()){const p=pad(h.i);g.visible=!!p;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];const tr=B[0]?.value||0,gr=B[1]?.value||0,th=[2,3,4,5,6].some(n=>B[n]?.touched||B[n]?.pressed);h.grip=gr>.5;
       // squeeze grip first and then the trigger while standing, and it is only a fist: nothing fires
-      if(tr<=.5)h.fist=false;else if(!h.was.fire&&h.was.grip&&h.grip&&P.ground&&!h.held&&!h.stick)h.fist=true;h.fire=tr>.5&&!h.fist;
+      if(tr<=.5)h.fist=false;else if(!h.was.fire&&h.was.grip&&h.grip&&P.ground&&!h.held&&!h.stick)h.fist=true;h.fire=tr>.5&&!h.fist;h.fly=false;
       const f=h.fingers;f[0]=th?(tr>.6&&gr>.6?1:.6):.02;f[1]=Math.max(B[0]?.touched?.24:.02,tr);f[2]=Math.max(.1,gr);f[3]=Math.max(.13,gr);f[4]=Math.max(.16,gr);
+      // Solstice: the trigger is a fist that flies, grip is an open palm that fires
+      if(sol()){h.fly=tr>.5;h.fire=h.grip&&!h.held&&!(h.near&&!h.was.grip);for(let i=0;i<5;i++)f[i]=h.fire?.02:Math.max(i?[0,.06,.1,.13,.16][i]:th?.5:.02,tr)}
       if(h.held||h.stick)for(let i=0;i<5;i++)f[i]=Math.min(f[i],h.held?.55:.4);
       a.copy(h.p).sub(rig.position);if(!h.on||spinning()){h.rel.copy(a);h.v.set(0,0,0);h.on=true}h.v.lerp(b.copy(a).sub(h.rel).divideScalar(Math.max(dt,.004)),.6);h.rel.copy(a)}
     else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
       a.set(s*(.27-.16*j-.04*out),-.25+.1*j+.07*out+Math.sin(time.value*1.7+h.i)*.004,-.5-.32*j-.1*mo*h.i-.1*out);a.y+=Math.sin(time.value*9+h.i*3.1)*.012*Math.min(1,P.ground?Math.hypot(P.vel.x,P.vel.z)/6:0);h.p.copy(a).applyQuaternion(CQ).add(P.head);h.q.copy(CQ).multiply(q1.setFromEuler(e1.set(.15,s*-.12,-s*.35*(1-j))));
-      ray(P.head,P.look,140,hitv)?b.copy(hitv.p):b.copy(P.look).multiplyScalar(140).add(P.head);const f=assist(P.head,P.look,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0)}
+      ray(P.head,P.look,140,hitv)?b.copy(hitv.p):b.copy(P.look).multiplyScalar(140).add(P.head);const f=assist(P.head,P.look,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0);
+      h.show+=((h.fire&&sol()?1:0)-h.show)*ease(16,dt);if(h.show>.01)h.q.multiply(q1.setFromEuler(e1.set(1.2*h.show,0,0)))}      // hold the palm up to fire
+    palmOf(h);if(!inVR())h.bd.copy(b.copy(h.aim).multiplyScalar(60).add(h.p)).sub(h.bo).normalize();
     g.position.copy(h.p);g.quaternion.copy(h.q);h.curl=g.curl;g.bend(inVR()?h.fingers:h.held?.55:keys.KeyH||h.jab>0||h.line?1:h.fire&&sol()?.02:P.fly?1:.16,dt)}
   if(!inVR()){const f=!!(press.fire||keys.fire);if(sol()){Rr.fire=L.fire=f}else{if(f&&!lastF)turnH^=1;P.hands[turnH].fire=f;P.hands[turnH^1].fire=false}lastF=f;Rr.grip=L.grip=false}}
 // the thing nearest to where you point, inside a cone
@@ -92,7 +101,7 @@ let lastF=false,turnH=0;
 export function assist(o,dir,cone,max,list=P.targets()){let best=null,bk=cone;for(const t of list){if(t.gone)continue;c.copy(t.p).sub(o);const l=c.length();if(l>max+t.r||l<.01)continue;const ang=Math.acos(cl(c.dot(dir)/l,-1,1))-Math.atan(t.r/l);if(ang<bk){bk=ang;best=t}}return best}
 
 // hands are read before you move, so afterwards they (and what comes out of them) are brought along. Without this they trail behind your head
-const was=V();function bring(){a.copy(P.head).sub(was);for(const h of P.hands){h.p.add(a);gloves[h.i].position.copy(h.p);for(const r of[beams[h.i],lines[h.i]])if(r.a.visible)r.from(h.p)}}
+const was=V();function bring(){a.copy(P.head).sub(was);for(const h of P.hands){h.p.add(a);h.bo.add(a);gloves[h.i].position.copy(h.p);if(beams[h.i].a.visible)beams[h.i].from(h.bo);if(lines[h.i].a.visible)lines[h.i].from(h.p)}}
 /* ---------- picking things up ---------- */
 const reach=()=>sol()?5.5:3.2;
 const sizeOK=t=>t.mass<=(sol()?20:4);
@@ -103,7 +112,7 @@ function carry(dt){for(const h of P.hands){const t=h.held;if(!t)continue;const r
       if(t.type==='person')t.o.rotation.set(0,Math.atan2(P.head.x-t.p.x,P.head.z-t.p.z),0);t.sync?.()}}
 
 /* ---------- punches ---------- */
-function punches(dt){for(const h of P.hands){h.cd-=dt;const sp=P.vel.length(),hv=h.v.length();if(inVR()){if(h.held||h.cd>0||h.line)continue;const ram=sp>16&&h.grip;if(hv<1.9&&!ram)continue;for(const t of P.targets()){if(t.gone||t.p.distanceTo(h.p)>t.r+.45)continue;c.copy(P.vel).addScaledVector(h.v,3);strike(h,t,c,cl(hv/3,.6,2.2)+sp/22);break}}}}
+function punches(dt){for(const h of P.hands){h.cd-=dt;const sp=P.vel.length(),hv=h.v.length();if(inVR()){if(h.held||h.cd>0||h.line)continue;const ram=sp>16&&(sol()?h.fly:h.grip);if(hv<1.9&&!ram)continue;for(const t of P.targets()){if(t.gone||t.p.distanceTo(h.p)>t.r+.45)continue;c.copy(P.vel).addScaledVector(h.v,3);strike(h,t,c,cl(hv/3,.6,2.2)+sp/22);break}}}}
 function strike(h,t,v,k){h.cd=.22;const dmg=k*(sol()?2.6:1.7);b.copy(t.p).sub(h.p).normalize().addScaledVector(v.clone().normalize(),1.2).normalize();P.hit(t,dmg,b.multiplyScalar(10+k*13*(sol()?1.4:1)),'punch');a.copy(h.p).lerp(t.p,.4);fx.flash(a,HERO[P.kind].color,2.2+k,.16);fx.sparks(a,12,HERO[P.kind].glow,10);play('punch',null,.9,rnd(.9,1.1));buzz(h.i,1,90);P.shake=Math.max(P.shake,.12*k);if(P.vel.length()>14)P.vel.multiplyScalar(.45)}
 let side=0;export function jab(){const h=P.hands[side^=1];if(h.held)return drop(h,true);if(h.cd>0)return;h.jab=1;h.cd=.26;play('swish',null,.7);const t=assist(P.head,P.dir,.5,sol()?13:11);if(!t)return;
   // the punch carries you in
@@ -113,14 +122,14 @@ export function grabKey(){for(const h of P.hands)if(h.held)return drop(h,true);i
 /* ---------- Solstice ---------- */
 function flyMove(dt,I){ // the joystick flies where you look; a fist held out flies where it points
   a.set(0,0,0);if(mv.x||mv.z){b.copy(P.dir);c.crossVectors(P.dir,UP).normalize();a.addScaledVector(b,-mv.z).addScaledVector(c,mv.x);if(a.length()>1)a.normalize();P.rev=Math.min(1,(P.rev||0)+dt/2.4);a.multiplyScalar(I.boost?74:26+26*P.rev*P.rev)}else P.rev=0;
-  let fists=0;if(inVR())for(const h of P.hands)if(h.grip&&!h.held&&!h.near){b.copy(P.head);b.y-=.28;c.copy(h.p).sub(b);const l=c.length()/P.scale;c.normalize().lerp(h.aim,.5).normalize();a.addScaledVector(c,46*cl((l-.2)/.22,0,1));fists++}
+  let fists=0;if(inVR())for(const h of P.hands)if(h.fly){b.copy(P.head);b.y-=.28;c.copy(h.p).sub(b);const l=c.length()/P.scale;c.normalize().lerp(h.aim,.5).normalize();a.addScaledVector(c,46*cl((l-.2)/.22,0,1));fists++}
   if(fists>1)a.multiplyScalar(.85);a.y+=mv.up*20;const load=P.hands.reduce((s,h)=>s+(h.held?.mass||0),0);a.multiplyScalar(1-Math.min(.45,load*.03));
   // about to hit a wall: bend along it, and up and over when it is dead ahead
   const w=a.length();if(w>14&&ray(P.head,b.copy(a).divideScalar(w),Math.max(9,w*.75),hitv)&&hitv.box!=='ground'&&Math.abs(hitv.n.y)<.5){const k=1-hitv.t/Math.max(9,w*.75),into=-a.dot(hitv.n);if(into>0&&!P.targets().some(t=>t.p.distanceTo(P.head)<hitv.t)){a.addScaledVector(hitv.n,into*k*1.05);a.y+=into*k*(into>w*.8?.9:.15);if(a.length()>.1)a.setLength(w*(1-.35*k))}}
   P.vel.lerp(a,ease(a.lengthSq()>P.vel.lengthSq()?4.2:5,dt));if(!a.lengthSq())P.vel.y+=Math.sin(time.value*1.3)*.1*dt;
   const s=P.vel.length();if(s>45){for(const h of P.hands)if(Math.random()<dt*50)fx.trail(h.p,HERO.sol.glow,.35,.5);if(!P.sonic){P.sonic=true;fx.ring(P.head,0xffe6cc,9,.5,b.copy(P.vel).normalize());play('leap',null,1)}}else if(s<35)P.sonic=false}
-function beam(dt){let on=0;for(const h of P.hands){const r=beams[h.i];if(!h.fire||h.held||h.near2||P.light<=0||P.tired){r.hide();continue}on++;let end=ray(h.p,h.aim,160,hitv)?hitv.t:160;const t=assist(h.p,h.aim,inVR()?.08:.045,end);a.copy(h.aim);if(t){a.copy(t.p).sub(h.p);const l=a.length();a.divideScalar(l);end=Math.max(.3,l-t.r*.8)}
-    b.copy(a).multiplyScalar(end).add(h.p);c.copy(h.p).addScaledVector(a,.12);r.set(c.clone(),b,.8+.3*Math.random());if(Math.random()<dt*26)fx.sparks(b,3,[1,.6,.25],7,.2);if(t)P.hit(t,dt*(inVR()?3.6:2.6),d.copy(a).multiplyScalar(.6),'beam');else if(end<160&&Math.random()<dt*6)fx.smoke(b,1,.6,.7,[.15,.14,.13,.4],1.1);if(Math.random()<dt*20)buzz(h.i,.2,20)}
+function beam(dt){let on=0;for(const h of P.hands){const r=beams[h.i];if(!h.fire||h.held||P.light<=0||P.tired){r.hide();continue}on++;let end=ray(h.bo,h.bd,160,hitv)?hitv.t:160;const t=assist(h.bo,h.bd,inVR()?.13:.045,end);a.copy(h.bd);if(t){a.copy(t.p).sub(h.bo);const l=a.length();a.divideScalar(l);end=Math.max(.3,l-t.r*.8)}
+    b.copy(a).multiplyScalar(end).add(h.bo);c.copy(h.bo);r.set(c.clone(),b,.8+.3*Math.random());if(Math.random()<dt*26)fx.sparks(b,3,[1,.6,.25],7,.2);if(t)P.hit(t,dt*(inVR()?3.6:2.6),d.copy(a).multiplyScalar(.6),'beam');else if(end<160&&Math.random()<dt*6)fx.smoke(b,1,.6,.7,[.15,.14,.13,.4],1.1);if(Math.random()<dt*20)buzz(h.i,.2,20)}
   P.beam=on>0;P.light=cl(P.light+(on?-15*Math.sqrt(on):P.ground?16:22)*dt,0,100);if(P.light<=0){P.tired=true}if(P.light>30)P.tired=false}
 // an open hand in front of a shot drinks it
 function soak(){for(const s of P.shots()){if(s.gone||s.mine)continue;for(const h of P.hands)if(s.p.distanceTo(h.p)<.6){s.gone=true;P.nova=Math.min(100,P.nova+14);P.light=100;P.hp=Math.min(P.max,P.hp+4);fx.flash(s.p,0xffb070,2,.2);play('soak');buzz(h.i,.8,60);break}}}
@@ -163,18 +172,19 @@ function cling(dt,I){ // walls: grip in VR, or just run into one with the keys
 
 let stepW=0,stepS=0;
 /* ---------- every moment ---------- */
+const reachOut=h=>h.p.distanceTo(d.copy(P.head).setY(P.head.y-.28))/P.scale;      // how far from your chest a fist is
 let stepD=0,fallV=0,jumpT=0;
 export function tick(dt){look();
   if(!inVR()){rig.rotation.y=0;P.shake=Math.max(0,P.shake-dt*1.6);const s=P.shake*P.shake*.12;camera.position.set(0,P.size,0);camera.rotation.set(P.pitch+rnd(-s,s),P.yaw+rnd(-s,s),0,'YXZ')}pose(dt);look();
   const I=input(dt);hands(dt);was.copy(P.head);const v=P.vel;P.snare=Math.max(0,P.snare-dt);
-  if(P.frozen||P.dead){v.set(0,0,0);for(const b of beams)b.hide();for(const l of lines)l.hide();for(const m of marks)m.visible=false;P.beam=false;hum(0,false);paint(dt);return}
+  if(P.frozen||P.dead){v.set(0,0,0);for(const b of beams)b.hide();for(const l of lines)l.hide();for(const m of[...marks,...dots])m.visible=false;P.beam=false;hum(0,false);paint(dt);return}
   for(const h of P.hands){if(inVR()){const t=!h.held&&!h.line?canGrab(h):null;h.near=t;if(h.grip&&!h.was.grip&&t){take(h,t)}else if(!h.grip&&h.held)drop(h,h.v.length()>1.3||v.length()>14)}
     if(!sol()){if(h.fire&&!h.was.fire&&!h.held)shoot(h);else if(!h.fire&&h.line&&!h.line.pull&&!h.line.miss)cut(h)}}
   let g=true;const flat=b.copy(P.dir).setY(0).normalize().clone(),rt=c.crossVectors(flat,UP).clone();
   if(sol()){if(I.upNow&&!P.fly){P.fly=true;v.y=Math.max(v.y,P.ground?15:6);P.ground=false;play('leap',null,.7);fx.ring(P.feet,0xffe0c0,5,.5)}else if(I.upNow&&P.fly){if(time.value-(P.tapT||-9)<.32){P.fly=false;v.multiplyScalar(.4)}P.tapT=time.value}
     if(!P.fly&&P.ground&&-mv.z>.5&&P.dir.y>.42){P.fly=true;P.ground=false;v.y=9;play('leap',null,.6)}    // look up and push: off you go
-    if(!P.fly&&inVR()&&P.hands.some(h=>h.grip&&!h.held&&!h.near&&h.p.distanceTo(P.head)>.5)&&!P.ground)P.fly=true;
-    if(!P.fly&&inVR()&&P.ground&&P.hands.some(h=>h.grip&&!h.held&&!h.near&&h.p.y>P.head.y+.1)){P.fly=true;P.ground=false;v.y=10;play('leap',null,.7)}
+    if(!P.fly&&inVR()&&P.hands.some(h=>h.fly)&&!P.ground)P.fly=true;
+    if(!P.fly&&inVR()&&P.ground&&P.hands.some(h=>h.fly&&reachOut(h)>.44&&h.aim.y>-.35)){P.fly=true;P.ground=false;v.y=10;play('leap',null,.7)}
     if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)nova()}
   else{sense(dt);if(I.special)snare();if(cling(dt,I))g=false;else if(I.upNow&&P.ground){v.y=12;jumpT=.32;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}else if(I.up&&jumpT>0){jumpT-=dt;v.y+=30*dt}else jumpT=0;swing(dt);P.light=100}
   if(sol())P.slow=1;
@@ -190,7 +200,7 @@ export function tick(dt){look();
   P.ground=on&&!P.fly;if(P.ground){stepD+=Math.hypot(v.x,v.z)*dt;if(stepD>2){stepD=0;play('step',null,.5)}}
   // never off the edge of the world
   const m=1100,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>640){rig.position.y=640;v.y=Math.min(0,v.y)}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
-  look();bring();aimMarks();if(!spinning())punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
+  look();bring();aimMarks();palmMarks();if(!spinning())punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
   shade.position.set(P.head.x,floorAt(a.set(P.head.x,rig.position.y+.5,P.head.z),hitv)+.03,P.head.z);shade.material.opacity=cl(.4-(rig.position.y-shade.position.y)*.03,0,.4);shade.scale.setScalar(1+(rig.position.y-shade.position.y)*.05);
   hum(v.length(),P.beam);paint(dt)}
 function paint(dt){const u=vig.material.uniforms;hurtK=Math.max(0,hurtK-dt*1.6);const speed=inVR()&&P.vign?Math.max(cl((P.vel.length()-14)/50,0,.62),P.flip&&P.flipView?.8*Math.min(1,Math.abs(P.flip.w)/5):0):0,p=P.ping>0?.5:0,k=Math.max(speed,hurtK*.8,p);u.k.value+=(k-u.k.value)*ease(9,dt);u.c.value.setRGB(...(hurtK*.8>=Math.max(speed,p)&&hurtK>.02?[.5,.03,.01]:p>speed?[.03,.42,.38]:[.01,.015,.03]));vig.visible=u.k.value>.01}
