@@ -5,7 +5,7 @@ import {world,near,pushOut,cast,ray,blocked,C,S,kindOf} from './world.js';
 import {play} from './audio.js';import {makeHand,bend} from './apes.js';import {G,mine} from './state.js';
 const EYE=1.15,HAND_R=.055,ARM=1.45,HIST=8,GRAV=9.8;
 export const keys={},joy={x:0,y:0};
-export const P={head:V(),dir:V(0,0,-1),vel:V(),yaw:0,pitch:0,grounded:false,speed:0,jump:false,ghost:false,grab:null,two:false,down:0,heavy:0,torch:true,finder:0,picks:false,noise:()=>{},
+export const P={head:V(),dir:V(0,0,-1),vel:V(),yaw:0,pitch:0,grounded:false,speed:0,jump:false,ghost:false,glide:false,grab:null,two:false,down:0,heavy:0,torch:true,finder:0,picks:false,noise:()=>{},
   hands:[0,1].map(i=>({p:V(),q:new T.Quaternion(),aim:new T.Quaternion(),held:null,v:V(),old:V()}))};      // 0 left, 1 right. aim is where the thing in your hand points
 const last=V(),_a=V(),_b=V(),_m=V(),_o=V(),_p=V(),_q=new T.Quaternion(),_e=new T.Euler();
 const pace=()=>(1-.14*P.heavy*(P.picks?.35:1))*(P.boost>0?1.38:1);
@@ -30,7 +30,7 @@ function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDo
   camera.rotation.set(P.pitch,yaw,0,'YXZ');
   if(P.ghost){_a.set(s,0,-f).applyQuaternion(camera.quaternion);_a.y+=(keys.Space||P.jump?1:0);vel.lerp(_a.multiplyScalar(run?9:5),Math.min(1,dt*5));rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld(true);guard();return}
   const sp=(P.finder>.5?1.9:P.run?5.6:3.3)*pace()/l,wx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,wz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp,k=Math.min(1,dt*(P.grounded?11:3)),want=P.jump||keys.Space,y0=rig.position.y,g0=P.grounded;
-  vel.x+=(wx-vel.x)*k;vel.z+=(wz-vel.z)*k;vel.y-=11*dt;if(want&&P.grounded){vel.y=4.9;P.grounded=false}
+  vel.x+=(wx-vel.x)*k;vel.z+=(wz-vel.z)*k;vel.y-=11*dt;if(P.glide&&vel.y<-1.5)vel.y=-1.5;if(want&&P.grounded){vel.y=4.9;P.grounded=false}
   const n=Math.max(1,Math.ceil(vel.length()*dt/.1)),h=dt/n,push=_o,q=_p;let g=false,wall=null;
   for(let i=0;i<n;i++){rig.position.addScaledVector(vel,h);for(const[o,r]of[[-EYE+.27,.27],[-.5,.25],[0,.2]]){pushOut(q.copy(rig.position).setY(rig.position.y+o),r,push);if(push.lengthSq()<1e-12)continue;rig.position.add(push);push.normalize();const v=vel.dot(push);if(v<0&&!(push.y>.6&&vel.y>0))vel.addScaledVector(push,-v);if(push.y>.55)g=true;else if(push.y>-.4)wall=push.clone()}}
   if(!wall&&near(q.copy(rig.position).setY(rig.position.y-.4),.42)&&C.n.y<.55&&C.n.y>-.4)wall=C.n.clone();
@@ -43,7 +43,7 @@ function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDo
 /* where your two hands are when there are no controllers: things you hold sit in front of you */
 let sway=0;function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;for(const i of[0,1]){const h=P.hands[i],s=i?1:-1,it=h.held;_a.set(s*.24,-.24,-.46);_e.set(0,0,0);
     if(it&&it.type==='cam'){const f=P.finder;_a.set(lerp(.27,.155,f),lerp(-.25,-.085,f),lerp(-.52,-.2,f));if(run){_a.x+=.05;_a.y-=.1+.05*Math.sin(sway);_e.set(.35*Math.sin(sway*.5)-.25,-.5+.3*Math.sin(sway),.3)}else{_a.y+=.004*Math.sin(sway);_e.set(.006*Math.sin(sway*.7)*(1-f*.5),.006*Math.cos(sway*.5),0)}}
-    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it?.type==='tracker'){_a.set(.12,-.17+.006*Math.sin(sway),-.34);_e.set(-.25,.12,0)}else if(it?.type==='grapple'){_a.set(.2,-.18+.006*Math.sin(sway),-.4);_e.set(.05+run*.3,.04,0)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
+    else if(it?.type==='boom'){_a.set(.2,-.2,-.3);_e.set(.16+run*.4,.1,0)}else if(it?.type==='radio'){const k=it.lift=(it.lift||0)+((it.d.tx?1:0)-(it.lift||0))*Math.min(1,dt*12);_a.set(lerp(.24,.11,k),lerp(-.2,-.15,k)+.006*Math.sin(sway),lerp(-.42,-.3,k));_e.set(.1+.15*k,.25,.12*k)}else if(it?.type==='umbrella'){_a.set(.2,-.3,-.34);_e.set(-P.pitch,0,0)}else if(it?.type==='tracker'){_a.set(.12,-.17+.006*Math.sin(sway),-.34);_e.set(-.25,.12,0)}else if(it?.type==='grapple'){_a.set(.2,-.18+.006*Math.sin(sway),-.4);_e.set(.05+run*.3,.04,0)}else if(it){_a.y+=.01*Math.sin(sway);_e.set(it.type==='flare'?.9:0,0,0)}
     h.p.copy(_a).applyQuaternion(camera.quaternion).add(P.head);h.aim.copy(camera.quaternion).multiply(_q.setFromEuler(_e));h.q.copy(h.aim)}}
 
 /* ---------- VR ---------- */
@@ -60,7 +60,7 @@ function swing(dt){dt=cl(dt,1/240,1/30);const vel=P.vel,before=rig.position.clon
   for(const h of vr)if(h.src?.handedness==='right'){const x=h.src.gamepad?.axes[2]||0;if(mine.smooth){if(Math.abs(x)>.2)turn(-Math.sign(x)*(Math.abs(x)-.2)*2.6*dt)}else if(Math.abs(x)>.7&&!turned){turn(-Math.sign(x)*Math.PI/6);turned=true}else if(Math.abs(x)<.35)turned=false}
   rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);
   if(P.ghost||P.grab){if(P.ghost){const r=VR.of(1);const y=-(VR.of(0)?.src.gamepad?.axes[3]||0);camera.getWorldDirection(_a);rig.position.addScaledVector(_a,y*5*dt)}rig.updateMatrixWorld(true);guard();for(const h of vr)if(h.src){reach(h);h.last.copy(h.cur)}drawHands(dt);return}
-  vel.y-=GRAV*dt;let ground=false;const N=Math.max(1,Math.min(8,Math.ceil(vel.length()*dt/.09)));
+  vel.y-=GRAV*dt;if(P.glide&&vel.y<-1.5)vel.y=-1.5;let ground=false;const N=Math.max(1,Math.min(8,Math.ceil(vel.length()*dt/.09)));
   for(let k=0;k<N;k++){_o.copy(vel).multiplyScalar(dt/N);rig.position.add(_o);P.head.add(_o);for(const[y,r]of[[0,.16],[-.2,.15],[-.38,.15]]){pushOut(_p.copy(P.head).setY(P.head.y+y),r,_o);if(_o.lengthSq()<1e-12)continue;rig.position.add(_o);P.head.add(_o);_o.normalize();const v=vel.dot(_o);if(v<0)vel.addScaledVector(_o,-v);if(_o.y>.6)ground=true}if(lift())ground=true}
   if(ground){const k=Math.exp(-dt*5);vel.x*=k;vel.z*=k}P.grounded=ground;rig.updateMatrixWorld(true);
   const now=[false,false],was=vr.map(h=>h.touch);

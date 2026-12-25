@@ -50,7 +50,7 @@ function judge(it,r,dt){aim(it);const night=G.crew.lens&&P.night,k=r.clip;let ra
     // can the tape see it: its own lamp, a flashlight, a flare, or night vision
     _d.copy(_p).sub(eye.position).normalize();const lampOn=d<17,flare=flares.some(f=>f.intensity>2&&f.position.distanceTo(_p)<14)||pop.t>0,clear=night||lampOn||flare||world.name==='hub'?1:.35;
     const mid=1+1.2*(1-Math.min(1,Math.hypot(_n.x,_n.y))),close=cl(2.3-d/8,.35,2.2),worn=1/(1+(r.seen[s.id]||0)/11);r.seen[s.id]=(r.seen[s.id]||0)+dt;const v=s.base*mid*close*clear*worn*wild;rate+=v;k.tags[s.name]=(k.tags[s.name]||0)+v*dt;if(!say)say=s.name;
-    if(s.chasing)bonus(r,'chase'+s.id+s.chasing,s.chasing===net.id()?'Running for your life':'Teammate chased',s.chasing===net.id()?400:700,14);if(s.dragging)bonus(r,'drag'+s.dragging,'Dragged into the dark',1500);if(s.freed)bonus(r,'free'+s.freed,'Saved by a flare',1300)}
+    if(s.chasing)bonus(r,'chase'+s.id+s.chasing,s.chasing===net.id()?'Running for your life':'Teammate chased',s.chasing===net.id()?400:700,14);if(s.dragging)bonus(r,'drag'+s.dragging,'Dragged into the dark',1500);if(s.slipped)bonus(r,'slip'+s.slipped,'Slipped on a banana',900);if(s.freed)bonus(r,'free'+s.freed,'Saved by a flare',1300)}
   const foe=near_(it.p);if(foe){const d=foe.p.distanceTo(it.p);// somebody screaming close to a monster
     let v=A.level;for(const m of net.mates())if(m.p.distanceTo(it.p)<14)v=Math.max(v,loud(m.u));if(d<20&&v>.62)bonus(r,'panic','Panic audio',300,9);
     const mic=[...items.values()].find(b=>b.type==='boom'&&(b.st===ST.LEFT||b.st===ST.RIGHT||b.st===ST.LOOSE)&&_q.set(0,0,-2.1).applyQuaternion(b.q).add(b.p).distanceTo(foe.p)<3.4);if(mic){rate+=45;k.tags['Crisp audio']=(k.tags['Crisp audio']||0)+45*dt;say=say||'Crisp audio'}}

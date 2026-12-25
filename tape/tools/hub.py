@@ -34,6 +34,14 @@ with at((-4.2, Y1 - .25, 0)):
     for i in range(6): spot('gear%d' % (18 + i), (-2.5 + i, -.17, .43), PI)
     box('dark', (0, -.3, 2.95), (5.6, .12, .06)); box('~glowwarm', (0, -.3, 2.91), (5.5, .06, .02))
     for x in (-2, 0, 2): lamp((x, -.45, 2.8), 14, (1, .78, .5))
+# the free table: right of the gear wall. Small things on the two upper shelves, big things at the bottom
+with at((.9, Y1 - .25, 0)):
+    for z in (.3, .95, 1.5): box('wood', (0, -.2, z), (3.3, .5, .05), bev=.008); box('stripe', (0, -.452, z), (3.3, .006, .05))
+    for x in (-1.62, 1.62): box('steel', (x, -.2, 1.0), (.05, .46, 2.0))
+    box('boards', (0, .06, 1.15), (3.2, .04, 1.7)); box('white', (0, -.02, 2.35), (2.5, .05, .55), bev=.02); text('red', 'FREE STUFF', (0, -.05, 2.24), .34)
+    for i in range(14): spot('free%d' % i, (-1.38 + (i % 7) * .46, -.2, .985 if i < 7 else 1.535), PI)
+    for i in range(4): spot('free%d' % (14 + i), (-1.2 + i * .8, -.2, .335), PI)
+    for x in (-.8, .8): lamp((x, -.75, 2.6), 13, (1, .84, .62))
 # the TV corner, west
 with at((X0 + .1, -.6, 0), -PI / 2):
     box('wood', (0, .3, .35), (3.6, .55, .7), bev=.02)
