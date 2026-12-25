@@ -22,7 +22,7 @@ export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=fals
   if(save.done[kind])rest(6);else train()}
 function train(){G.step='rings';if(!pl.sol()){pl.place(V(36,.1,-100),0)}const y=HQ.y;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(36,y+2,-100),V(36,y-30,-190),V(36,y-70,-280)]:[V(36,46,-150),V(36,44,-215),V(36,50,-280),V(36,44,-345)])}
 const teach=()=>pl.sol()?inVR()?'Press A to take off. The left stick flies where you look and speeds up as you hold it. Hold A to rise':touch?'Tap Up, then push the stick to fly where you look':'Press Space to take off, then hold W to fly where you look'
-  :inVR()?'Aim a hand at a building and hold the trigger to swing. Let go as you swing up, then fire again. Grip reels you in':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go as you swing up, then click again. Shift reels you in';
+  :inVR()?'Put a marker on a building and hold the trigger. Let go as you swing up, then use the other hand. Tug a line hard to launch':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go as you swing up, then click again. E tugs you forward';
 const teach2=()=>pl.sol()?inVR()?'Trigger fires sun beams. Now swing your fist into one, hard':touch?'Hold Beam, and tap Punch up close':'Hold the left mouse button for sun beams. F or right click punches'
   :inVR()?'Trigger ties a line to it, then pull your hand back to yank it in and punch it':touch?'Line ties it, Grab yanks it in, Punch hits it':'Click to tie a line to it, E to yank it to you, F or right click to punch';
 let dummies=[];function rest(s){G.step='rest';G.wait=s;P.hp=P.max}

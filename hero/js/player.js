@@ -13,14 +13,16 @@ const a=V(),b=V(),c=V(),d=V(),hitv={n:V(),p:V()},q1=new T.Quaternion(),e1=new T.
 /* ---------- gloves ---------- */
 const suitM=paintM({roughness:.5,metalness:.1}),glowMs=[glowM(0xffffff),glowM(0xffffff)];
 function glove(i){const g=new T.Group(),s=i?1:-1,fingers=[],W=0xffffff,D=0x777777;       // -z is where the fingers point, +y the back of the hand
-  const palm=new T.Mesh(mergeGeometries([part(block(.085,.036,.09,.013),W,{p:[0,0,-.005]}),part(block(.062,.012,.05,.005),D,{p:[0,.021,.002]}),part(cyl(.036,.047,.13,18),W,{p:[0,0,.1],r:[Math.PI/2,0,0],s:[1.12,1,.88]}),part(hoop(.045,.007,22),D,{p:[0,0,.155],s:[1.12,.92,1]}),part(hoop(.038,.005,22),D,{p:[0,0,.05],s:[1.12,.8,1]})]),suitM);g.add(palm);
+  const palm=new T.Mesh(mergeGeometries([part(block(.085,.036,.09,.013),W,{p:[0,0,-.005]}),part(block(.062,.012,.05,.005),D,{p:[0,.021,.002]}),part(cyl(.036,.047,.13,18),W,{p:[0,0,.1],r:[Math.PI/2,0,0],s:[1.12,1,.88]}),part(cyl(.045,.056,.24,18),W,{p:[0,0,.27],r:[Math.PI/2,0,0],s:[1.1,1,.9]}),part(cyl(.053,.055,.05,18),D,{p:[0,0,.185],r:[Math.PI/2,0,0],s:[1.1,1,.9]}),part(block(.05,.014,.13,.006),D,{p:[0,.05,.29]}),part(hoop(.038,.005,22),D,{p:[0,0,.05],s:[1.12,.8,1]})]),suitM);g.add(palm);
   const gem=new T.Mesh(cyl(.013,.013,.006,20),glowMs[i]);gem.position.set(0,.029,.002);g.add(gem);
   for(let k=0;k<4;k++){const x=(k-1.5)*.0205*s,z=[-.05,-.054,-.052,-.045][k],l=[.036,.04,.037,.029][k],J=[];let o=g,p=[x,.004,z];for(let j=0;j<3;j++){const n=new T.Group();n.position.set(...p);o.add(n);const w=.0098-j*.0008,len=l*[1,.72,.58][j];n.add(new T.Mesh(part(pill(w,len,8),W,{p:[0,0,-len/2-.002],r:[Math.PI/2,0,0]}),suitM));J.push(n);o=n;p=[0,0,-len-.006]}fingers.push(J)}
   const th=new T.Group();th.position.set(-s*.042,-.004,.012);g.add(th);const t2=new T.Group();t2.position.set(0,0,-.04);th.add(new T.Mesh(part(pill(.0118,.034,8),W,{p:[0,0,-.02],r:[Math.PI/2,0,0]}),suitM),t2);t2.add(new T.Mesh(part(pill(.0105,.024,8),W,{p:[0,0,-.014],r:[Math.PI/2,0,0]}),suitM));
   g.curl=.2;g.bend=(k,dt)=>{g.curl+=(k-g.curl)*ease(18,dt);const f=g.curl;for(const J of fingers){J[0].rotation.x=-1.35*f;J[1].rotation.x=-1.6*f;J[2].rotation.x=-1.1*f}th.rotation.set(-.35*f,s*(.75-1.1*f)*1,0);t2.rotation.y=-s*.9*f};
   g.traverse(o=>{o.frustumCulled=false});g.scale.setScalar(1.12);scene.add(g);return g}
 const gloves=[glove(0),glove(1)];
-const beams=[0,1].map(()=>new fx.Rod(0xff8a4a,quest?.022:.05)),lines=[0,1].map(()=>new fx.Rod(0x2fe0c8,.018));
+const beams=[0,1].map(()=>new fx.Rod(0xff8a4a,quest?.022:.05)),lines=[0,1].map(()=>new fx.Cord(quest?.009:.006));
+// where each hand's line would catch: a small teal kite, one for each hand
+const marks=[0,1].map(i=>{const s=i?1:-1,g=new T.BufferGeometry();const tri=(a,b,c)=>[...a,0,...b,0,...c,0];g.setAttribute('position',new T.Float32BufferAttribute([...tri([s*.12,.6],[s*.6,0],[s*.38,0]),...tri([s*.12,.6],[s*.38,0],[s*.12,.34]),...tri([s*.12,-.6],[s*.38,0],[s*.6,0]),...tri([s*.12,-.6],[s*.12,-.34],[s*.38,0]),...tri([0,.13],[.13,0],[-.13,0]),...tri([0,-.13],[-.13,0],[.13,0])],3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x7ffbe6,side:T.DoubleSide,transparent:true,opacity:.95,depthTest:false,fog:false,toneMapped:false}));m.renderOrder=88;m.visible=false;m.frustumCulled=false;scene.add(m);return m});
 const shade=new T.Mesh(new T.CircleGeometry(.55,24),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));shade.rotation.x=-Math.PI/2;scene.add(shade);
 // a dark edge at high speed, which helps people who get motion sick
 const vig=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{k:{value:0},c:{value:new T.Color(0)}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c,smoothstep(1.5-k,1.9-k*.7,length(u))*min(1.,k*1.4));}',transparent:true,depthTest:false,depthWrite:false}));vig.frustumCulled=false;vig.renderOrder=99;scene.add(vig);
@@ -58,12 +60,13 @@ function input(dt){const I={up:false,upNow:false,special:false,boost:false};mv.u
 function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.was.grip=h.grip;const g=gloves[h.i];
     if(inVR()){const p=pad(h.i);g.visible=!!p;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];h.fire=(B[0]?.value||0)>.5;h.grip=(B[1]?.value||0)>.5;
       a.copy(h.p).sub(rig.position);if(!h.on||P.flip){h.rel.copy(a);h.v.set(0,0,0);h.on=true}h.v.lerp(b.copy(a).sub(h.rel).divideScalar(Math.max(dt,.004)),.6);h.rel.copy(a)}
-    else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=(h.fire||h.line)&&(h.i||sol()&&P.beam)?1:0;
+    else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
       a.set(s*(.27-.16*j-.04*out),-.25+.1*j+.07*out+Math.sin(time.value*1.7+h.i)*.004,-.5-.32*j-.1*mo*h.i-.1*out);a.y+=Math.sin(time.value*9+h.i*3.1)*.012*Math.min(1,P.ground?Math.hypot(P.vel.x,P.vel.z)/6:0);h.p.copy(a).applyQuaternion(CQ).add(P.head);h.q.copy(CQ).multiply(q1.setFromEuler(e1.set(.15,s*-.12,-s*.35*(1-j))));
       ray(P.head,P.dir,140,hitv)?b.copy(hitv.p):b.copy(P.dir).multiplyScalar(140).add(P.head);const f=assist(P.head,P.dir,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0)}
-    g.position.copy(h.p);g.quaternion.copy(h.q);g.bend(h.held?.55:h.fire&&sol()?.02:h.grip||h.jab>0||!inVR()?1:.25,dt)}
-  if(!inVR()){const f=!!(press.fire||keys.fire);Rr.fire=f;L.fire=sol()&&f;Rr.grip=L.grip=false}}
+    g.position.copy(h.p);g.quaternion.copy(h.q);g.bend(h.held?.55:h.fire&&sol()?.02:h.grip||h.jab>0||h.line||sol()&&!inVR()?1:.12,dt)}
+  if(!inVR()){const f=!!(press.fire||keys.fire);if(sol()){Rr.fire=L.fire=f}else{if(f&&!lastF)turnH^=1;P.hands[turnH].fire=f;P.hands[turnH^1].fire=false}lastF=f;Rr.grip=L.grip=false}}
 // the thing nearest to where you point, inside a cone
+let lastF=false,turnH=0;
 export function assist(o,dir,cone,max,list=P.targets()){let best=null,bk=cone;for(const t of list){if(t.gone)continue;c.copy(t.p).sub(o);const l=c.length();if(l>max+t.r||l<.01)continue;const ang=Math.acos(cl(c.dot(dir)/l,-1,1))-Math.atan(t.r/l);if(ang<bk){bk=ang;best=t}}return best}
 
 // hands are read before you move, so afterwards they (and what comes out of them) are brought along. Without this they trail behind your head
@@ -83,7 +86,7 @@ function strike(h,t,v,k){h.cd=.22;const dmg=k*(sol()?2.6:1.7);b.copy(t.p).sub(h.
 let side=0;export function jab(){const h=P.hands[side^=1];if(h.held)return drop(h,true);if(h.cd>0)return;h.jab=1;h.cd=.26;play('swish',null,.7);const t=assist(P.head,P.dir,.5,sol()?13:11);if(!t)return;
   // the punch carries you in
   const l=t.p.distanceTo(P.head)-t.r;a.copy(t.p).sub(P.head).normalize();if(l>2.2)P.vel.copy(a).multiplyScalar(Math.min(46,l*7));setTimeout(()=>{if(!t.gone&&t.p.distanceTo(P.head)<t.r+6)strike(h,t,a.copy(P.dir).multiplyScalar(18),1.15)},l>2.2?130:50)}
-export function grabKey(){for(const h of P.hands)if(h.held)return drop(h,true);h_.p.copy(P.head);h_.aim.copy(P.dir);const t=canGrab(h_);if(t)take(Rr,t);else if(!sol())yank(Rr)||snag(Rr)}const h_={p:V(),aim:V()};
+export function grabKey(){for(const h of P.hands)if(h.held)return drop(h,true);if(P.hands.some(h=>h.line&&!h.line.foe&&!h.line.miss&&!h.line.pull)){P.tug=time.value;return}h_.p.copy(P.head);h_.aim.copy(P.dir);const t=canGrab(h_);if(t)take(Rr,t);else if(!sol()){const f=P.hands.find(h=>h.line?.foe);f?yank(f):snag(Rr)}}const h_={p:V(),aim:V()};
 
 /* ---------- Solstice ---------- */
 function flyMove(dt,I){ // the joystick flies where you look; a fist held out flies where it points
@@ -102,41 +105,47 @@ function soak(){for(const s of P.shots()){if(s.gone||s.mine)continue;for(const h
 function nova(){if(P.nova<100)return play('tick',null,.5);P.nova=0;play('nova');P.shake=.8;setTimeout(()=>{const p=P.head.clone();fx.flash(p,0xffc080,90,.6);for(const s of[18,34,52])fx.ring(p,0xff9a5a,s,.4+s/60);fx.sparks(p,90,[1,.6,.3],50,.5);for(const t of[...P.targets()]){const l=t.p.distanceTo(p);if(l<55)P.hit(t,t.boss?9:12*(1-l/80),t.p.clone().sub(p).normalize().multiplyScalar(45),'nova')}for(const s of P.shots())s.gone=true},300)}
 
 /* ---------- Tether ---------- */
+function seek(h){let got=ray(h.p,h.aim,95,hitv)&&hitv.box!=='ground'?hitv.p.clone():null;if(got){got.n=hitv.n.clone();return got}
+  // near misses still catch: look a little to each side, and up. The left hand prefers the left, the right hand the right
+  let bs=1e9;const s_=h.i?1:-1;for(let i=0;i<64;i++){const an=i*2.4,rr=.06+i*.012,x=Math.cos(an)*rr;b.crossVectors(h.aim,UP).normalize();c.crossVectors(b,h.aim);a.copy(h.aim).addScaledVector(b,x).addScaledVector(c,Math.sin(an)*rr+.03).normalize();if(ray(h.p,a,95,hitv)&&hitv.box!=='ground'&&hitv.p.y>P.head.y+3){const s=rr*50+Math.abs(hitv.t-48)*.4-x*s_*16-Math.max(0,hitv.p.y-P.head.y-12)*.1;if(s<bs){bs=s;got=hitv.p.clone();got.n=hitv.n.clone()}}}return got}
+let look_=0;function aimMarks(){look_++;for(const h of P.hands){const m=marks[h.i],next=inVR()||h.i===(turnH^1);if(sol()||h.line||h.held||P.frozen||P.dead||P.flip||!next){m.visible=false;continue}if(look_%6===h.i*3){const t=assist(h.p,h.aim,.07,70),g=t?null:seek(h);h.spot=t?t.p:g;h.spotN=g?.n}if(!(m.visible=!!h.spot))continue;m.position.copy(h.spot);if(h.spotN){m.position.addScaledVector(h.spotN,.08);m.quaternion.setFromUnitVectors(a.set(0,0,1),h.spotN)}else m.quaternion.copy(CQ);m.scale.setScalar(Math.max(.7,m.position.distanceTo(P.head)*.05)*(1+.06*Math.sin(time.value*7)))}}
 function shoot(h){play('line');buzz(h.i,.5,30);const t=assist(h.p,h.aim,.07,70);if(t&&(!ray(h.p,a.copy(t.p).sub(h.p).normalize(),t.p.distanceTo(h.p),hitv)||hitv.t>t.p.distanceTo(h.p)-t.r)){h.line={t,p:t.p,len:0,age:0,foe:true};t.tied=3.5;P.hit(t,.3,V(),'line');return}
-  let got=ray(h.p,h.aim,95,hitv)&&hitv.box!=='ground'?hitv.p.clone():null;
-  // near misses still catch: look a little to each side, and up
-  if(!got){let bs=1e9;for(let i=0;i<64;i++){const an=i*2.4,rr=.06+i*.012;b.crossVectors(h.aim,UP).normalize();c.crossVectors(b,h.aim);a.copy(h.aim).addScaledVector(b,Math.cos(an)*rr).addScaledVector(c,Math.sin(an)*rr+.03).normalize();if(ray(h.p,a,95,hitv)&&hitv.box!=='ground'&&hitv.p.y>P.head.y+3){const s=rr*60+Math.abs(hitv.t-38)*.3;if(s<bs){bs=s;got=hitv.p.clone()}}}}
-  if(!got){h.line={miss:.18,p:h.p.clone().addScaledVector(h.aim,40),age:0};return}const l=got.distanceTo(P.head);const low=got.y-floorAt(a.copy(P.head).lerp(got,.6).setY(P.head.y),hitv)-4;h.line={p:got,len:l,want:Math.min(l*.9,Math.max(low-3,8,l*.45)),age:0};P.wall=null;for(const k of P.hands)k.stick=null;if(P.ground&&got.y>P.head.y+6){P.vel.y=Math.max(P.vel.y,8);P.ground=false}fx.sparks(got,8,HERO.tet.glow,5);P.on('line')}
-export function cut(h){const l=h.line;h.line=null;lines[h.i].hide();if(l&&!l.miss&&!l.foe&&!P.ground&&P.vel.length()>8){P.vel.y+=3.5;play('twang',null,.5)}}
+  const got=seek(h);
+  if(!got){h.line={miss:.18,p:h.p.clone().addScaledVector(h.aim,40),age:0};return}c.copy(P.dir).setY(0).normalize().multiplyScalar(14).add(b.copy(P.vel).setY(0)).normalize();b.crossVectors(c,UP);const away=got.clone().sub(P.head),pull=got.clone().addScaledVector(b,-away.dot(b)*.82),l=pull.distanceTo(P.head);const low=got.y-floorAt(a.copy(P.head).lerp(got,.6).setY(P.head.y),hitv)-4;h.line={p:got,c:pull,len:l,want:Math.min(l*.9,Math.max(low-1,8,l*.45)),age:0};P.wall=null;for(const k of P.hands)k.stick=null;if(P.ground&&got.y>P.head.y+6){P.vel.y=Math.max(P.vel.y,8);P.ground=false}fx.sparks(got,8,HERO.tet.glow,5);P.on('line')}
+export function cut(h){const l=h.line;h.line=null;const r=lines[h.i];if(l&&!l.miss&&!l.pull&&r.a.visible)r.drop(P.vel);else r.hide();if(l&&!l.miss&&!l.foe&&!P.ground&&P.vel.length()>8){if(P.vel.y>-4)P.vel.y=Math.min(P.vel.y+5.5,21);play('twang',null,.5)}}
 function yank(h){const l=h.line;if(!l?.foe||l.t.gone)return false;const t=l.t;a.copy(P.head).sub(t.p);const k=a.length();P.hit(t,t.boss?2.2:1,a.normalize().multiplyScalar(t.boss?0:Math.min(44,k*2)),'yank');if(t.boss)P.vel.addScaledVector(a,-26);cut(h);play('twang');h.cd=0;return true}
 // with nothing tied, pull the nearest thing you point at into your hand
 function snag(h){const t=assist(P.head,P.dir,.12,45,P.grabs().filter(t=>!t.held&&!t.gone&&sizeOK(t)));if(!t)return false;h.line={p:t.p,pull:t,age:0,foe:false};play('line');return true}
 function swing(dt){for(const h of P.hands){const l=h.line,r=lines[h.i];if(!l)continue;l.age+=dt;a.copy(h.p);if(l.miss){r.set(a,b.copy(h.p).lerp(l.p,Math.min(1,l.age/.08)),.6);if(l.age>l.miss)cut(h);continue}
     if(l.pull){const t=l.pull;r.set(a,t.p);if(t.gone||t.held||l.age>2.2){cut(h);continue}t.rest=false;t.drive=null;t.v.copy(P.head).sub(t.p);const k=t.v.length();t.v.setLength(Math.min(38,8+k*2));if(k<t.r+3){cut(h);take(h,t)}continue}
     if(l.foe){if(l.t.gone||l.age>5){cut(h);continue}l.t.tied=Math.max(l.t.tied||0,.6);r.set(a,l.t.p);b.copy(h.p).sub(l.t.p).normalize();if(inVR()&&(h.v.dot(b)>1.7||h.grip&&!h.was.grip))yank(h);continue}
-    r.set(a,b.copy(h.p).lerp(l.p,Math.min(1,l.age/.07)),1);const reel=inVR()?h.grip:keys.ShiftLeft||press.boost;if(reel)l.want=Math.max(3,l.want-13*dt);if(l.len>l.want)l.len=Math.max(l.want,l.len-(reel?15:9)*dt);b.copy(l.p).sub(P.head);const k=b.length();b.divideScalar(k);
-    if(inVR()){const pull=-h.v.dot(b);if(pull>1.2)P.vel.addScaledVector(b,pull*dt*6)}       // tug the line and it tugs you
-    if(k>l.len){const o=-P.vel.dot(b);if(o>0)P.vel.addScaledVector(b,o);P.vel.addScaledVector(b,Math.min(34,(k-l.len)*20)*dt)}
+    const kk=P.head.distanceTo(l.c);r.set(a,b.copy(h.p).lerp(l.p,Math.min(1,l.age/.09)),1,l.len-kk,Math.max(0,.45-l.age));const reel=inVR()?h.grip:keys.ShiftLeft||press.boost;if(reel)l.want=Math.max(3,l.want-13*dt);if(l.len>l.want)l.len=Math.max(l.want,l.len-(reel?15:9)*dt);b.copy(l.c).sub(P.head);const k=b.length();b.divideScalar(k);
+    if(inVR()){const pull=-h.v.dot(b)/P.scale;if(pull>1.2)P.vel.addScaledVector(b,pull*dt*6);if(pull>2.1&&l.age>.12&&!l.tug)launch(h,l,b)}       // tug the line and it throws you
+    else if(time.value-(P.tug??-9)<.1&&l.age>.12&&!l.tug)launch(h,l,b)
+    if(k>l.len){const o=-P.vel.dot(b);if(o>0)P.vel.addScaledVector(b,o);P.vel.addScaledVector(b,Math.min(60,(k-l.len)*26)*dt)}
     // keep the swing lively, the way you want it to go
-    const s=P.vel.length();if(!P.ground){if(s<17){c.copy(P.dir).setY(0).normalize();P.vel.addScaledVector(c,(-mv.z>.2?9:3)*dt)}else if(s>25)P.vel.multiplyScalar(Math.exp(-(s-25)*.09*dt))}l.len=Math.min(l.len,Math.max(k,3))}}
+    const s=P.vel.length();if(!P.ground){const f=P.feet.y-floorAt(P.head,hitv);if(f<5&&P.vel.y<0&&l.age>.2)P.vel.y+=(5-f)*(-P.vel.y)*1.5*dt+22*dt;if(s<23){c.copy(P.dir).setY(0).normalize();P.vel.addScaledVector(c,(-mv.z>.2?13:3)*dt)}else if(s>25)P.vel.multiplyScalar(Math.exp(-(s-25)*.09*dt))}l.len=Math.min(l.len,Math.max(k,3))}}
+// a hard tug throws you along the line, once for each line. Both hands at the same moment is a slingshot
+function launch(h,l,d){l.tug=true;const o=P.hands[h.i^1].line,two=!inVR()?false:o&&!o.miss&&!o.foe&&!o.pull&&(P.hands[h.i^1].v.length()/P.scale>1.6||o.tug);const up=P.ground;P.vel.addScaledVector(d,two?15:10);P.vel.addScaledVector(b2.copy(P.dir).setY(0).normalize(),two?7:4);if(P.vel.y<4)P.vel.y+=up?8:4;P.vel.clampLength(0,36);P.ground=false;l.want=Math.max(3,l.want*.7);play('leap',null,.7);play('twang');buzz(h.i,1,70);fx.ring(P.head,HERO.tet.color,two?7:4,.35,d.clone());P.on('launch',two)}const b2=V();
 function sense(dt){P.pingCd-=dt;P.ping=Math.max(0,P.ping-dt);if(P.ping<=0&&P.pingCd<=0)for(const s of P.shots()){if(s.gone||s.mine)continue;a.copy(P.head).sub(s.p);const l=a.length();if(l>16)continue;const k=a.dot(s.v)/s.v.lengthSq();if(k>0&&k<.8&&b.copy(s.p).addScaledVector(s.v,k).distanceTo(P.head)<1.6){P.ping=1.3;P.pingCd=3.5;P.pingAt.copy(s.p);play('ping');buzz(0,.8,120);buzz(1,.8,120);break}}
   P.slow+=((P.ping>0?.22:1)-P.slow)*ease(14,dt)}
 function snare(){if(P.snare>0)return play('tick',null,.5);P.snare=7;play('line');play('leap',null,.6);let n=0;for(const t of P.targets()){if(t.gone||t.boss)continue;a.copy(t.p).sub(P.head);const l=a.length();if(l<26&&(l<6||a.dot(P.dir)/l>.55)){t.tied=6;t.wrapped=true;P.hit(t,1,V(0,0,0),'snare');n++}}for(let i=0;i<40;i++){a.copy(P.dir).add(V(rnd(-.45,.45),rnd(-.4,.4),rnd(-.45,.45))).multiplyScalar(rnd(12,34));fx.trail(P.head.clone().addScaledVector(a,rnd(.05,.6)),HERO.tet.glow,.45,.45)}P.on('snare',n)}
 function cling(dt,I){ // walls: grip in VR, or just run into one with the keys
   for(const h of P.hands){if(!inVR())break;if(!h.grip||h.held||h.line||h.near){h.stick=null;continue}if(!h.stick){for(const s of[h.aim,P.dir,c.copy(h.p).sub(P.head).normalize()])if(ray(P.head,s,1.5,hitv)&&Math.abs(hitv.n.y)<.5&&hitv.box!=='ground'&&hitv.t<1.2){h.stick=h.p.clone();P.wall=hitv.n.clone();buzz(h.i,.5,40);play('step');break}}}
-  if(!inVR()){const go=-mv.z>.3&&!P.ground;if(!P.wall&&go&&ray(P.head,b.copy(P.dir).setY(0).normalize(),1.1,hitv)&&hitv.box!=='ground'&&!P.hands.some(h=>h.line))P.wall=hitv.n.clone()}
-  if(!P.wall)return false;if(inVR()&&!P.hands.some(h=>h.stick)){P.wall=null;return false}
+  {P.wallCd=(P.wallCd||0)-dt;const go=-mv.z>.3&&!P.ground&&P.wallCd<0;if(!P.wall&&go&&ray(P.head,b.copy(P.dir).setY(0).normalize(),1.1,hitv)&&hitv.box!=='ground'&&!P.hands.some(h=>h.line)){P.wall=hitv.n.clone();P.rest_=0;play('step')}}
+  if(!P.wall)return false;if(inVR()&&!P.hands.some(h=>h.stick)){P.rest_=mv.x||mv.z?0:(P.rest_||0)+dt;if(P.rest_>.7){P.wall=null;return false}}
   if(!ray(P.head,b.copy(P.wall).negate(),1.9,hitv)){if(!ray(c.copy(P.head).setY(P.head.y-1.3),b,1.9,hitv)){P.vel.set(0,5,0).addScaledVector(P.wall,-5);P.wall=null;return false}}   // over the top
-  if(I.upNow){P.vel.copy(P.dir).multiplyScalar(15).addScaledVector(P.wall,7).addScaledVector(UP,9);P.wall=null;for(const h of P.hands)h.stick=null;play('leap',null,.8);return false}
-  c.crossVectors(UP,P.wall);a.set(0,-mv.z*7,0).addScaledVector(c,mv.x*7);if(!inVR()&&(keys.KeyC||press.down))a.y=-8;const st=P.hands.filter(h=>h.stick);if(inVR()&&st.length){b.set(0,0,0);for(const h of st)b.sub(h.v);a.addScaledVector(b.divideScalar(st.length),1)}
+  if(I.upNow){const o=P.dir.dot(P.wall);P.vel.copy(P.dir);if(o<0)P.vel.addScaledVector(P.wall,-1.7*o);P.vel.multiplyScalar(15).addScaledVector(P.wall,7).addScaledVector(UP,9);P.wall=null;P.wallCd=.45;for(const h of P.hands)h.stick=null;play('leap',null,.8);return false}
+  c.crossVectors(UP,P.wall);P.runT=Math.hypot(mv.x,mv.z)>.6?Math.min(1,(P.runT||0)+dt*.9):0;const rs=7+7*P.runT;a.set(0,-mv.z*rs,0).addScaledVector(c,mv.x*rs);if(P.runT&&(stepW+=dt*rs)>2.4){stepW=0;play('step',null,.8);buzz(stepS^=1,.25,20)}if(!inVR()&&(keys.KeyC||press.down))a.y=-8;const st=P.hands.filter(h=>h.stick);if(inVR()&&st.length){b.set(0,0,0);for(const h of st)b.sub(h.v);a.addScaledVector(b.divideScalar(st.length),1)}
   P.vel.lerp(a,ease(16,dt));P.vel.addScaledVector(P.wall,-1.2);return true}
 
+let stepW=0,stepS=0;
 /* ---------- every moment ---------- */
 let stepD=0,fallV=0,jumpT=0;
 export function tick(dt){look();
   if(!inVR()){rig.rotation.y=0;P.shake=Math.max(0,P.shake-dt*1.6);const s=P.shake*P.shake*.12;camera.position.set(0,P.size,0);camera.rotation.set(P.pitch+rnd(-s,s),P.yaw+rnd(-s,s),0,'YXZ')}pose(dt);look();
   const I=input(dt);hands(dt);was.copy(P.head);const v=P.vel;P.snare=Math.max(0,P.snare-dt);
-  if(P.frozen||P.dead){v.set(0,0,0);for(const b of beams)b.hide();for(const l of lines)l.hide();P.beam=false;hum(0,false);paint(dt);return}
+  if(P.frozen||P.dead){v.set(0,0,0);for(const b of beams)b.hide();for(const l of lines)l.hide();for(const m of marks)m.visible=false;P.beam=false;hum(0,false);paint(dt);return}
   for(const h of P.hands){if(inVR()){const t=!h.held&&!h.line?canGrab(h):null;h.near=t;if(h.grip&&!h.was.grip&&t){take(h,t)}else if(!h.grip&&h.held)drop(h,h.v.length()>1.3||v.length()>14)}
     if(!sol()){if(h.fire&&!h.was.fire&&!h.held)shoot(h);else if(!h.fire&&h.line&&!h.line.pull&&!h.line.miss)cut(h)}}
   let g=true;const flat=b.copy(P.dir).setY(0).normalize().clone(),rt=c.crossVectors(flat,UP).clone();
@@ -147,7 +156,7 @@ export function tick(dt){look();
     if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)nova()}
   else{sense(dt);if(I.special)snare();if(cling(dt,I))g=false;else if(I.upNow&&P.ground){v.y=12;jumpT=.32;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}else if(I.up&&jumpT>0){jumpT-=dt;v.y+=30*dt}else jumpT=0;swing(dt);P.light=100}
   if(sol())P.slow=1;
-  if(g){v.y-=(sol()?20:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
+  if(g){v.y-=(sol()?20:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
     if(P.ground){const k=ease(12,dt);v.x+=(a.x-v.x)*k;v.z+=(a.z-v.z)*k}else{const s=Math.hypot(v.x,v.z);v.x+=a.x*dt*1.4;v.z+=a.z*dt*1.4;const n=Math.hypot(v.x,v.z),m=Math.max(s,13);if(n>m){v.x*=m/n;v.z*=m/n}if(!P.hands.some(h=>h.line)){const k=Math.exp(-.22*dt);v.x*=k;v.z*=k}}}
   v.clampLength(0,96);fallV=-v.y;
   // move in small steps so nothing is ever flown through
@@ -159,7 +168,7 @@ export function tick(dt){look();
   P.ground=on&&!P.fly;if(P.ground){stepD+=Math.hypot(v.x,v.z)*dt;if(stepD>2){stepD=0;play('step',null,.5)}}
   // never off the edge of the world
   const m=1100,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>640){rig.position.y=640;v.y=Math.min(0,v.y)}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
-  look();bring();if(!P.flip)punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
+  look();bring();aimMarks();if(!P.flip)punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
   shade.position.set(P.head.x,floorAt(a.set(P.head.x,rig.position.y+.5,P.head.z),hitv)+.03,P.head.z);shade.material.opacity=cl(.4-(rig.position.y-shade.position.y)*.03,0,.4);shade.scale.setScalar(1+(rig.position.y-shade.position.y)*.05);
   hum(v.length(),P.beam);paint(dt)}
 function paint(dt){const u=vig.material.uniforms;hurtK=Math.max(0,hurtK-dt*1.6);const speed=inVR()&&P.vign?Math.max(cl((P.vel.length()-14)/50,0,.62),P.flip&&P.flipView?.8:0):0,p=P.ping>0?.5:0,k=Math.max(speed,hurtK*.8,p);u.k.value+=(k-u.k.value)*ease(9,dt);u.c.value.setRGB(...(hurtK*.8>=Math.max(speed,p)&&hurtK>.02?[.5,.03,.01]:p>speed?[.03,.42,.38]:[.01,.015,.03]));vig.visible=u.k.value>.01}
