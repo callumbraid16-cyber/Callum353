@@ -2,6 +2,8 @@
 import {T,V,$,cl,rnd,pick,scene,camera,rig,renderer,inVR,touch,quest,lite,L_SELF,L_NIGHT,U,load,screen,resize,lerp,glowDot} from './core.js';
 import * as W from './world.js';import * as Pl from './player.js';import {P,keys,joy,VR} from './player.js';import * as I from './items.js';import {items,ST} from './items.js';import * as Fi from './film.js';import * as Mo from './monsters.js';import * as Hub from './hub.js';import * as Pa from './party.js';import {party} from './party.js';
 import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as Chat from './chat.js';import * as Gore from './gore.js';import {loadGore,TEX} from './bodies.js';import * as S from './audio.js';import {play,A} from './audio.js';
+import * as Feel from './feel.js';
+const beds=()=>S.beds(G.stage==='hub'?[['hum',.05],['wind',.05,.6]]:world.map.outside?[['wind',.32],['hum',.02,.5]]:[['hum',.09],['wind',.13,.55]]);
 const {world,torch}=W,_a=V(),num=n=>Math.round(n).toLocaleString('en-GB');
 export const game={G,P,items,I,Fi,Mo,Hub,W,Pa,net,Pl,A,S,Gore,Chat};if(/localhost/.test(location.hostname))window.tape=game;       // for tests
 /* ---------- words on the screen ---------- */
@@ -25,7 +27,7 @@ async function stage(name,seed,keep){Mo.end();Hub.clear();P.ghost=false;P.grab=n
   for(const u of[...fallen.keys()])forget(u);shock=null;P.hook=null;P.boost=0;
   K.sort((a,b)=>a.id<b.id?-1:1).forEach((it,i)=>{const s=world.spots['rack'+i%8];it.st=ST.LOOSE;it.on='';it.rest=1;it.p.set(s.p[0],s.p[1]+(it.type==='cam'?.09:.05),s.p[2]);it.q.setFromAxisAngle(V(0,1,0),s.a+Math.PI);if(it.type==='tripod'){it.q.setFromEuler(new T.Euler(Math.PI/2,0,0));it.p.y+=.05}});
   Pl.spawn(world.spots.spawn,side());if(name==='facility'&&!inVR())P.yaw+=Math.PI/4;Hub.vanSpots({lever,dock});P.picks=G.crew.picks;
-  if(name==='hub'){Hub.garage();S.beds([['hum',.05],['wind',.05,.6]])}else{Mo.begin(seed);S.beds(world.map.outside?[['wind',.32],['hum',.02,.5]]:[['hum',.09],['wind',.13,.55]])}
+  if(name==='hub'){Hub.garage();beds()}else{Mo.begin(seed);beds()}
   W.torch.intensity=0;for(const o of scene.children)if(o.isMesh)o.updateMatrixWorld()}
 /* get the monsters ready for the graphics chip while the screen is still black, so nothing stutters when one shows up */
 async function warm(){await Promise.race([Mo.loaded(),wait(4000)]);for(const t of Object.values(TEX))if(t.value.image)renderer.initTexture(t.value);await Promise.race([renderer.compileAsync(scene,camera).catch(()=>{}),wait(5000)])}
@@ -103,7 +105,9 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyC')I.talk(false)
 addEventListener('mousemove',e=>{if(locked()&&live()){const k=.0021*(1-.45*P.finder);P.yaw-=e.movementX*k;P.pitch=cl(P.pitch-e.movementY*k,-1.5,1.5)}});
 addEventListener('mousedown',e=>{if(touch||!locked()||!live())return;if(e.button===0)useIt();if(e.button===2)aimHeld=true});addEventListener('mouseup',e=>{if(e.button===0&&!keys.KeyC)I.talk(false);if(e.button===2)aimHeld=false});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(!live()||P.ghost)return;for(let i=1;i<=4;i++){const s=(I.sel+(e.deltaY>0?i:-i)+8)%4;if(I.belt[s]){I.choose(s);break}}},{passive:true});
-document.addEventListener('pointerlockchange',()=>{if(!locked()&&!touch&&!inVR()&&started)show(true)});
+document.addEventListener('pointerlockchange',()=>{if(locked()||touch||inVR()||!started)return;if(Chat.letGo()){relock();return}if(!Chat.typing())show(true)});
+// the mouse is yours while you type, and goes back to looking around afterwards
+const relock=()=>{if(!menu&&!touch&&!inVR()&&!locked()&&!Chat.typing())renderer.domElement.requestPointerLock?.()?.catch?.(()=>{})};Chat.onClose(relock);renderer.domElement.addEventListener('click',relock);
 /* thumbs: the left side walks, the right side looks */
 const T_=new Map();if(touch){document.body.classList.add('touch');const el=renderer.domElement;el.addEventListener('pointerdown',e=>{if(!live())return;const L=e.clientX<innerWidth*.42;T_.set(e.pointerId,{L,x:e.clientX,y:e.clientY,t:performance.now(),m:0});el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{const q=T_.get(e.pointerId);if(!q)return;if(q.L){joy.x=cl((e.clientX-q.x)/55,-1,1);joy.y=cl((e.clientY-q.y)/55,-1,1)}else{P.yaw-=(e.clientX-q.x)*.0052;P.pitch=cl(P.pitch-(e.clientY-q.y)*.0052,-1.5,1.5);q.m+=Math.abs(e.clientX-q.x)+Math.abs(e.clientY-q.y);q.x=e.clientX;q.y=e.clientY}});const off=e=>{const q=T_.get(e.pointerId);T_.delete(e.pointerId);if(!q)return;if(q.L)joy.x=joy.y=0;else if(q.m<8&&performance.now()-q.t<300)act()};el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);
   const B=(id,f,g)=>{$(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});if(g)for(const n of['pointerup','pointercancel','pointerleave'])$(id).addEventListener(n,g)};B('bJump',()=>{P.jump=true;jumpTap()},()=>P.jump=false);B('bUse',()=>I.use(1),()=>I.talk(false));B('bChat',Chat.open);B('bRadio',()=>I.talk(true),()=>I.talk(false));B('bGrab',act);B('bThrow',I.toss);B('bAim',()=>aimHeld=!aimHeld);B('bLight',light);B('bNight',nv);B('bNext',()=>{for(let i=1;i<=4;i++){const s=(I.sel+i)%4;if(I.belt[s]){I.choose(s);break}}});B('bMenu',()=>show(true))}
@@ -115,9 +119,9 @@ const tilt=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0));let wT=0
 
 /* ---------- the menu ---------- */
 function show(v){menu=v;I.talk(false);if(v)Chat.people();$('menu').hidden=!v;document.body.classList.toggle('play',!v);if(v){$('play').textContent=started?'Keep playing':'Play';for(const k in keys)keys[k]=false}else if(!touch&&!inVR())renderer.domElement.requestPointerLock?.()?.catch?.(()=>{})}
-async function begin(){S.start();if(!started){started=true;mine.name=$('name').value.trim()||mine.name||'Ape '+Math.floor(rnd(100,999));$('name').value=mine.name;save();S.beds([['hum',.05],['wind',.05,.6]]);if(first())ui.say(inVR()?'Take the camcorder off the gear wall. Squeeze to hold it, and use both hands to keep it steady.':`Take the camcorder off the gear wall${touch?'. Look at it and tap Take.':' with E.'}`,8)}}
+async function begin(){S.start();if(!started){started=true;mine.name=$('name').value.trim()||mine.name||'Ape '+Math.floor(rnd(100,999));$('name').value=mine.name;save();beds();if(first())ui.say(inVR()?'Take the camcorder off the gear wall. Squeeze to hold it, and use both hands to keep it steady.':`Take the camcorder off the gear wall${touch?'. Look at it and tap Take.':' with E.'}`,8)}}
 $('play').onclick=()=>{begin();show(false)};
-const micOn=async()=>{const ok=await S.mic();A.keep=$('keep').checked;$('mic').textContent=ok?'Mic is on':'Mic is blocked';$('mic').disabled=ok;if(ok){Pa.newMic();S.beds(G.stage==='hub'?[['hum',.05]]:[['wind',.2]])}return ok};$('mic').onclick=micOn;$('keep').onchange=()=>{A.keep=$('keep').checked;if(!A.keep)A.clips.length=0};
+const micOn=async()=>{const ok=await S.mic();A.keep=$('keep').checked;$('mic').textContent=ok?'Mic is on':'Mic is blocked';$('mic').disabled=ok;if(ok){Pa.newMic();beds()}return ok};$('mic').onclick=micOn;$('keep').onchange=()=>{A.keep=$('keep').checked;if(!A.keep)A.clips.length=0};
 $('join').onclick=async()=>{if(!$('code').value.trim()){$('code').focus()}S.start();mine.name=$('name').value.trim()||mine.name||'Ape '+Math.floor(rnd(100,999));$('name').value=mine.name;save();const e=await Pa.join($('code').value,mine.name);if(e)$('room').textContent=e};$('leave').onclick=()=>Pa.leave();
 const named=()=>{S.start();mine.name=$('name').value.trim()||mine.name||'Ape '+Math.floor(rnd(100,999));$('name').value=mine.name;save();return mine.name},told=e=>{if(e)$('room').textContent=e};
 $('make').onclick=async()=>told(await Pa.join(Pa.newCode(),named()));$('anyone').onclick=async()=>told(await Pa.anyone(named()));$('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
@@ -137,8 +141,8 @@ function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=
   S.ptt(!!I.radio()?.d.tx);Chat.tick(dt);S.tickMic();if(A.mic&&!A.muted&&(oneT-=dt)<0){oneT=.3;if(A.level>.42)P.noise(cl(A.level*1.1,0,1))}
   self_.set(Pa.myPose());self_.tick(dt);self_.show(!P.ghost);
   // flashlight: in your left hand in VR when it is empty, else on your head
-  torch.intensity=P.torch&&!P.ghost&&G.stage!=='hub'?30*W.flicker.k*(P.finder>.6||P.night&&G.crew.lens?.35:1):0;_a.set(inVR()?0:.12,-.06,0).applyQuaternion(camera.getWorldQuaternion(tq)).add(P.head);torch.position.copy(_a);const vl=inVR()&&VR.of(0)&&!P.hands[0].held;if(vl){torch.position.copy(P.hands[0].p);torch.target.position.set(0,0,-6).applyQuaternion(P.hands[0].aim).add(P.hands[0].p)}else torch.target.position.copy(P.dir).multiplyScalar(6).add(_a);
-  W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
+  torch.intensity=P.torch&&!P.ghost&&G.stage!=='hub'?(torch.map?42:30)*W.flicker.k*(P.finder>.6||P.night&&G.crew.lens?.35:1):0;_a.set(inVR()?0:.12,-.06,0).applyQuaternion(camera.getWorldQuaternion(tq)).add(P.head);torch.position.copy(_a);const vl=inVR()&&VR.of(0)&&!P.hands[0].held;if(vl){torch.position.copy(P.hands[0].p);torch.target.position.set(0,0,-6).applyQuaternion(P.hands[0].aim).add(P.hands[0].p)}else torch.target.position.copy(P.dir).multiplyScalar(6).add(_a);
+  Feel.tick(dt,Pa.mates,Mo.foes,Mo.stalked());W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
   U.nv.value=P.ghost?.09:0;if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
   if((sayT-=dt)<0&&lastSay){lastSay='';$('say').className='';paintSub()}pops.forEach(p=>p[2]-=dt);if(pops.length&&pops[0][2]<0){pops.shift();paintSub()}sub.m.visible=inVR()&&(sayT>0||pops.length>0);
   if((hudT-=dt)<0){hudT=.1;hud()}renderer.render(scene,camera)}
