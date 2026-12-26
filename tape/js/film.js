@@ -2,7 +2,7 @@
 // twelve a second, in strips of up to four seconds. There is room for five strips: a new one takes the place of the dullest, so the
 // best four are always safe. Every fifth of a second the shot is judged. At the van the best strips are uploaded.
 import {T,V,cl,renderer,scene,camera,lite,U,L_NIGHT,L_SELF,inVR,rnd} from './core.js';
-import {world,blocked,camLight,torch,flares} from './world.js';import {items,ST,record,pop,tell} from './items.js';import {P} from './player.js';import {G,net,ui} from './state.js';import {A,loud,play} from './audio.js';import * as Gore from './gore.js';
+import {world,blocked,camLight,torch,flares} from './world.js';import {items,ST,record,pop,tell} from './items.js';import {P} from './player.js';import {G,net,ui} from './state.js';import {A,loud,play,tapeOn,heardAt,heard,pack} from './audio.js';import * as Gore from './gore.js';
 Gore.near.push((p,n)=>{for(const i of items.values())if(i.type==='cam'&&i.p.distanceTo(p)<2.6)i.blood=Math.min(1,(i.blood||0)+n/70)});
 const W=lite?192:256,H=W*3/4,TW=160,TH=120,COLS=12,ROWS=4,STRIP=COLS*ROWS,STRIPS=5,FPS=12,AW=COLS*TW,SH=ROWS*TH,AH=SH*STRIPS;
 const eye=new T.PerspectiveCamera(46,4/3,.1,120);eye.layers.enable(L_SELF);scene.add(eye);
@@ -32,14 +32,14 @@ function aim(it){const r=reels.get(it.id),q=r?.eq||it.q;eye.position.copy(LENS).
 /* one picture onto the tape */
 function keep(it,r,x,y,nv){keepM.uniforms.tL.value=r.live.texture;keepM.uniforms.uN.value=nv?1:0;keepM.uniforms.uB.value=it.blood||0;keepM.uniforms.uS.value=r.m.material.uniforms.uS.value;flat.material=keepM;r.atlas.viewport.set(x,y,TW,TH);r.atlas.scissor.set(x,y,TW,TH);r.atlas.scissorTest=true;const ac=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(r.atlas);renderer.render(flatS,ortho);renderer.autoClear=ac}
 /* strips: what a strip is worth is what its clip earned while it ran */
-function cutStrip(r){const c=r.cur;r.cur=null;if(!c||c.n<3)return;c.v=c.clip.views-c.v0;c.fps=(c.n-1)/Math.max(.1,c.last-c.from);const t={};for(const k in c.clip.tags){const d=c.clip.tags[k]-(c.t0[k]||0);if(d>0)t[k]=d}c.tags=t;r.strips[c.i]=c}
-function newStrip(r){let i=0,w=1e18;for(let s=0;s<STRIPS;s++){const v=r.strips[s]?r.strips[s].v:-1;if(v<w){w=v;i=s}}r.strips[i]=null;r.cur={i,n:0,from:r.time,last:r.time,next:r.time,clip:r.clip,v0:r.clip.views,t0:{...r.clip.tags}}}
+function cutStrip(r){const c=r.cur;r.cur=null;if(!c||c.n<3)return;c.v=c.clip.views-c.v0;{const g=Math.max(.1,c.last-c.from),w=(c.w1-c.w0)/1000,s=w>g*.8&&w<6?w:g;c.fps=(c.n-1)/s;c.snd=heard(c.a0,s+1/c.fps)}const t={};for(const k in c.clip.tags){const d=c.clip.tags[k]-(c.t0[k]||0);if(d>0)t[k]=d}c.tags=t;r.strips[c.i]=c}
+function newStrip(r){let i=0,w=1e18;for(let s=0;s<STRIPS;s++){const v=r.strips[s]?r.strips[s].v:-1;if(v<w){w=v;i=s}}r.strips[i]=null;r.cur={i,n:0,from:r.time,last:r.time,next:r.time,a0:heardAt(),w0:performance.now(),clip:r.clip,v0:r.clip.views,t0:{...r.clip.tags}}}
 function snap(it,r){const xr=renderer.xr.enabled,sh=renderer.shadowMap.autoUpdate,old=renderer.getRenderTarget(),tone=renderer.toneMapping;renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.toneMapping=T.NoToneMapping;const nv=G.crew.lens&&P.night;
   if(nv){eye.layers.enable(L_NIGHT);U.nv.value=.55}else eye.layers.disable(L_NIGHT);it.m.visible=false;aim(it);renderer.setRenderTarget(r.live);renderer.clear();renderer.render(scene,eye);it.m.visible=true;U.nv.value=0;
   // the tape is made ready the first time you hold the camera, so pressing record never stutters
   if(!r.atlas){r.atlas=new T.WebGLRenderTarget(AW,AH,{depthBuffer:false});r.atlas.texture.colorSpace=T.NoColorSpace;renderer.setRenderTarget(r.atlas);renderer.clear();keep(it,r,0,0,nv)}
   if(it.d.rec&&r.clip){if(r.cur&&(r.cur.n>=STRIP||r.time-r.cur.from>=STRIP/FPS))cutStrip(r);if(!r.cur)newStrip(r);const c=r.cur;
-    if(r.time>=c.next-.008){keep(it,r,c.n%COLS*TW,c.i*SH+(ROWS-1-Math.floor(c.n/COLS))*TH,nv);c.last=r.time;c.next=Math.max(c.next+1/FPS,r.time+.5/FPS);c.n++;r.n++}}
+    if(r.time>=c.next-.008){keep(it,r,c.n%COLS*TW,c.i*SH+(ROWS-1-Math.floor(c.n/COLS))*TH,nv);c.last=r.time;c.w1=performance.now();c.next=Math.max(c.next+1/FPS,r.time+.5/FPS);c.n++;r.n++}}
   renderer.setRenderTarget(old);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=sh;renderer.toneMapping=tone}
 
 /* ---------- how good is the shot? ---------- */
@@ -58,7 +58,7 @@ function judge(it,r,dt){aim(it);const night=G.crew.lens&&P.night,k=r.clip;let ra
 export const total=r=>r?r.clips.reduce((a,c)=>a+c.views,0)+(r.clip?.views||0):0;
 const endClip=r=>{if(r.clip){cutStrip(r);r.clip.to=r.n;if(r.clip.to-r.clip.from>2)r.clips.push(r.clip);r.clip=null}};
 
-export function tick(dt){const L=mineCams();const first=L.find(i=>i.st===ST.LEFT||i.st===ST.RIGHT)||L[0];shot.cam=first||null;if(!first?.d.rec){shot.rate=0;shot.say=''}
+export function tick(dt){const L=mineCams();tapeOn(L.some(i=>i.d.rec));const first=L.find(i=>i.st===ST.LEFT||i.st===ST.RIGHT)||L[0];shot.cam=first||null;if(!first?.d.rec){shot.rate=0;shot.say=''}
   for(const it of items.values())if(it.type==='cam'){it.lens.visible=!!G.crew.lens;if(it.own!==net.id()&&reels.has(it.id)&&reels.get(it.id).clip)endClip(reels.get(it.id))}
   for(const it of L){const r=tape(it);if(it.d.rec){if(!r.clip)r.time=Math.max(r.time,it.d.tape*seconds());r.clip??={from:r.n,views:0,tags:{}};r.time+=dt;it.d.tape=Math.min(1,r.time/seconds());it.d.bat=Math.max(0,it.d.bat-dt/(170*(1+G.crew.tape*.35))*(P.night&&G.crew.lens?1.5:1)*(it.drain||1));if((r.ev+=dt)>.2){judge(it,r,r.ev);r.ev=0}if(it.d.bat<=0||it.d.tape>=1){record(it,false);ui.say(it.d.bat<=0?'Battery flat.':'Tape full. Get it to the van!',3)}}else endClip(r);const u=r.m.material.uniforms;u.uB.value=it.blood||0;u.uN.value=G.crew.lens&&P.night?1:0;u.uS.value+=((it.static||0)-u.uS.value)*Math.min(1,dt*5)}
   // the screen: as smooth as the machine can manage, never more than every second frame. The camera in your hand gets every other turn
@@ -69,7 +69,7 @@ export function tick(dt){const L=mineCams();const first=L.find(i=>i.st===ST.LEFT
   if(first&&(hudT-=dt)<0){hudT=.25;drawHud(first)}}
 function drawHud(it){const{g,c,t}=hud,r=tape(it);g.clearRect(0,0,256,192);g.font='700 20px "Barlow Condensed",sans-serif';g.textBaseline='middle';const s=Math.floor(r.time);g.fillStyle='#fff';if(it.d.rec){if(U.time.value%1<.6){g.fillStyle='#ff2d20';g.beginPath();g.arc(20,20,7,0,7);g.fill()}g.fillStyle='#fff';g.fillText('REC',34,21)}else{g.fillText('STANDBY',14,21)}
   g.textAlign='right';g.fillText(`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} / ${Math.floor(seconds()/60)}:${String(Math.round(seconds()%60)).padStart(2,'0')}`,244,21);g.textAlign='left';
-  g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(14,164,34,15);g.fillRect(48,168,3,7);g.fillStyle=it.d.bat<.2?'#ff2d20':'#fff';g.fillRect(17,167,28*it.d.bat,9);g.fillStyle='#fff';const v=Math.round(total(r));if(v){g.textAlign='right';g.fillText(v.toLocaleString('en-GB')+' views',244,172);g.textAlign='left'}
+  g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(14,164,34,15);g.fillRect(48,168,3,7);g.fillStyle=it.d.bat<.2?'#ff2d20':'#fff';g.fillRect(17,167,28*it.d.bat,9);g.fillStyle='#fff';if(it.d.rec&&A.tape){const on=A.mic&&!A.muted;g.fillStyle=on?'#fff':'#ff8a55';g.font='700 15px "Barlow Condensed",sans-serif';g.fillText(on?'MIC':A.mic?'MUTED':'NO MIC',62,172);if(on)for(let i=0;i<5;i++){g.fillStyle=A.level>.08+i*.17?i>3?'#ff2d20':'#7dff8a':'#fff4';g.fillRect(88+i*7,176-4-i*2,5,8+i*2)}g.font='700 20px "Barlow Condensed",sans-serif';g.fillStyle='#fff'}const v=Math.round(total(r));if(v){g.textAlign='right';g.fillText(v.toLocaleString('en-GB')+' views',244,172);g.textAlign='left'}
   if(it.d.rec&&shot.rate>10){g.strokeStyle='#ffd23c';const w=30;for(const[x,y,a,b]of[[88,62,1,1],[168,62,-1,1],[88,130,1,-1],[168,130,-1,-1]]){g.beginPath();g.moveTo(x+a*14,y);g.lineTo(x,y);g.lineTo(x,y+b*14);g.stroke()}g.fillStyle='#ffd23c';g.textAlign='center';g.fillText(shot.say,128,148);g.textAlign='left'}
   t.needsUpdate=true}
 
@@ -78,7 +78,7 @@ export const has=it=>{const r=reels.get(it.id);return!!r&&total(r)>0};
 export function develop(it,most=4){const r=reels.get(it.id);if(!r)return null;endClip(r);const all=Math.round(total(r)),c=document.createElement('canvas');c.width=AW;const g=c.getContext('2d'),px=new Uint8Array(AW*SH*4);
   // each strip goes out as one picture with its frames side by side: far lighter to send than a picture for each
   const sheet=s=>{const rows=Math.ceil(s.n/COLS),h=rows*TH;c.height=h;renderer.readRenderTargetPixels(r.atlas,0,s.i*SH+SH-h,AW,h,px);const im=g.createImageData(AW,h);for(let y=0;y<h;y++)im.data.set(px.subarray((h-1-y)*AW*4,(h-y)*AW*4),y*AW*4);g.putImageData(im,0,0);return c.toDataURL('image/jpeg',most<4?.35:.5)};
-  const clips=r.strips.filter(Boolean).sort((a,b)=>b.v-a.v).slice(0,most).filter((s,i)=>!i||s.v>0).map(s=>({v:Math.round(s.v),tags:Object.entries(s.tags).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,v])=>[n,Math.round(v)]),f:sheet(s),n:s.n,fps:Math.round(s.fps*10)/10}));wipe(it);return{all,clips}}
+  const clips=r.strips.filter(Boolean).sort((a,b)=>b.v-a.v).slice(0,most).filter((s,i)=>!i||s.v>0).map(s=>({v:Math.round(s.v),tags:Object.entries(s.tags).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,v])=>[n,Math.round(v)]),f:sheet(s),n:s.n,fps:Math.round(s.fps*10)/10,s:s.snd?pack(s.snd):''}));wipe(it);return{all,clips}}
 /* a frame of a strip, melted into the next one so it runs smoothly. On top, the grain that is left off when it is sent */
 const grain=[0,1,2,3].map(()=>{const c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d'),d=g.createImageData(TW,TH);for(let i=0;i<d.data.length;i+=4){const v=Math.random()<.5?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*26}g.putImageData(d,0,0);return c});
 export function playStrip(g,c,t,x,y,w,h){const im=c.im;if(!im?.complete||!im.naturalWidth)return;const f=t*c.fps%c.n,i=Math.floor(f),k=f-i,put=(i,a)=>{g.globalAlpha=a;g.drawImage(im,i%COLS*TW+1,Math.floor(i/COLS)*TH+1,TW-2,TH-2,x,y,w,h)};put(i,1);if(i+1<c.n&&k>.05)put(i+1,k);g.globalAlpha=1;g.drawImage(grain[Math.random()*4|0],x,y,w,h)}
