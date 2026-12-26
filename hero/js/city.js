@@ -1,9 +1,14 @@
-// Halcyon Heights: an island city, built from a seed so it is always the same. Also what you can bump into.
-import {T,V,cl,lerp,seeded,scene,pic,lite,mergeGeometries,part,block,cyl,ball,pill,soft,metal,melt,time,HAZE,screen,touch} from './core.js';
+// The cities, each built from a seed so it is always the same. Also what you can bump into.
+import {T,V,cl,lerp,seeded,scene as world,sunSize,pic,lite,mergeGeometries,part,block,cyl,ball,pill,soft,metal,melt,time,HAZE,screen,touch} from './core.js';
 import {GLTFLoader} from 'loader';
-export const PITCH=72,ROAD=20,N=7,EDGE=N*PITCH+PITCH/2+6,WATER=-5;     // blocks run from -7 to 7
+/* the maps. pitch: metres from one block to the next, n: blocks run from -n to n, top: how high you can go,
+   time: how much longer missions last, roof and reach: how high and how far away their roofs are, near: how far away cars and people move closer */
+export const MAPS={heights:{name:'Halcyon Heights',seed:41,pitch:72,road:20,n:7,top:640,time:1,roof:1,reach:[190,120],near:340,bin:280,fog:.00082,shade:640,hills:1500,sign:1},
+  titan:{name:'Titan Bay',seed:77,pitch:150,road:40,n:8,top:1250,time:1.7,roof:2.4,reach:[330,240],near:520,bin:640,fog:.00052,shade:1500,hills:2350,sign:3.2}};
+export let MAP=MAPS.heights,PITCH=72,ROAD=20,N=7,EDGE=0;export const WATER=-5;
+let scene=new T.Group();world.add(scene);         // everything in the city goes in here, so a map can be taken away again
 export const HQ={x:0,z:0,y:0},boxes=[];
-const R=seeded(41),r=(a,b)=>a+R()*(b-a),any=a=>a[Math.floor(R()*a.length)];
+let R=seeded(41);const r=(a,b)=>a+R()*(b-a),any=a=>a[Math.floor(R()*a.length)];
 
 /* ---------- bumping into things ---------- */
 const CELL=20,grid=new Map(),key=(x,z)=>(x+500)*1000+z+500;
@@ -25,20 +30,23 @@ export function push(p,rad){let any=null;for(let i=Math.floor((p.x-rad)/CELL);i<
     const x=cl(p.x,b.x0,b.x1),y=cl(p.y,b.y0,b.y1),z=cl(p.z,b.z0,b.z1),dx=p.x-x,dy=p.y-y,dz=p.z-z,d=dx*dx+dy*dy+dz*dz;if(d>=rad*rad)continue;
     if(d>1e-8){const l=Math.sqrt(d);_n.set(dx/l,dy/l,dz/l);p.addScaledVector(_n,rad-l)}else{const e=[p.x-b.x0,b.x1-p.x,p.z-b.z0,b.z1-p.z,b.y1-p.y],k=e.indexOf(Math.min(...e));_n.set(k===0?-1:k===1?1:0,k===4?1:0,k===2?-1:k===3?1:0);p.addScaledVector(_n,e[k]+rad)}
     any=_n}return any}
-export const floorAt=(p,out)=>{const h=ray(p,DOWN,400,out);return h?h.p.y:landAt(p.x,p.z)};const DOWN=V(0,-1,0);
+export const floorAt=(p,out)=>{const h=ray(p,DOWN,1400,out);return h?h.p.y:landAt(p.x,p.z)};const DOWN=V(0,-1,0);
 
 /* ---------- drawing ---------- */
 class Heap{constructor(m,shadow=true){this.m=m;this.shadow=shadow;this.bins=new Map()}
-  bin(x,z){const k=Math.floor((x+560)/280)+','+Math.floor((z+560)/280);return this.bins.get(k)||this.bins.set(k,{p:[],n:[],u:[],c:[],i:[]}).get(k)}
+  bin(x,z){const k=Math.floor((x+560)/MAP.bin)+','+Math.floor((z+560)/MAP.bin);return this.bins.get(k)||this.bins.set(k,{p:[],n:[],u:[],c:[],i:[]}).get(k)}
   quad(a,b,c,d,n,uv,col,low=1){const B=this.bin((a[0]+c[0])/2,(a[2]+c[2])/2),k=B.p.length/3;B.p.push(...a,...b,...c,...d);for(let i=0;i<4;i++){B.n.push(...n);const s=i<2?low:1;B.c.push(col[0]*s,col[1]*s,col[2]*s)}B.u.push(uv[0],uv[1],uv[2],uv[1],uv[2],uv[3],uv[0],uv[3]);B.i.push(k,k+1,k+2,k,k+2,k+3)}
   done(){for(const B of this.bins.values()){const g=new T.BufferGeometry();for(const[k,a,s]of[['position',B.p,3],['normal',B.n,3],['uv',B.u,2],['color',B.c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));g.setIndex(B.i);const o=new T.Mesh(g,this.m);o.castShadow=this.shadow;o.receiveShadow=true;o.matrixAutoUpdate=false;scene.add(o)}}}
 const wallM=(n,o={})=>new T.MeshStandardMaterial({map:pic(n),normalMap:pic(n+'_n',{srgb:false}),roughnessMap:pic(n+'_r',{srgb:false}),metalnessMap:pic(n+'_r',{srgb:false}),roughness:1,metalness:1,vertexColors:true,...o});
 const plain=(n,o={})=>new T.MeshStandardMaterial({map:pic(n),roughness:.95,metalness:0,vertexColors:true,...o});
-let H;
+let H,mats;
+const makeMats=()=>({brick:wallM('brick'),deco:wallM('deco'),glass:wallM('glass',{envMapIntensity:1.9,color:0xffffff}),grid:wallM('grid'),shops:wallM('shops'),stone:plain('roof',{color:0xffffff}),roof:plain('roof'),road:plain('road',{color:0xa8abb2}),pave:plain('pave',{color:0xc9c6c0}),
+  grass:new T.MeshStandardMaterial({color:0x5e8240,roughness:1,vertexColors:true}),line:new T.MeshStandardMaterial({color:0xd8d6cc,roughness:.9,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})});
 // four walls of a box. bw and bh: how many metres one copy of the picture covers
 function walls(h,x0,x1,y0,y1,z0,z1,bw,bh,col,low=1){const o=Math.floor(R()*4)/4,v=Math.floor(R()*4)/4,b=(y1-y0)/bh,U=l=>o+l/bw,w=x1-x0,d=z1-z0;
   h.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],[o,v,U(w),v+b],col,low);h.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],[o,v,U(w),v+b],col,low);
   h.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],[o,v,U(d),v+b],col,low);h.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],[o,v,U(d),v+b],col,low)}
+const under=(h,x0,x1,y,z0,z1,s,col)=>h.quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],[0,-1,0],[x0/s,z0/s,x1/s,z1/s],col);
 const top=(h,x0,x1,y,z0,z1,s,col)=>h.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0],[x0/s,-z1/s,x1/s,-z0/s],col);
 const crate=(h,x0,x1,y0,y1,z0,z1,s,col)=>{walls(h,x0,x1,y0,y1,z0,z1,s,s,col);top(h,x0,x1,y1,z0,z1,s,col)};
 const W3=[1,1,1];
@@ -49,38 +57,75 @@ function tower(cx,cz,w,d,hgt,kind){w=Math.round(w/3)*3;d=Math.round(d/3)*3;const
   for(let k=0;k<tiers;k++){const h=Math.max(7,Math.round((k===tiers-1?left:hgt*share[k])/3.5)*3.5);left-=h;walls(H[kind],x0,x1,y,y+h,z0,z1,12,14,tint,k?1:.72);solid(x0,x1,k?y-1:0,y+h+.35,z0,z1,'wall');y+=h;
     crate(H.stone,x0-.45,x1+.45,y-.5,y+.3,z0-.45,z1+.45,6,kind==='glass'?[.45,.47,.5]:st);top(H.roof,x0+.2,x1-.2,y+.35,z0+.2,z1-.2,5,W3);y+=.35;
     // a low wall round the roof
-    const e=.35,ph=.8;for(const q of[[x0,x1,z0,z0+e],[x0,x1,z1-e,z1],[x0,x0+e,z0,z1],[x1-e,x1,z0,z1]])crate(H.stone,q[0],q[1],y,y+ph,q[2],q[3],6,st);
+    const e=.35,ph=.8;if(lite&&MAP.id==='titan')rim(x0,x1,y,z0,z1,e,ph,st);if(!(lite&&MAP.id==='titan'))for(const q of[[x0,x1,z0,z0+e],[x0,x1,z1-e,z1],[x0,x0+e,z0,z1],[x1-e,x1,z0,z1]])crate(H.stone,q[0],q[1],y,y+ph,q[2],q[3],6,st);
     if(k<tiers-1){const i=3;if(x1-x0<16||z1-z0<16){left=0;break}x0+=i;x1-=i;z0+=i;z1-=i}}
   const f={x:cx,z:cz,y,w:x1-x0,d:z1-z0,kind};roofs.push(f);return f}
+
+// the low wall round a roof. Headsets get a simpler one
+function rim(x0,x1,y,z0,z1,e,ph,st){const h=H.stone;if(!lite){for(const q of[[x0,x1,z0,z0+e],[x0,x1,z1-e,z1],[x0,x0+e,z0,z1],[x1-e,x1,z0,z1]])crate(h,q[0],q[1],y,y+ph,q[2],q[3],6,st);return}
+  walls(h,x0,x1,y,y+ph,z0,z1,6,6,st);const u=[0,0,(x1-x0)/6,ph/6],a=x0+e,b=x1-e,c=z0+e,d=z1-e,t=y+ph;h.quad([a,y,c],[b,y,c],[b,t,c],[a,t,c],[0,0,1],u,st);h.quad([b,y,d],[a,y,d],[a,t,d],[b,t,d],[0,0,-1],u,st);h.quad([a,y,d],[a,y,c],[a,t,c],[a,t,d],[1,0,0],u,st);h.quad([b,y,c],[b,y,d],[b,t,d],[b,t,c],[-1,0,0],u,st)}
+/* the giants of Titan Bay: skyscrapers a whole block wide, with stone ribs up the corners and a band every 56 metres */
+const giants=[];
+function giant(cx,cz,w,d,hgt,kind,crown=true){w=Math.round(w/4)*4;d=Math.round(d/4)*4;const tint=kind==='brick'?any([[.72,.6,.54],[.6,.5,.48],[.82,.74,.64]]):kind==='glass'?any([[1,1,1],[.8,1.05,1.02],[1.12,.98,.8],[.7,.8,.95]]):any([[1,1,1],[.88,.92,1],[1,.9,.78],[.74,.77,.8]]),st=kind==='glass'?[.5,.53,.57]:any([[.86,.82,.75],[.7,.68,.66],[.92,.84,.72]]);
+  let x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,y=9.2;walls(H.shops,x0,x1,0,4.6,z0,z1,24,4.6,W3,.6);walls(H.shops,x0,x1,4.6,y,z0,z1,24,4.6,W3);crate(H.stone,x0-1,x1+1,y-.2,y+1.6,z0-1,z1+1,6,st);y+=1.6;
+  const n=hgt>420?5:hgt>240?4:hgt>140?3:2,share=n===5?[.36,.25,.17,.13]:n===4?[.42,.28,.18]:n===3?[.5,.3]:[.68];let left=hgt,first=0;
+  for(let k=0;k<n;k++){const h=Math.max(14,Math.round((k===n-1?left:hgt*share[k])/14)*14),W=x1-x0,D=z1-z0,p=Math.min(3.4,W*.05),t=1;left-=h;walls(H[kind],x0,x1,y,y+h,z0,z1,12,14,tint,k?1:.7);solid(x0,x1,k?y-2:0,y+h+.5,z0,z1,'wall');
+    for(const[a,b]of[[x0-.7,z0-.7],[x1+.7-p,z0-.7],[x0-.7,z1+.7-p],[x1+.7-p,z1+.7-p]])walls(H.stone,a,a+p,y,y+h+2.4,b,b+p,6,6,st);
+    if(kind!=='glass'&&W>40)for(const q of[-.17,.17]){walls(H.stone,cx+q*W-t,cx+q*W+t,y,y+h,z0-.55,z1+.55,6,6,st);walls(H.stone,x0-.55,x1+.55,y,y+h,cz+q*D-t,cz+q*D+t,6,6,st)}
+    for(let q=56;q<h-20;q+=56)(lite?(a,b,c,d,e,f,g,s,t)=>walls(a,b,c,d,e,f,g,s,s,t):crate)(H.stone,x0-.5,x1+.5,y+q,y+q+2.6,z0-.5,z1+.5,6,st.map(v=>v*.8));
+    y+=h;crate(H.stone,x0-.9,x1+.9,y-2,y+.45,z0-.9,z1+.9,6,st);top(H.roof,x0+.3,x1-.3,y+.5,z0+.3,z1-.3,7,W3);y+=.5;if(!k)first=y;
+    rim(x0,x1,y,z0,z1,.6,1,st);
+    if(k<n-1){const i=Math.max(4,Math.min(W,D)*.115);if(W-i*2<18||D-i*2<18)break;x0+=i;x1-=i;z0+=i;z1-=i}}
+  const f={x:cx,z:cz,y,w:x1-x0,d:z1-z0,kind,spire:crown&&hgt>330&&R()<.75};roofs.push(f);giants.push({x:cx,z:cz,w,d,y:first});return f}
+// a bridge you can swing from, land on or run along. ax: which way it goes
+function bridge(x0,x1,y,z0,z1,h,kind='grid'){walls(H.stone,x0,x1,y,y+1.4,z0,z1,6,6,[.7,.68,.66]);walls(H[kind],x0,x1,y+1.4,y+h,z0,z1,12,14,W3);crate(H.stone,x0,x1,y+h-.8,y+h,z0-.4,z1+.4,6,[.7,.68,.66]);under(H.stone,x0,x1,y,z0,z1,6,[.55,.54,.53]);solid(x0,x1,y,y+h,z0,z1,'wall')}
+// a building with a hole through it, big enough to swing or fly through
+function gate(x,z,s,hgt){const k=any(['deco','grid']),st=[.84,.78,.7],l=s*.3,gap=Math.round(hgt*.6/14)*14,q=R()<.5;for(const e of[-1,1]){const o=e*(s-l)/2,a=q?[x+o-l/2,x+o+l/2,z-s/2,z+s/2]:[x-s/2,x+s/2,z+o-l/2,z+o+l/2];walls(H.shops,a[0],a[1],0,4.6,a[2],a[3],24,4.6,W3,.6);crate(H.stone,a[0]-.6,a[1]+.6,4.5,5.6,a[2]-.6,a[3]+.6,6,st);walls(H[k],a[0],a[1],5.6,gap,a[2],a[3],12,14,W3,.7);solid(a[0],a[1],0,gap+1,a[2],a[3],'wall')}
+  const a=[x-s/2,x+s/2,z-s/2,z+s/2],y=gap+Math.round(hgt*.4/14)*14;under(H.stone,...a.slice(0,2),gap,...a.slice(2),6,[.6,.57,.53]);crate(H.stone,a[0]-1,a[1]+1,gap,gap+3,a[2]-1,a[3]+1,6,st);walls(H[k],a[0],a[1],gap+3,y,a[2],a[3],12,14,W3);crate(H.stone,a[0]-1,a[1]+1,y-2,y+.45,a[2]-1,a[3]+1,6,st);top(H.roof,a[0]+.3,a[1]-.3,y+.5,a[2]+.3,a[3]-.3,7,W3);solid(a[0],a[1],gap,y+.5,a[2],a[3],'wall');roofs.push({x,z,y:y+.5,w:s,d:s,kind:k})}
 
 export const cars=[];export let carSets=[];
 export const people={list:[]};
 const trees=[],lamps=[];
-export const PARK={x:2*PITCH,z:-PITCH*1.5};
-export async function build(){
-  H={brick:new Heap(wallM('brick')),deco:new Heap(wallM('deco')),glass:new Heap(wallM('glass',{envMapIntensity:1.9,color:0xffffff})),grid:new Heap(wallM('grid')),shops:new Heap(wallM('shops')),stone:new Heap(plain('roof',{color:0xffffff})),roof:new Heap(plain('roof'),false),
-    road:new Heap(plain('road',{color:0xa8abb2}),false),pave:new Heap(plain('pave',{color:0xc9c6c0}),false),grass:new Heap(new T.MeshStandardMaterial({color:0x5e8240,roughness:1,vertexColors:true}),false),line:new Heap(new T.MeshStandardMaterial({color:0xd8d6cc,roughness:.9,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),false)};
+export const PARK={x:0,z:0};
+function wipe(){for(const L of[boxes,roofs,giants,cars,people.list,trees,lamps,tiles,SLOTS,HEAVY])L.length=0;grid.clear();
+  scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.material.isMeshBasicMaterial){o.material.map?.dispose();o.material.dispose()}});world.remove(scene);scene=new T.Group();world.add(scene)}
+export async function build(id='heights'){wipe();MAP=MAPS[id]||MAPS.heights;MAP.id=id;PITCH=MAP.pitch;ROAD=MAP.road;N=MAP.n;EDGE=N*PITCH+PITCH/2+6;PARK.x=2*PITCH;PARK.z=-PITCH*1.5;R=seeded(MAP.seed);world.fog.density=MAP.fog;sunSize(MAP.shade);const huge=MAP.id==='titan';mats??=makeMats();
+  H={};for(const k in mats)H[k]=new Heap(mats[k],!['roof','road','pave','grass','line'].includes(k));
   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const s=EDGE/3*2,x=i*s,z=j*s;top(H.road,x-s/2,x+s/2,0,z-s/2,z+s/2,9,W3)}
   walls(H.stone,-EDGE,EDGE,WATER-4,0,-EDGE,EDGE,8,8,[.5,.5,.5]);
-  for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*PITCH,z=j*PITCH,h=(PITCH-ROAD)/2,park=i===2&&(j===-1||j===-2)||i===-5&&(j===3||j===4)||i===5&&j===5||i===-4&&j===-5;
+  for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*PITCH,z=j*PITCH,h=(PITCH-ROAD)/2,park=i===2&&(j===-1||j===-2)||i===-5&&(j===3||j===4)||i===5&&j===5||i===-4&&j===-5||huge&&i===-1&&j===3;
     crate(H.pave,x-h,x+h,-.1,.18,z-h,z+h,5,W3);
     // lines on the road
-    const Y=[.95,.72,.2];for(const s of[-1,1]){if(s>0&&i===N&&j===N)continue;}
-    if(i<N){const c=x+PITCH/2;for(let k=-h+3;k<h-3;k+=6)top(H.line,c-.08,c+.08,.02,z+k,z+k+3,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3)top(H.line,c+k,c+k+.65,.02,z+e*(h-1.4)-1.2,z+e*(h-1.4)+1.2,4,W3)}
-    if(j<N){const c=z+PITCH/2;for(let k=-h+3;k<h-3;k+=6)top(H.line,x+k,x+k+3,.02,c-.08,c+.08,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3)top(H.line,x+e*(h-1.4)-1.2,x+e*(h-1.4)+1.2,.02,c+k,c+k+.65,4,W3)}
-    if(park){top(H.grass,x-h+3,x+h-3,.24,z-h+3,z+h-3,6,W3);for(let k=0;k<20;k++){const a=r(-h+5,h-5),b=r(-h+5,h-5);if(Math.hypot(a,b)>7)trees.push([x+a,z+b,r(.9,1.5)])}top(H.pave,x-h,x+h,.27,z-1.6,z+1.6,5,W3);top(H.pave,x-1.6,x+1.6,.28,z-h,z+h,5,W3);continue}
-    for(const s of[-1,1])for(const t of[-.55,.1,.7]){if(R()<.8)trees.push([x+s*(h-1.6),z+t*h,r(.55,.8)]);if(R()<.7)trees.push([x+t*h,z+s*(h-1.6),r(.5,.75)])}
+    const Y=[.95,.72,.2],da=lite&&huge?2:1;for(const s of[-1,1]){if(s>0&&i===N&&j===N)continue;}
+    if(i<N){const c=x+PITCH/2;for(let k=-h+3;k<h-3;k+=6*da)top(H.line,c-.08,c+.08,.02,z+k,z+k+3*da,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3*da)top(H.line,c+k,c+k+.65*da,.02,z+e*(h-1.4)-1.2,z+e*(h-1.4)+1.2,4,W3)}
+    if(j<N){const c=z+PITCH/2;for(let k=-h+3;k<h-3;k+=6*da)top(H.line,x+k,x+k+3*da,.02,c-.08,c+.08,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3*da)top(H.line,x+e*(h-1.4)-1.2,x+e*(h-1.4)+1.2,.02,c+k,c+k+.65*da,4,W3)}
+    if(park){top(H.grass,x-h+3,x+h-3,.24,z-h+3,z+h-3,6,W3);for(let k=0;k<(huge?70:20);k++){const a=r(-h+5,h-5),b=r(-h+5,h-5);if(Math.hypot(a,b)>7)trees.push([x+a,z+b,r(.9,1.5)])}top(H.pave,x-h,x+h,.27,z-1.6,z+1.6,5,W3);top(H.pave,x-1.6,x+1.6,.28,z-h,z+h,5,W3);continue}
+    for(const s of[-1,1])for(const t of huge?[-.8,-.45,-.1,.25,.6,.9]:[-.55,.1,.7]){if(R()<.8)trees.push([x+s*(h-1.6),z+t*h,r(.55,.8)]);if(R()<.7)trees.push([x+t*h,z+s*(h-1.6),r(.5,.75)])}
     lamps.push([x-h+1,z-h+1,Math.PI/4*3],[x+h-1,z+h-1,-Math.PI/4]);
     const far=Math.hypot(i,j);
+    if(huge){titanBlock(x,z,i,j,far);continue}
     if(!far){const a=tower(x,z,42,42,98,'deco');roofs.pop();let y=a.y;walls(H.deco,-9,9,y,y+84,-9,9,12,14,W3);solid(-9,9,y,y+84.35,-9,9,'wall');y+=84;crate(H.stone,-12,12,y-1.2,y,-12,12,6,[.8,.77,.7]);solid(-12,12,y-1.2,y,-12,12,'hq');top(H.roof,-11.8,11.8,y+.02,-11.8,11.8,5,W3);HQ.y=y+.02;continue}
     const big=cl(235-far*27+r(-45,70),26,300),kinds=far<4.6?['glass','deco','glass','grid']:['brick','brick','grid','deco','glass'];
     if(far<4.6&&R()<.6)tower(x,z,r(33,42),r(33,42),big,any(kinds));
     else if(R()<.5){const s=R()<.5;for(const e of[-1,1])tower(x+(s?e*11.6:0),z+(s?0:e*11.6),s?21:42,s?42:21,big*r(.5,1),any(kinds))}
     else for(const a of[-1,1])for(const b of[-1,1]){if(R()<.08){trees.push([x+a*11,z+b*11,1.5]);continue}tower(x+a*11.6,z+b*11.6,21,21,big*r(.4,.95),any(kinds))}}
+  if(huge)bridges();
   for(const h of Object.values(H))h.done();
-  clutter();plants();sea();await traffic();crowd()}
+  clutter();plants();sea();await traffic();crowd();return MAP}
+function titanBlock(x,z,i,j,far){
+  if(!far){const f=giant(x,z,100,100,392,'deco',false);roofs.pop();giants.pop();let y=f.y;for(const[s,h]of[[22,84],[14,70],[9,42]]){walls(H.deco,-s,s,y,y+h,-s,s,12,14,W3);solid(-s,s,y-1,y+h+.4,-s,s,'wall');y+=h;crate(H.stone,-s-.8,s+.8,y-1.6,y,-s-.8,s+.8,6,[.86,.82,.75])}
+    crate(H.stone,-12,12,y-1.2,y,-12,12,6,[.8,.77,.7]);under(H.stone,-12,12,y-1.2,-12,12,6,[.6,.58,.54]);solid(-12,12,y-1.2,y,-12,12,'hq');top(H.roof,-11.8,11.8,y+.02,-11.8,11.8,5,W3);HQ.y=y+.02;return}
+  const big=cl(820-far*66+r(-190,170),120,900),kinds=far<5?['glass','glass','deco','grid']:['deco','grid','glass','brick'];
+  // the old town: a few blocks of ordinary buildings, which show how big everything else is
+  if(far>1.5&&R()<.15){for(const a of[-1,0,1])for(const b of[-1,0,1])tower(x+a*35,z+b*35,30,30,r(28,84),any(['brick','brick','deco']));return}
+  if(far>1.5&&R()<.09)return gate(x,z,96,r(190,330));
+  const q=R();if(q<.56)giant(x,z,r(80,100),r(80,100),big,any(kinds));
+  else if(q<.82){const s=R()<.5,k=any(kinds),h=big*r(.65,.95);for(const e of[-1,1])giant(x+(s?e*29:0),z+(s?0:e*29),s?40:92,s?92:40,e>0?h:h*r(.75,1),k);for(let y=h*.12;y<h*.25;y+=Math.max(30,h*.12)){const Y=Math.round(y);s?bridge(x-9,x+9,Y,z-6,z+6,9,k):bridge(x-6,x+6,Y,z-9,z+9,9,k)}}
+  else for(const a of[-1,1])for(const b of[-1,1])giant(x+a*28,z+b*28,44,44,big*r(.4,.75),any(kinds),false)}
+// long bridges high over the streets, from one giant to the next
+function bridges(){const at=(x,z)=>giants.find(g=>g.x===x&&g.z===z&&g.w>70&&g.d>70);for(const g of[...giants]){if(g.w<70||g.d<70)continue;for(const[a,b]of[[1,0],[0,1]]){const o=at(g.x+a*PITCH,g.z+b*PITCH);if(!o||R()<.35)continue;const y=Math.round(Math.min(g.y,o.y)*r(.45,.85));if(y<45)continue;a?bridge(g.x+g.w/2,o.x-o.w/2,y,g.z-7,g.z+7,10):bridge(g.x-7,g.x+7,y,g.z+g.d/2,o.z-o.d/2,10)}}}
 
-const tiles=[];function inst(g,m,all,f,far=lite?300:620){const bins=new Map();for(const q of all){const k=Math.floor((q[0]+560)/140)+','+Math.floor((q[q.length>3?2:1]+560)/140);(bins.get(k)||bins.set(k,[]).get(k)).push(q)}for(const L of bins.values()){const o=one(g,m,L,f);o.computeBoundingSphere();o.frustumCulled=true;tiles.push({o,far,c:o.boundingSphere.center})}}
+const tiles=[];function inst(g,m,all,f,far=lite?300:620){const bins=new Map(),w=MAP.id!=='titan'?140:far>1000?1300:lite?200:260;for(const q of all){const k=Math.floor((q[0]+560)/w)+','+Math.floor((q[q.length>3?2:1]+560)/w);(bins.get(k)||bins.set(k,[]).get(k)).push(q)}for(const L of bins.values()){const o=one(g,m,L,f);o.computeBoundingSphere();o.frustumCulled=true;tiles.push({o,far,c:o.boundingSphere.center})}}
 export const nearby=p=>{for(const t of tiles)t.o.visible=Math.hypot(t.c.x-p.x,t.c.z-p.z)<t.far};
 const one=(g,m,list,f,shadow=true)=>{const o=new T.InstancedMesh(g,m,list.length),d=new T.Object3D();list.forEach((q,i)=>{d.position.set(0,0,0);d.rotation.set(0,0,0);d.scale.setScalar(1);f(d,q,i);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=shadow;o.receiveShadow=true;o.frustumCulled=false;scene.add(o);return o};
 function clutter(){const tank=mergeGeometries([part(cyl(1.6,1.7,3,14),0x7a5236,{p:[0,4,0]}),part(new T.ConeGeometry(1.95,1.2,14),0x4a4d50,{p:[0,6.1,0]}),...[2.9,4,5.1].map(y=>part(new T.TorusGeometry(1.7,.05,4,18),0x2e3032,{p:[0,y,0],r:[Math.PI/2,0,0]})),...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>part(new T.BoxGeometry(.16,2.6,.16),0x3a3d40,{p:[a,1.3,b]})),part(new T.BoxGeometry(2.6,.14,2.6),0x3a3d40,{p:[0,2.45,0]})]),
@@ -88,12 +133,12 @@ function clutter(){const tank=mergeGeometries([part(cyl(1.6,1.7,3,14),0x7a5236,{
     hut=mergeGeometries([part(block(3,2.7,3.4,.05),0xb3aa9b,{p:[0,1.35,0]}),part(new T.BoxGeometry(.06,2,1),0x4d5a5c,{p:[1.52,1.05,.4]}),part(new T.BoxGeometry(3.3,.16,3.7),0x5a5c5c,{p:[0,2.75,0]})]),
     mast=mergeGeometries([part(cyl(.08,.2,13,6),0xb8bcc0,{p:[0,6.5,0]}),...[5,8,10.5].map((y,i)=>part(new T.BoxGeometry(2.4-i*.6,.08,.08),0xb8bcc0,{p:[0,y,0]})),part(ball(.22,8,6),0xd03a2a,{p:[0,13.1,0]})]),L={tank:[],ac:[],hut:[],mast:[]};
   for(const f of roofs){const c=[[-1,-1],[1,-1],[1,1],[-1,1]].sort(()=>R()-.5),at=q=>[f.x+q[0]*(f.w/2-3.4),f.y,f.z+q[1]*(f.d/2-3.4),Math.floor(R()*4)*Math.PI/2],box=(a,w,h,d)=>solid(a[0]-w,a[0]+w,a[1],a[1]+h,a[2]-d,a[2]+d,'prop');
-    if(f.w<11||f.d<11)continue;const a=at(c[0]);if((f.kind==='brick'||f.kind==='deco')&&R()<.7){L.tank.push(a);box(a,1.7,6.4,1.7)}else{L.hut.push(a);box(a,1.6,2.8,1.6)}for(const q of[c[1],c[2]])if(R()<.75){const b=at(q);L.ac.push(b);box(b,1.2,1.7,1.2)}if(f.y>90&&R()<.8)L.mast.push(at(c[3]))}
-  const put=(d,q)=>{d.position.set(q[0],q[1],q[2]);d.rotation.y=q[3]};inst(tank,soft,L.tank,put);inst(ac,metal,L.ac,put,lite?200:460);inst(hut,soft,L.hut,put);inst(mast,metal,L.mast,put,1400);
+    if(f.w<11||f.d<11)continue;const a=at(c[0]);if((f.kind==='brick'||f.kind==='deco')&&R()<.7){L.tank.push(a);box(a,1.7,6.4,1.7)}else{L.hut.push(a);box(a,1.6,2.8,1.6)}for(const q of[c[1],c[2]])if(R()<.75){const b=at(q);L.ac.push(b);box(b,1.2,1.7,1.2)}if(f.spire){L.mast.push([f.x,f.y,f.z,0,6]);solid(f.x-1,f.x+1,f.y,f.y+78,f.z-1,f.z+1,'prop')}else if(f.y>90&&R()<.8)L.mast.push(at(c[3]))}
+  const put=(d,q)=>{d.position.set(q[0],q[1],q[2]);d.rotation.y=q[3];d.scale.setScalar(q[4]||1)};inst(tank,soft,L.tank,put);inst(ac,metal,L.ac,put,lite?200:460);inst(hut,soft,L.hut,put);inst(mast,metal,L.mast,put,3000);
   // signs on roofs. Made-up brands only
   const ads=[['HALCYON','HEIGHTS','#f4efe0','#c2452d'],['RIVER','RADIO 88','#143a4a','#f0c14a'],['FIZZWELL','drink it cold','#e8f1ea','#1c7a63'],['NORTHLINE','trams every 5 min','#e4b13c','#21303c'],['OKO','noodles till late','#b83a34','#fbeede']];
-  roofs.filter(f=>f.y>25&&f.y<120&&f.w>14).sort(()=>R()-.5).slice(0,lite?10:18).forEach((f,i)=>{const[a,b,bg,fg]=ads[i%ads.length],s=screen(12,5,512,{toneMapped:true,fog:true,transparent:false,color:0xd8d8d8});s.draw((g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.fillRect(14,14,w-28,6);g.fillRect(14,h-20,w-28,6);g.textAlign='center';g.font='900 92px "Barlow Condensed",Impact,sans-serif';g.fillText(a,w/2,115,w-60);g.font='600 42px "Barlow Condensed",sans-serif';g.fillText(b,w/2,170,w-60)});
-    const g=new T.Group(),q=i%4*Math.PI/2;s.m.position.set(0,5,.14);const back=melt([part(new T.BoxGeometry(12.3,5.3,.2),0x3a3d40,{p:[0,5,0]}),...[-4.5,0,4.5].map(x=>part(new T.BoxGeometry(.2,4,.2),0x3a3d40,{p:[x,1.5,-.4]}))]);back.castShadow=true;g.add(back,s.m);const off=(i%2?f.w:f.d)/2-1.2;g.position.set(f.x+Math.sin(q)*off,f.y,f.z+Math.cos(q)*off);g.rotation.y=q;g.updateMatrixWorld();scene.add(g)});
+  roofs.filter(f=>f.y>25&&f.y<120*MAP.roof**1.3&&f.w>14*MAP.sign).sort(()=>R()-.5).slice(0,lite?10:18).forEach((f,i)=>{const[a,b,bg,fg]=ads[i%ads.length],s=screen(12,5,512,{toneMapped:true,fog:true,transparent:false,color:0xd8d8d8});s.draw((g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.fillRect(14,14,w-28,6);g.fillRect(14,h-20,w-28,6);g.textAlign='center';g.font='900 92px "Barlow Condensed",Impact,sans-serif';g.fillText(a,w/2,115,w-60);g.font='600 42px "Barlow Condensed",sans-serif';g.fillText(b,w/2,170,w-60)});
+    const g=new T.Group(),q=i%4*Math.PI/2;s.m.position.set(0,5,.14);const back=melt([part(new T.BoxGeometry(12.3,5.3,.2),0x3a3d40,{p:[0,5,0]}),...[-4.5,0,4.5].map(x=>part(new T.BoxGeometry(.2,4,.2),0x3a3d40,{p:[x,1.5,-.4]}))]);back.castShadow=true;g.add(back,s.m);const off=(i%2?f.w:f.d)/2-1.2;g.position.set(f.x+Math.sin(q)*off,f.y,f.z+Math.cos(q)*off);g.rotation.y=q;g.scale.setScalar(MAP.sign);g.updateMatrixWorld();scene.add(g)});
   const pad=new T.Mesh(mergeGeometries([new T.RingGeometry(4.2,4.6,56),new T.RingGeometry(3.1,3.2,56),new T.PlaneGeometry(.5,3.2).translate(-.95,0,0),new T.PlaneGeometry(.5,3.2).translate(.95,0,0),new T.PlaneGeometry(1.9,.5)].map(g=>{g=g.toNonIndexed();return g})),new T.MeshStandardMaterial({color:0xf0e6cf,roughness:.9}));pad.rotation.x=-Math.PI/2;pad.position.set(0,HQ.y+.03,3);pad.receiveShadow=true;scene.add(pad);
   // the Beacon: the hero tower's mast
   const b=melt([part(cyl(.25,.7,26,10),0xd8d4c8,{p:[0,13,0]}),part(ball(1.3,20,14),0xe88a4a,{p:[0,26.5,0]}),...[8,14,20].map(y=>part(new T.TorusGeometry(1.1-y*.03,.09,6,24),0xd8d4c8,{p:[0,y,0],r:[Math.PI/2,0,0]}))]);b.position.set(-9.6,HQ.y,-9.6);b.castShadow=true;scene.add(b);solid(-10.2,-9,HQ.y,HQ.y+26,-10.2,-9,'prop')}
@@ -107,15 +152,15 @@ function sea(){const c=document.createElement('canvas');c.width=c.height=256;con
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4;im.data[i]=128+(f(x+1,y)-f(x-1,y))*260;im.data[i+1]=128+(f(x,y+1)-f(x,y-1))*260;im.data[i+2]=255;im.data[i+3]=255}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(260);
   const m=new T.Mesh(new T.CircleGeometry(4200,48),new T.MeshStandardMaterial({color:0x17546a,roughness:.16,metalness:.25,normalMap:t}));m.rotation.x=-Math.PI/2;m.position.y=WATER;m.onBeforeRender=()=>t.offset.set(time.value*.03,time.value*.021);scene.add(m);
   // hills across the water
-  const rr=seeded(9),L=[];for(let i=0;i<26;i++){const a=i/26*6.283+rr()*.2,d=1500+rr()*500,h=200+rr()*330,g=new T.ConeGeometry(260+rr()*240,h,14,4),p=g.attributes.position;for(let k=0;k<p.count;k++){const n=.8+.4*Math.abs(Math.sin(p.getX(k)*.03+i)*Math.cos(p.getZ(k)*.027+i*2));p.setXYZ(k,p.getX(k)*n,p.getY(k)*(p.getY(k)>0?n:1),p.getZ(k)*n)}g.computeVertexNormals();L.push(part(g,0x5d7a5c,{p:[Math.cos(a)*d,WATER+h/2-12,Math.sin(a)*d]}))}
+  const rr=seeded(9),L=[];for(let i=0;i<26;i++){const a=i/26*6.283+rr()*.2,d=MAP.hills+rr()*500,h=(200+rr()*330)*MAP.hills/1500,g=new T.ConeGeometry(260+rr()*240,h,14,4),p=g.attributes.position;for(let k=0;k<p.count;k++){const n=.8+.4*Math.abs(Math.sin(p.getX(k)*.03+i)*Math.cos(p.getZ(k)*.027+i*2));p.setXYZ(k,p.getX(k)*n,p.getY(k)*(p.getY(k)>0?n:1),p.getZ(k)*n)}g.computeVertexNormals();L.push(part(g,0x5d7a5c,{p:[Math.cos(a)*d,WATER+h/2-12,Math.sin(a)*d]}))}
   scene.add(melt(L,soft))}
 
 /* ---------- cars: every one can be picked up and thrown ---------- */
 const COL=[0xb8bcc0,0x24282c,0xa8332a,0x2c4f7c,0xd8d4c8,0x3f6b52,0xd89a34,0x6d2f4a];
 export const HEAVY=[];
-async function traffic(){const g=await new GLTFLoader().loadAsync('../ravine/cars.glb'),L=lite?0:1,get=n=>{let q=null;g.scene.traverse(o=>{if(o.name===n)q=o});if(!q)return null;q.updateWorldMatrix(true,false);let e=q.geometry.clone();
+let carFile;async function traffic(){const g=await(carFile??=new GLTFLoader().loadAsync('../ravine/cars.glb')),L=lite?0:1,get=n=>{let q=null;g.scene.traverse(o=>{if(o.name===n)q=o});if(!q)return null;q.updateWorldMatrix(true,false);let e=q.geometry.clone();
       const f=new T.BufferGeometry();for(const k of['position','normal','color']){const a=e.attributes[k],n=3,b=new Float32Array(a.count*n);for(let i=0;i<a.count;i++){b[i*3]=a.getX(i);b[i*3+1]=a.getY(i);b[i*3+2]=a.getZ(i)}f.setAttribute(k,new T.BufferAttribute(b,n))}f.setIndex(e.index);f.applyMatrix4(q.matrixWorld);return f};
-  const slots=[];for(let i=-N;i<N;i++)for(let j=-N;j<=N;j++){const x=i*PITCH+PITCH/2,z=j*PITCH;for(const s of[-1,1])slots.push({x:x+s*(ROAD/2-1.5),z:z+r(-14,14),a:s>0?0:Math.PI})}
+  const slots=[];for(let i=-N;i<N;i++)for(let j=-N;j<=N;j++){const x=i*PITCH+PITCH/2,z=j*PITCH;for(const s of[-1,1])for(const k of MAP.id==='titan'?[-34,0,34]:[0])slots.push({x:x+s*(ROAD/2-1.5),z:z+k+r(-14,14),a:s>0?0:Math.PI})}
   // cars that drive: round and round a few blocks
   const loops=[];for(let k=0;k<(lite?14:34);k++){const i=Math.floor(r(-N,N-1)),j=Math.floor(r(-N,N-1)),w=1+Math.floor(r(0,Math.min(3,N-i-1))),h=1+Math.floor(r(0,Math.min(3,N-j-1))),o=PITCH/2,e=3.2;loops.push({drive:{x0:i*PITCH+o+e,x1:(i+w)*PITCH+o-e,z0:j*PITCH+o+e,z1:(j+h)*PITCH+o-e,d:r(0,400),v:r(7,11)}})}
   slots.sort(()=>R()-.5);SLOTS.push(...slots);const all=[...slots.slice(0,lite?26:70).map(s=>(s.used=true,{...s,slot:s})),...loops];const sets=[0,1,2,3].map(()=>[]);all.forEach((q,i)=>{const k=i%4;q.k=k;sets[k].push(q)});
@@ -125,9 +170,9 @@ async function traffic(){const g=await new GLTFLoader().loadAsync('../ravine/car
     list.forEach((s,i)=>{const o=new T.Object3D(),car={type:'car',o,p:o.position,q:o.quaternion,v:V(),w:V(),r:1.9,half:h/2,h,len:Math.max(size.x,size.z),mass:4,rest:!s.drive,drive:s.drive,held:null,set:k,i,home:s,sync(){o.updateMatrix();a.setMatrixAt(i,o.matrix);t.setMatrixAt(i,o.matrix);a.instanceMatrix.needsUpdate=t.instanceMatrix.needsUpdate=true}};a.setColorAt(i,new T.Color(COL[(i*3+k)%COL.length]));o.position.set(s.x||0,0,s.z||0);o.rotation.y=s.a||0;car.sync();cars.push(car)})})}
 const SLOTS=[];
 // the city is too big to fill with cars and people, so the ones far behind you move to the streets around you
-let turnI=0;function follow(p){const c=cars[turnI++%cars.length],R=(a,b)=>a+Math.random()*(b-a);if(c&&!c.held&&Math.hypot(c.p.x-p.x,c.p.z-p.z)>340){if(c.drive){const i=cl(Math.round(p.x/PITCH+R(-3,2)),-N,N-2),j=cl(Math.round(p.z/PITCH+R(-3,2)),-N,N-2),o=PITCH/2,e=4,w=Math.random()<.5&&i<N-2?2:1;c.drive={x0:i*PITCH+o+e,x1:(i+w)*PITCH+o-e,z0:j*PITCH+o+e,z1:(j+1)*PITCH+o-e,d:R(0,300),v:R(8,13)};c.a=undefined}
-    else if(c.rest&&c.home.slot){for(let k=0;k<12;k++){const s=SLOTS[Math.floor(Math.random()*SLOTS.length)],d=Math.hypot(s.x-p.x,s.z-p.z);if(s.used||d>300||d<70)continue;c.home.slot.used=false;s.used=true;c.home={...s,slot:s};c.p.set(s.x,0,s.z);c.o.rotation.set(0,s.a,0);c.sync();break}}}
-  const q=people.list[turnI%(people.list.length||1)];if(q&&Math.hypot(q.x-p.x,q.z-p.z)>190){q.x=cl(Math.round(p.x/PITCH+R(-2,2)),-N,N)*PITCH;q.z=cl(Math.round(p.z/PITCH+R(-2,2)),-N,N)*PITCH}}
+let turnI=0;function follow(p){const c=cars[turnI++%cars.length],R=(a,b)=>a+Math.random()*(b-a);if(c&&!c.held&&Math.hypot(c.p.x-p.x,c.p.z-p.z)>MAP.near){if(c.drive){const e_=MAP.near/PITCH-.8,i=cl(Math.round(p.x/PITCH+R(-e_,e_-1)),-N,N-2),j=cl(Math.round(p.z/PITCH+R(-e_,e_-1)),-N,N-2),o=PITCH/2,e=4,w=Math.random()<.5&&i<N-2?2:1;c.drive={x0:i*PITCH+o+e,x1:(i+w)*PITCH+o-e,z0:j*PITCH+o+e,z1:(j+1)*PITCH+o-e,d:R(0,300),v:R(8,13)};c.a=undefined}
+    else if(c.rest&&c.home.slot){for(let k=0;k<12;k++){const s=SLOTS[Math.floor(Math.random()*SLOTS.length)],d=Math.hypot(s.x-p.x,s.z-p.z);if(s.used||d>MAP.near*.88||d<70)continue;c.home.slot.used=false;s.used=true;c.home={...s,slot:s};c.p.set(s.x,0,s.z);c.o.rotation.set(0,s.a,0);c.sync();break}}}
+  const q=people.list[turnI%(people.list.length||1)];if(q&&Math.hypot(q.x-p.x,q.z-p.z)>PITCH*2.64){q.x=cl(Math.round(p.x/PITCH+R(-2,2)),-N,N)*PITCH;q.z=cl(Math.round(p.z/PITCH+R(-2,2)),-N,N)*PITCH}}
 export function drive(dt,p){if(p){follow(p);follow(p)}for(const c of cars){const d=c.drive;if(!d||c.held)continue;d.d+=d.v*dt;const w=d.x1-d.x0,h=d.z1-d.z0,L=2*(w+h);let s=d.d%L,x,z,a;if(s<w){x=d.x0+s;z=d.z0;a=Math.PI/2}else if((s-=w)<h){x=d.x1;z=d.z0+s;a=0}else if((s-=h)<w){x=d.x1-s;z=d.z1;a=-Math.PI/2}else{s-=w;x=d.x0;z=d.z1-s;a=Math.PI}
     c.p.set(x,0,z);const e=c.a??a;let k=a-e;k=Math.atan2(Math.sin(k),Math.cos(k));c.a=e+k*Math.min(1,dt*5);c.o.rotation.set(0,c.a,0);c.sync()}}
 

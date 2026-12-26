@@ -1,6 +1,6 @@
 // You: joystick movement, the two heroes and their powers. Hands work the same in VR, with a mouse and on a phone.
 import {T,V,cl,rnd,wrap,ease,camera,rig,body,scene,renderer,inVR,UP,quest,touch,lite,part,block,pill,cyl,ball,hoop,paintM,mergeGeometries,glowM,time} from './core.js';
-import {ray,push,floorAt,solid,HQ,EDGE,WATER,cars} from './city.js';import * as fx from './fx.js';import {play,hum} from './audio.js';
+import {ray,push,floorAt,solid,HQ,EDGE,WATER,MAP,cars} from './city.js';import * as fx from './fx.js';import {play,hum} from './audio.js';
 export const HERO={
   sol:{name:'Solstice',color:0xff7a4d,glow:[1,.55,.3],hp:150,suit:0xf3eee6,trim:0xe8613c},
   tet:{name:'Tether',color:0x2fe0c8,glow:[.2,.95,.8],hp:100,suit:0x23303a,trim:0x2bbfae}};
@@ -201,7 +201,7 @@ export function tick(dt){look();
   if(crash>38){P.shake=.4;play('land',null,.8);fx.smoke(P.head,6,4,1,[.6,.57,.52,.5],1)}
   P.ground=on&&!P.fly;if(P.ground){stepD+=Math.hypot(v.x,v.z)*dt;if(stepD>2){stepD=0;play('step',null,.5)}}
   // never off the edge of the world
-  const m=1100,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>640){rig.position.y=640;v.y=Math.min(0,v.y)}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
+  const m=EDGE+554,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>MAP.top){rig.position.y=MAP.top;v.y=Math.min(0,v.y)}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
   look();bring();aimMarks();palmMarks();if(!spinning())punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
   shade.position.set(P.head.x,floorAt(a.set(P.head.x,rig.position.y+.5,P.head.z),hitv)+.03,P.head.z);shade.material.opacity=cl(.4-(rig.position.y-shade.position.y)*.03,0,.4);shade.scale.setScalar(1+(rig.position.y-shade.position.y)*.05);
   hum(v.length(),P.beam);paint(dt)}

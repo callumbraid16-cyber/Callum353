@@ -1,26 +1,38 @@
 // The game's flow: menu, training, days of emergencies, score, and what you see on screen and in VR.
 import {T,V,cl,rnd,pick,$,wrap,ease,camera,rig,scene,renderer,inVR,quest,touch,lite,makeSky,screen,time,part,block,cyl,melt,metal,glowM,hoop} from './core.js';
-import {build,drive,stroll,HQ,cars,solid,PITCH,EDGE,nearby} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
+import {build,drive,stroll,HQ,cars,solid,PITCH,EDGE,MAP,MAPS,nearby} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
 import * as pl from './player.js';import {P,HERO,keys,joy,press} from './player.js';
-const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,music:1,flipv:1,size:2.2},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
-const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},G,P,F,jobs,pl,HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
+const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,music:1,flipv:1,size:2.2,map:'heights'},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
+const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},get travel(){return travel},get MAP(){return MAP},G,P,F,jobs,pl,HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
 const say=(t,s=4)=>{G.msg=t;G.msgT=s},shout=(t,s=2.6)=>{G.big=t;G.bigT=s;const e=$('big');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')};
 const add=(n,why)=>{G.score+=n;if(why)say(`${why}  +${n}`,2.2)};
 
 /* ---------- the two suits on the roof: walk up and touch one to change hero ---------- */
-const stands=[];function roofTop(){const y=HQ.y;['sol','tet'].forEach((k,i)=>{const h=HERO[k],g=new T.Group(),s=h.suit,t=h.trim;g.add(melt([part(cyl(.85,1,.3,28),0x3a4046,{p:[0,.15,0]}),part(cyl(.05,.05,1.3,8),0x8a8f94,{p:[0,.9,0]}),
+const stands=[];let globe=null;function roofTop(){const y=HQ.y;for(const s of stands)scene.remove(s.g);stands.length=0;['sol','tet'].forEach((k,i)=>{const h=HERO[k],g=new T.Group(),s=h.suit,t=h.trim;g.add(melt([part(cyl(.85,1,.3,28),0x3a4046,{p:[0,.15,0]}),part(cyl(.05,.05,1.3,8),0x8a8f94,{p:[0,.9,0]}),
       part(block(.5,.62,.28,.09),s,{p:[0,1.68,0]}),part(block(.36,.2,.24,.07),t,{p:[0,1.27,0]}),part(block(.4,.3,.3,.05),t,{p:[0,1.78,.02],s:[.9,.35,1]}),...[-1,1].flatMap(q=>[part(new T.SphereGeometry(.13,14,10),t,{p:[q*.33,1.86,0]}),part(new T.CapsuleGeometry(.075,.5,4,10),s,{p:[q*.39,1.52,0],r:[0,0,q*.12]}),part(cyl(.085,.07,.2,12),t,{p:[q*.42,1.26,0]}),part(new T.CapsuleGeometry(.1,.62,4,10),s,{p:[q*.13,.82,0]}),part(cyl(.1,.09,.34,12),t,{p:[q*.13,.48,0]})]),part(new T.SphereGeometry(.15,18,14),s,{p:[0,2.17,0],s:[.9,1.12,1]}),part(block(.25,.075,.1,.03),t,{p:[0,2.19,.11]})]),new T.Mesh(hoop(.95,.03,40).rotateX(Math.PI/2).translate(0,.31,0),glowM(h.color,1.3)));
     if(k==='sol'){const c=new T.Mesh(new T.PlaneGeometry(.74,1.45,8,8),new T.MeshStandardMaterial({color:t,roughness:.8,side:T.DoubleSide})),p=c.geometry.attributes.position;for(let j=0;j<p.count;j++){const v=(.72-p.getY(j))/1.45;p.setXYZ(j,p.getX(j)*(.62+v*.7),p.getY(j),-.05-v*.35+Math.sin(p.getX(j)*16)*.05*v)}c.geometry.computeVertexNormals();c.position.set(0,1.18,-.14);g.add(c)}
     const n=screen(1.6,.5,384);n.draw((c,w,H)=>{c.textAlign='center';c.fillStyle='#fff';c.font='900 70px "Barlow Condensed",sans-serif';c.fillText(h.name.toUpperCase(),w/2,62);c.font='600 30px "Barlow Condensed",sans-serif';c.fillStyle='#'+new T.Color(h.color).getHexString();c.fillText(k==='sol'?'flight, sun beams, strength':'swinging, walls, reflexes',w/2,102)});n.m.position.set(0,2.75,0);g.add(n.m);
-    g.position.set(i?3.4:-3.4,y,-6);g.rotation.y=i?-.45:.45;scene.add(g);solid(g.position.x-.6,g.position.x+.6,y,y+2.2,-6.6,-5.4,'prop');stands.push({k,g})})}
-function suits(){for(const s of stands){const d=Math.hypot(P.head.x-s.g.position.x,P.head.z-s.g.position.z);if(d<2.1&&Math.abs(P.feet.y-HQ.y)<1&&P.kind!==s.k&&G.step!=='menu')swap(s.k)}}
+    g.position.set(i?3.4:-3.4,y,-6);g.rotation.y=i?-.45:.45;scene.add(g);solid(g.position.x-.6,g.position.x+.6,y,y+2.2,-6.6,-5.4,'prop');stands.push({k,g})});travelPad()}
+/* the model city on the roof: walk up to it to travel to the other map */
+const other=()=>save.map==='titan'?'heights':'titan';
+function travelPad(){if(globe)scene.remove(globe.g);const g=new T.Group(),big=other()==='titan',L=[part(cyl(1.05,1.2,.9,32),0x3a4046,{p:[0,.45,0]}),part(cyl(1,1,.06,32),0x2f7f96,{p:[0,.93,0]}),part(block(1.3,.06,1.3,.02),0x8d8a84,{p:[0,.98,0]})];
+  for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const h=(big?.95:.4)*(1.15-Math.hypot(i,j)*.3)*(.7+.3*Math.abs(Math.sin(i*7+j*3)));L.push(part(block(big?.2:.14,h,big?.2:.14,.01),[0xd8cdb8,0x5a86a0,0xb9b2a6][Math.abs(i*3+j)%3],{p:[i*.25,1+h/2,j*.25]}))}
+  const n=screen(2.2,.6,512);n.draw((c,w,H)=>{c.textAlign='center';c.fillStyle='#fff';c.font='900 78px "Barlow Condensed",sans-serif';c.fillText(MAPS[other()].name.toUpperCase(),w/2,72);c.font='600 36px "Barlow Condensed",sans-serif';c.fillStyle='#ffd27a';c.fillText('walk up to travel there',w/2,120)});n.m.position.set(0,2.6,0);g.add(melt(L),n.m,new T.Mesh(hoop(1.2,.03,48).rotateX(Math.PI/2).translate(0,.93,0),glowM(0xffd27a,1.2)));
+  g.position.set(8.2,HQ.y,3);g.rotation.y=-Math.PI/2;scene.add(g);solid(7.2,9.2,HQ.y,HQ.y+1.9,2,4,'prop');globe={g}}
+let moving=false;
+export async function travel(id){if(moving||!MAPS[id])return;moving=true;const wasF=P.frozen;P.frozen=true;$('load').hidden=false;$('load').textContent=`Building ${MAPS[id].name}...`;shout(MAPS[id].name.toUpperCase());for(const h of P.hands)pl.drop(h);hud(1);await new Promise(r=>setTimeout(r,250));
+  try{jobs.stop(true);F.clear();G.rings?.end();G.rings=null;save.map=id;keep();ready=false;await build(id);roofTop();maps();renderer.shadowMap.needsUpdate=true;
+    if(G.on){pl.place(V(0,HQ.y,6),0);if(G.step!=='over'){if(G.step==='rings'||G.step==='dummy')train();else rest(8)}}say(`Welcome to ${MAPS[id].name}`,4)}
+  finally{ready=true;P.frozen=wasF;$('load').hidden=true;moving=false}}
+let ready=true;
+function suits(){if(globe&&Math.hypot(P.head.x-globe.g.position.x,P.head.z-globe.g.position.z)<2.2&&Math.abs(P.feet.y-HQ.y)<1&&!jobs.J.now)return void travel(other());for(const s of stands){const d=Math.hypot(P.head.x-s.g.position.x,P.head.z-s.g.position.z);if(d<2.1&&Math.abs(P.feet.y-HQ.y)<1&&P.kind!==s.k&&G.step!=='menu')swap(s.k)}}
 export function swap(k){pl.setHero(k);save.hero=k;keep();fx.flash(P.head,HERO[k].color,6,.3);snd.play('ok');shout(HERO[k].name.toUpperCase());document.documentElement.style.setProperty('--h','#'+new T.Color(HERO[k].color).getHexString());$('bF').textContent=k==='sol'?'Beam':'Line';$('bQ').textContent=k==='sol'?'Nova':'Snare';$('bU').textContent=k==='sol'?'Up':'Jump'}
 
 /* ---------- flow ---------- */
 const sorts=()=>{const L=['robots','rescue','van','bomb'];if(pl.sol())L.push('heli');return L.sort(()=>Math.random()-.5)};
 export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
   if(save.done[kind])rest(6);else train()}
-function train(){G.step='rings';if(!pl.sol()){pl.place(V(36,.1,-100),0)}const y=HQ.y;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(36,y+2,-100),V(36,y-30,-190),V(36,y-70,-280)]:[V(36,46,-150),V(36,44,-215),V(36,50,-280),V(36,44,-345)])}
+function train(){G.step='rings';if(!pl.sol()){pl.place(V(PITCH/2,.1,-100),0)}const y=HQ.y,x=PITCH/2;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(x,y+2,-100),V(x,y-30,-190),V(x,y-70,-280)]:[V(x,46,-150),V(x,44,-215),V(x,50,-280),V(x,44,-345)])}
 const teach=()=>pl.sol()?inVR()?'Press A to take off. Hold the trigger and point your fist to fly there, or push the left stick to fly where you look':touch?'Tap Up, then push the stick to fly where you look':'Press Space to take off, then hold W to fly where you look'
   :inVR()?'Put a marker on a building and hold the trigger. Let go as you swing up, then use the other hand. Tug a line hard to launch':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go as you swing up, then click again. E tugs you forward';
 const teach2=()=>pl.sol()?inVR()?'Hold up your open palm and squeeze grip for sun beams. Now swing your fist into one, hard':touch?'Hold Beam, and tap Punch up close':'Hold the left mouse button for sun beams. F or right click punches'
@@ -83,6 +95,8 @@ const hold=(id,k,f)=>{const b=$(id);let x,y;b.addEventListener('pointerdown',e=>
 hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');hold('bR','flip',()=>pl.trick(joy.y>.5?-1:1));
 function menu(){if(inVR())return;P.frozen=true;$('menu').hidden=false;$('resume').hidden=!G.on;document.exitPointerLock?.();for(const k in keys)keys[k]=false;press.fire=false}
 $('bM').onclick=menu;$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=false;if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
+function maps(){for(const k in MAPS){const b=$('map-'+k),on=save.map===k;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)}}
+for(const k in MAPS)$('map-'+k).onclick=()=>{if(save.map!==k)travel(k)};
 for(const k of['sol','tet'])$('pick-'+k).onclick=()=>{play(k);if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
 for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['oM','music',v=>snd.music(!!v)],['oF','flipv',v=>P.flipView=!!v]]){const e=$(id);e.checked=!!save[k];e.onchange=()=>{save[k]=e.checked?1:0;f(save[k]);keep()}}
 const sz=$('oH'),szT=()=>$('oHt').textContent=(+sz.value).toFixed(1)+' m';sz.value=save.size;szT();sz.oninput=()=>{save.size=P.size=+sz.value;szT();keep();pl.resize()};
@@ -94,9 +108,9 @@ renderer.xr.addEventListener('sessionend',()=>{pl.resize();menu()});
 /* ---------- every frame ---------- */
 let last=0,slowT=0,orbit=0;
 window.__step=d=>step(d);
-export function step(dt){time.value+=dt;if(P.frozen&&!G.on){orbit+=dt*.045;rig.position.set(Math.sin(orbit+.6)*360,235,Math.cos(orbit+.6)*360);camera.position.set(0,0,0);camera.rotation.set(-.2,orbit+.6,0,'YXZ');rig.updateMatrixWorld(true);drive(dt);stroll(dt);nearby(rig.position);fx.tick(dt,innerHeight*renderer.getPixelRatio());return}
+export function step(dt){if(!ready)return;time.value+=dt;if(P.frozen&&!G.on){orbit+=dt*.045;const o=PITCH*5;rig.position.set(Math.sin(orbit+.6)*o,HQ.y*1.25,Math.cos(orbit+.6)*o);camera.position.set(0,0,0);camera.rotation.set(-.2,orbit+.6,0,'YXZ');rig.updateMatrixWorld(true);drive(dt);stroll(dt);nearby(rig.position);fx.tick(dt,innerHeight*renderer.getPixelRatio());return}
   pl.tick(dt);nearby(P.head);if(!P.frozen){drive(dt,P.head);stroll(dt);F.tick(dt);flow(dt)}hud(dt);const h=inVR()?renderer.xr.getCamera().cameras[0]?.viewport?.w||1600:innerHeight*renderer.getPixelRatio();fx.tick(dt,h)}
-(async()=>{try{await makeSky();await Promise.race([document.fonts?.load?.('800 40px "Barlow Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);await build();roofTop();camera.position.set(0,0,0);step(.016);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);$('load').hidden=true;$('go').hidden=false;$('best').textContent=save.best?`Best: ${save.best} points, day ${save.day}`:'';window.__ready=true;
+(async()=>{try{await makeSky();await Promise.race([document.fonts?.load?.('800 40px "Barlow Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);await build(save.map);roofTop();maps();camera.position.set(0,0,0);step(.016);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);$('load').hidden=true;$('go').hidden=false;$('best').textContent=save.best?`Best: ${save.best} points, day ${save.day}`:'';window.__ready=true;
   renderer.setAnimationLoop(t=>{const dt=cl((t-last)/1000,.001,.05);last=t;if(window.__hold)return;step(dt);renderer.render(scene,camera);
     // draw fewer pixels if this device can't keep up
     if(!inVR()&&G.on&&!P.frozen){slowT+=(dt>.03?dt:-dt*.5);slowT=Math.max(0,slowT);if(slowT>2.5&&renderer.getPixelRatio()>.8){renderer.setPixelRatio(renderer.getPixelRatio()*.8);slowT=0}}})}catch(e){$('load').textContent='The game could not load: '+e.message;console.error(e)}})();

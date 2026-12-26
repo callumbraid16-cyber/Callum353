@@ -1,6 +1,6 @@
 // The emergencies: what goes wrong in the city, and what counts as saving it.
 import {T,V,cl,rnd,pick,scene,UP,part,block,cyl,ball,pill,hoop,melt,metal,soft,glowM,time,screen,mergeGeometries} from './core.js';
-import {roofs,HQ,PITCH,PARK,cars,landAt,somebody,walkM,floorAt,WATER,EDGE,N} from './city.js';
+import {roofs,HQ,PITCH,PARK,cars,landAt,somebody,walkM,floorAt,WATER,EDGE,N,MAP} from './city.js';
 import {Foe,Boss,boss,things,foes,shoot,clear} from './foes.js';import * as fx from './fx.js';import {play} from './audio.js';import {P,sol} from './player.js';
 const a=V(),b=V();
 const pillar=(()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,20,1,true).translate(0,.5,0),new T.ShaderMaterial({uniforms:{k:{value:1},c:{value:new T.Color(1,.5,.2)}},vertexShader:'varying float y;void main(){y=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float y;uniform vec3 c;uniform float k;void main(){gl_FragColor=vec4(c,(1.-y)*.34*k);}',transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.visible=false;m.frustumCulled=false;scene.add(m);return m})();
@@ -11,7 +11,7 @@ const street=()=>{const n=N-1,i=cl(Math.round(P.head.x/PITCH+rnd(-2,2)),-n,n-1),
 // the nearest bit of roof to x, z with nothing standing on it, and not on top of anything in `used`
 const clear_=(f,x,z,used=[],r=.9)=>{for(let i=0;i<260;i++){const k=Math.sqrt(i)*.75,q=V(cl(x+Math.cos(i*2.4)*k,f.x-f.w/2+1.4,f.x+f.w/2-1.4),f.y,cl(z+Math.sin(i*2.4)*k,f.z-f.d/2+1.4,f.z+f.d/2-1.4));
   if(used.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<1.6))continue;if([[0,0],[r,r],[-r,r],[r,-r],[-r,-r]].every(([a,b])=>Math.abs(floorAt(V(q.x+a,f.y+320,q.z+b))-f.y)<.3)){used.push(q);return q}}return V(x,f.y,z)};
-const roof=(lo,hi)=>{const L=roofs.filter(f=>f.y>lo&&f.y<hi&&f.w>14&&f.d>14&&Math.abs(Math.hypot(f.x-P.head.x,f.z-P.head.z)-190)<120);return pick(L.length?L:roofs)};
+const roof=(lo,hi)=>{const L=roofs.filter(f=>f.y>lo&&f.y<hi*MAP.roof&&f.w>14&&f.d>14&&Math.abs(Math.hypot(f.x-P.head.x,f.z-P.head.z)-MAP.reach[0])<MAP.reach[1]);return pick(L.length?L:roofs)};
 export const JOBS={
   robots(day){const f=roof(30,130),at=V(f.x,f.y+9,f.z),n=4+Math.min(5,day),L=[];for(let i=0;i<n;i++)L.push(new Foe('gnat',at.clone().add(V(rnd(-14,14),rnd(-2,8),rnd(-14,14))),{home:at}));for(let i=0;i<Math.min(4,Math.floor((day+1)/2));i++)L.push(new Foe('rivet',at.clone().add(V(rnd(-10,10),4,rnd(-10,10))),{home:at}));
     return{title:'ROBOT ATTACK',time:150,at,c:0xff5a3a,tick(){const left=L.filter(f=>!f.gone);this.say=`Smash the Razeworks robots. ${left.length} left`;if(!left.length)return true;let m=1e9;for(const f of left){const d=f.p.distanceTo(P.head);if(d<m){m=d;this.at=f.p}}if(Math.random()<.02)fx.smoke(at,2,3,2.5)}}},
@@ -23,7 +23,7 @@ export const JOBS={
     return{title:'ROOFTOP FIRE',time:150,at:f,c:0xff8a2f,tick(dt){if((ft-=dt)<0){ft=.035;const p=pick(F);fx.flame(p,2.4);if(Math.random()<.25)fx.smoke(a.copy(p).add(V(0,3,0)),1,1.5,4,[.1,.1,.1,.6],3.2)}
         let left=0,held=false,near=null,nd=1e9;for(const t of L){if(t.safe)continue;if(!t.held&&t.rest!==false&&Math.hypot(t.p.x-drop.x,t.p.z-drop.z)<7&&t.p.y<2){t.safe=true;play('ok',t.p,1);fx.ring(t.p,0x4fe08a,6);t.mass=99;continue}left++;if(t.held)held=true;else{const d=t.p.distanceTo(P.head);if(d<nd){nd=d;near=t}}}
         this.say=held?'Set them down gently on the green pad':`Pick people up and carry them down. ${left} to go`;this.at=held||!near?drop:near.p;this.c=held?0x4fe08a:0xff8a2f;return left===0||null},end(){scene.remove(pd)}}},
-  van(day){const i=pick([-2,1]),x0=i*PITCH+PITCH/2,p=V(x0,0,-150),pd0=V(PITCH/2,0,PITCH*(rnd()<.5?1:-1)),g=new T.Group();
+  van(day){const i=pick([-2,1]),x0=i*PITCH+PITCH/2,p=V(x0,0,-2.08*PITCH),pd0=V(PITCH/2,0,PITCH*(rnd()<.5?1:-1)),g=new T.Group();
     g.add(melt([part(block(2.2,1.9,3.8,.16),0x3b4650,{p:[0,1.45,-.7]}),part(block(2.15,1.05,1.5,.2),0x3b4650,{p:[0,1.02,1.85]}),part(block(1.95,.7,.9,.12),0x14181b,{p:[0,1.75,1.35],r:[-.3,0,0]}),part(block(2.26,.22,3.7,.04),0xe2a11c,{p:[0,1.3,-.7]}),part(block(2.2,.24,.25,.06),0x15171a,{p:[0,.55,2.6]}),...[[-1,1.6],[1,1.6],[-1,-1.7],[1,-1.7]].map(([s,z])=>part(cyl(.44,.44,.32,18),0x15171a,{p:[s*.98,.44,z],r:[0,0,Math.PI/2]})),...[-1,1].map(s=>part(block(.36,.2,.08,.03),0xfff4d8,{p:[s*.75,.98,2.62]}))]));
     const t=thing(g,p,{type:'van',r:1.9,half:.9,mass:4}),pd=pad(pd0,0x4a9bff),v=17+day;t.rest=true;let dir=1,k=0;t.onGrab=()=>{t.stopped=true};
     return{title:'GETAWAY VAN',time:120,at:t.p,c:0xffc23a,tick(dt){if(!t.stopped&&!t.held){t.o.rotation.set(0,k,0);let w=0;if(Math.abs(t.p.x-x0)<.1||this.turning!=='x'){t.p.z+=dir*v*dt;w=dir>0?0:Math.PI;if(Math.abs(t.p.z)>PITCH*3.5){t.p.z=Math.sign(t.p.z)*PITCH*3.5;dir*=-1}}k+=Math.atan2(Math.sin(w-k),Math.cos(w-k))*Math.min(1,dt*5);if(Math.random()<dt*12)fx.smoke(a.copy(t.p).add(V(0,.4,-dir*2.8)),1,.5,.8,[.4,.4,.42,.4],.8)}
@@ -32,10 +32,10 @@ export const JOBS={
     const t=thing(g,p,{type:'heli',r:2.6,half:1.5,mass:10}),c=V(PARK.x,0,PARK.z-PITCH/2),pd0=V(c.x+12,.27,c.z+12),pd=pad(pd0,0x4fe08a);let spin=0,over=false;t.onGrab=()=>{t.w.set(0,0,0);t.o.rotation.set(0,t.o.rotation.y,0)};
     return{title:'FALLING HELICOPTER',time:100,at:t.p,c:0xffc23a,tick(dt){rotor.rotation.y+=dt*(t.held?9:4);if(!t.held&&!t.rest){}if(!t.held&&!t.landed){t.rest=true;const fall=t.caught?8:4.4;t.p.y-=fall*dt;t.o.rotation.y+=dt*1.7;t.o.rotation.z=.18*Math.sin(time.value*2);if(Math.random()<dt*20)fx.smoke(a.copy(t.p).add(V(0,3,0)),1,1,1.8,[.08,.08,.08,.6],2.6);const f=floorAt(a.copy(t.p).add(V(0,2,0)));if(t.p.y<=f+.1){if(Math.hypot(t.p.x-pd0.x,t.p.z-pd0.z)<9){t.landed=true;return true}if(t.caught&&t.p.y<1){t.p.y=f}else return false}}if(t.held)t.caught=true;
         this.say=t.held?'Lower it onto the green pad in the park':sol()?'Get up there and catch it':'Only Solstice can lift this. Switch hero!';this.at=t.held?pd0:t.p;this.c=t.held?0x4fe08a:0xffc23a;if(t.held&&Math.hypot(t.p.x-pd0.x,t.p.z-pd0.z)<7&&t.p.y<4.5)this.say='Now let go'},end(){scene.remove(pd)},fail(){fx.boom(t.p,3.5);play('boom',t.p,2)}}},
-  boss(day){const B=new Boss(V(PITCH/2,0,-PITCH*4),V(PITCH/2,0,0),Math.ceil(day/2));let state=null;
+  boss(day){const B=new Boss(V(PITCH/2,0,-PITCH*Math.round(288/PITCH)),V(PITCH/2,0,0),Math.ceil(day/2));let state=null;
     return{title:'THE FOREMAN',time:240,at:V(),c:0xff3b2f,big:true,tick(){const L=B.cores.filter(k=>!k.gone);this.say=`Break the glowing cores. ${L.length} left. Keep it away from the tower!`;let m=1e9;for(const k of L){const d=k.p.distanceTo(P.head);if(d<m){m=d;this.at=k.p}}if(state==='won'){this.t??=time.value;return time.value-this.t>5||null}if(state==='lost')return false},hook:(n)=>{if(n==='bossdown')state='won';if(n==='bossthere')state??='lost'}}}};
 let job=null;export const J={get now(){return job},left:0};
-export function begin(kind,day){clear();job=JOBS[kind](day);job.kind=kind;J.left=job.time;J.full=job.time;play('alarm');return job}
+export function begin(kind,day){clear();job=JOBS[kind](day);job.kind=kind;if(kind!=='boss')job.time*=MAP.time;J.left=job.time;J.full=job.time;play('alarm');return job}
 export function stop(ok){if(!job)return;job.end?.();if(!ok)job.fail?.();show(null);const j=job;job=null;if(j.kind!=='boss')setTimeout(()=>{if(!job)clear()},ok?1400:600);else if(!ok)clear();return j}
 export function tick(dt){if(!job)return null;J.left-=dt*(P.dead?0:1);const r=job.tick(dt,J.left);if(job.at)show(job.big?null:a.copy(job.at),job.c,2);if(r===true||r===false)return r;if(J.left<=0)return false;return null}
 /* rings to fly or swing through, for learning */
