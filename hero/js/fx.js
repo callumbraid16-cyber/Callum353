@@ -25,11 +25,11 @@ export class Rod{constructor(col,w,core=true){const mk=(c,o)=>{const m=new T.Mes
   set(p,q,k=1){(this.q??=V()).copy(q);this.k=k;const d=v.copy(q).sub(p),l=d.length()||.01;for(const[m,w]of[[this.a,this.w],[this.b,this.w*.35]]){if(!m)continue;m.visible=true;m.position.copy(p);m.quaternion.setFromUnitVectors(UP,d.clone().divideScalar(l));m.scale.set(w*k,l,w*k)}}
   hide(){this.a.visible=false;if(this.b)this.b.visible=false}color(c){this.a.material.color.set(c)}}const rodG=new T.CylinderGeometry(1,1,1,8,1,true);rodG.translate(0,.5,0);
 /* a glowing cord: it bends when it is slack, shakes when it is fired, and falls when it is let go */
-const SEG=12,cordG=new T.CylinderGeometry(1,1,1,6,1,true),cordM=new T.MeshBasicMaterial({color:new T.Color(.25,1.25,1.08),toneMapped:false}),_m=new T.Matrix4(),_q=new T.Quaternion(),_s=V(),_d=V(),_c=V();cordG.translate(0,.5,0);
+const SEG=12,cordG=new T.CylinderGeometry(1,1,1,6,1,true),cordM=new T.MeshBasicMaterial({color:new T.Color(.25,1.25,1.08),toneMapped:false}),_m=new T.Matrix4(),_q=new T.Quaternion(),_s=V(),_d=V(),_c=V();cordG.translate(0,.5,0);const armG=new T.CylinderGeometry(1,1,1,12,1,true);armG.translate(0,.5,0);
 const stitch=(m,pts,w)=>{for(let i=0;i<SEG;i++){_d.copy(pts[i+1]).sub(pts[i]);const l=_d.length()||.001;_q.setFromUnitVectors(UP,_d.divideScalar(l));m.setMatrixAt(i,_m.compose(pts[i],_q,_s.set(w,l*1.02,w)))}m.instanceMatrix.needsUpdate=true};
-const newCord=()=>{const m=new T.InstancedMesh(cordG,cordM,SEG);m.frustumCulled=false;m.visible=false;scene.add(m);return m};
+const newCord=(M=cordM)=>{const m=new T.InstancedMesh(M===cordM?cordG:armG,M,SEG);m.frustumCulled=false;m.visible=false;scene.add(m);return m};
 const falling=[];
-export class Cord{constructor(w=.017){this.a=newCord();this.w=w;this.pts=Array.from({length:SEG+1},()=>V());this.p=V();this.q=V();this.slack=0;this.shake=0}
+export class Cord{constructor(w=.017,M){this.a=newCord(M);this.w=w;this.pts=Array.from({length:SEG+1},()=>V());this.p=V();this.q=V();this.slack=0;this.shake=0}
   set(p,q,k=1,slack=0,shake=0){this.p.copy(p);this.q.copy(q);this.slack=slack;this.shake=shake;this.a.visible=true;const L=p.distanceTo(q),sag=Math.min(L*.4,Math.sqrt(Math.max(0,slack)*L*.375));_d.copy(q).sub(p).normalize();_c.crossVectors(_d,UP).normalize();for(let i=0;i<=SEG;i++){const t=i/SEG,o=this.pts[i].copy(p).lerp(q,t),b=Math.sin(t*Math.PI);o.y-=sag*4*t*(1-t);if(shake>0)o.addScaledVector(_c,Math.sin(t*19-shake*40)*b*shake*.9)}stitch(this.a,this.pts,this.w)}
   from(p){if(this.a.visible)this.set(p.clone(),this.q.clone(),1,this.slack,this.shake)}
   hide(){this.a.visible=false}

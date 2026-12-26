@@ -35,7 +35,7 @@ export const JOBS={
   boss(day){const B=new Boss(V(PITCH/2,0,-PITCH*Math.round(288/PITCH)),V(PITCH/2,0,0),Math.ceil(day/2));let state=null;
     return{title:'THE FOREMAN',time:240,at:V(),c:0xff3b2f,big:true,tick(){const L=B.cores.filter(k=>!k.gone);this.say=`Break the glowing cores. ${L.length} left. Keep it away from the tower!`;let m=1e9;for(const k of L){const d=k.p.distanceTo(P.head);if(d<m){m=d;this.at=k.p}}if(state==='won'){this.t??=time.value;return time.value-this.t>5||null}if(state==='lost')return false},hook:(n)=>{if(n==='bossdown')state='won';if(n==='bossthere')state??='lost'}}}};
 let job=null;export const J={get now(){return job},left:0};
-export function begin(kind,day){clear();job=JOBS[kind](day);job.kind=kind;if(kind!=='boss')job.time*=MAP.time;J.left=job.time;J.full=job.time;play('alarm');return job}
+export function begin(kind,day){clear();job=JOBS[kind](day);job.kind=kind;if(kind!=='boss')job.time*=MAP.time;if(P.kind==='rub')job.time*=1.25;J.left=job.time;J.full=job.time;play('alarm');return job}
 export function stop(ok){if(!job)return;job.end?.();if(!ok)job.fail?.();show(null);const j=job;job=null;if(j.kind!=='boss')setTimeout(()=>{if(!job)clear()},ok?1400:600);else if(!ok)clear();return j}
 export function tick(dt){if(!job)return null;J.left-=dt*(P.dead?0:1);const r=job.tick(dt,J.left);if(job.at)show(job.big?null:a.copy(job.at),job.c,2);if(r===true||r===false)return r;if(J.left<=0)return false;return null}
 /* rings to fly or swing through, for learning */

@@ -42,7 +42,7 @@ details{max-width:660px}summary{cursor:pointer;min-height:36px}table{border-coll
 <main id="menu"><h1>Halcyon<br>Heights</h1><p id="load">Building the city...</p>
 <div id="go" hidden><p>Robots from Razeworks want to flatten the city. Pick your powers and stop them.</p>
 <div class="maps" role="group" aria-label="Map"><button id="map-heights"><b>Halcyon Heights</b>The island city</button><button id="map-titan"><b>Titan Bay</b>Giant towers nearly 800 m tall, five times the size</button></div>
-<div class="heroes"><button class="hero" id="pick-sol" style="--c:#ff8a5e"><b>Solstice</b><span>Fly, fire sun beams and lift cars. Catch enemy shots to charge a Supernova.</span></button><button class="hero" id="pick-tet" style="--c:#3fe0c9"><b>Tether</b><span>Swing on light-lines, climb walls and yank robots in. Danger sense slows time.</span></button></div>
+<div class="heroes"><button class="hero" id="pick-sol" style="--c:#ff8a5e"><b>Solstice</b><span>Fly, fire sun beams and lift cars. Catch enemy shots to charge a Supernova.</span></button><button class="hero" id="pick-tet" style="--c:#3fe0c9"><b>Tether</b><span>Swing on light-lines, climb walls and yank robots in. Danger sense slows time.</span></button><button class="hero" id="pick-rub" style="--c:#f6b429"><b>Rubato</b><span>Stretch your arms 60 m to punch, grab and pull yourself along. Glide flat and bounce shots back.</span></button></div>
 <div class="row"><button class="big" id="vr" hidden>Enter VR</button><button class="big" id="resume" hidden>Keep playing</button><span id="novr">To play in VR, open this page in your headset's browser.</span></div>
 <div class="row"><label><input type="checkbox" id="oV">Comfort edges in VR</label><label><input type="checkbox" id="oS">Smooth turning in VR</label><label><input type="checkbox" id="oF">Flips turn your view in VR</label><label><input type="checkbox" id="oM">Music</label><label for="oH">Your height<input type="range" id="oH" min="1.6" max="4" step="0.1" style="width:130px"><span id="oHt"></span></label></div>
 <details><summary>Controls</summary><table>
@@ -54,11 +54,14 @@ details{max-width:660px}summary{cursor:pointer;min-height:36px}table{border-coll
 <tr><td>Tether: swing</td><td>Hold trigger where the marker is, one hand then the other. Grip reels in</td><td>Hold left mouse button, Shift reels in</td></tr>
 <tr><td>Tether: launch</td><td>Tug a line hard. Both hands at once is a slingshot</td><td>E while swinging</td></tr>
 <tr><td>Tether: wall run</td><td>Push the stick into a wall in the air, or grip it and climb. A leaps off</td><td>Jump at a wall and hold W. Space leaps off</td></tr>
+<tr><td>Rubato: reach</td><td>Hold trigger to stretch to a building and be pulled there, let go to fly past. At a robot it punches</td><td>Hold left mouse button</td></tr>
+<tr><td>Rubato: glide</td><td>Hold A in the air</td><td>Hold Space in the air</td></tr>
+<tr><td>Rubato: grab from afar</td><td>Point at it and squeeze grip</td><td>E</td></tr>
 <tr><td>Flip in the air</td><td>Touch the right stick up or down to tip over a bit, and again to go further. You stay where you stop. All the way is a full flip. Hold the left stick sideways for a barrel roll</td><td>Tap R to tip over a bit, tap again to go further, hold it to keep turning (with S for backwards, A or D for a barrel roll)</td></tr>
 <tr><td>Punch</td><td>Swing your fist</td><td>F or right click</td></tr>
 <tr><td>Close your hands</td><td>Solstice: trigger. Tether: grip closes three fingers and the trigger closes the first one</td><td>Hold H</td></tr>
 <tr><td>Pick up and throw</td><td>Grip near it, let go to throw</td><td>E</td></tr>
-<tr><td>Supernova or Snare</td><td>B</td><td>Q</td></tr>
+<tr><td>Supernova, Snare or Big Fists</td><td>B</td><td>Q</td></tr>
 <tr><td>Change map</td><td>Walk up to the model city on the tower roof, or pick one here</td><td>The same</td></tr>
 <tr><td>Change hero</td><td>Click the right stick</td><td>T</td></tr></table></details><p id="best"></p></div></main>
 <script type="module" src="js/main.js"></script></body></html>
