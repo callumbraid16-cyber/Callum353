@@ -39,22 +39,24 @@ export const sol=()=>P.kind==='sol';
 /* how big you are: P.size is how high your eyes are, in metres. In VR your arms and hands grow too */
 const BIG=1.3,seat=V(),base=new T.Matrix4(),spin=new T.Matrix4(),mid=new T.Matrix4();
 export function resize(){if(inVR()){const h=camera.position.y;P.scale=BIG*Math.max(1,P.size/2.2);seat.set(0,h>.3?P.size-h*P.scale:0,0)}else{P.scale=1;seat.set(0,0,0)}for(const g of gloves)g.scale.setScalar(1.12*P.scale);for(const h of P.hands)h.on=false}
-/* flips: your whole view turns around your head. The stick decides how far you tip: a little is a lean, halfway hangs you
-   upside down for as long as you hold it, and all the way is a full flip. Let go early and you roll back up */
+/* flips: your whole view turns around your head. Each touch of the stick turns you a bit more and you stay where you stop.
+   Holding it part way keeps you turning, further is faster, the other way turns you back, and all the way is a full flip */
 const TAU=Math.PI*2,SPIN=9.5,flipIn={v:0};
 export const spinning=()=>!!P.flip&&Math.abs(P.flip.w)>.8;
-export function flip(kind,full=true,s=1){if(P.flip||P.ground||P.frozen||P.dead||P.wall||P.head.y-floorAt(P.head,hitv)<4)return false;P.flip={ang:0,w:0,t:0,kind,full,s,yaw:inVR()?Math.atan2(-P.dir.x,-P.dir.z)-rig.rotation.y:P.yaw};if(full)whoosh();return true}
+export function flip(kind,full=true,s=1){if(P.flip||P.ground||P.frozen||P.dead||P.wall||P.head.y-floorAt(P.head,hitv)<4)return false;P.flip={ang:0,w:0,t:0,to:.12,on:false,tap:true,kind,full,s,yaw:inVR()?Math.atan2(-P.dir.x,-P.dir.z)-rig.rotation.y:P.yaw};if(full)whoosh();return true}
 const whoosh=()=>{play('swish',null,.9);play('leap',null,.35)};
-const tilt=v=>v<.25?0:v<.5?(v-.25)/.25*Math.PI:v<.7?Math.PI:Math.PI*(1+Math.min(1,(v-.7)/.2)*.6);
-function spinBy(f,dt){f.t+=dt;let v=0;
-  if(inVR())v=flipIn.v*f.s;
-  else if(keys.KeyR||press.flip)v=.6;else if(!f.full&&!f.up&&f.t<.25){f.full=true;whoosh()}      // a tap is a full flip, holding is half
-  const low=P.wall||P.vel.y<0&&P.head.y-floorAt(P.head,hitv)<6+P.vel.y*-.35;
-  if(!f.full){if(low)v=0;if(v>=.9||v<.15&&f.ang>Math.PI*1.15){f.full=true;whoosh()}}
-  if(v<.15)f.up=true;
-  const go=f.full?Math.min(SPIN,(TAU-f.ang)*9+1.5):cl((tilt(v)-f.ang)*9,low?-16:-SPIN,SPIN);f.w+=(go-f.w)*ease(16,dt);f.ang+=f.w*dt;
-  if(f.full&&f.ang>=TAU){P.flips++;P.on('flip',f.kind);if(v>=.9){f.ang-=TAU;whoosh()}else return true}
-  if(!f.full&&f.ang<=.02&&v<.15)return true;if(f.ang<0)f.ang=0;
+const STEP=TAU/8,keyWay=f=>f.kind==='left'?(mv.x>.3?-1:1):f.kind==='right'?(mv.x<-.3?-1:1):mv.z>.5===(f.kind==='back')?1:-1;
+function spinBy(f,dt){f.t+=dt;let v=inVR()?flipIn.v*f.s:keys.KeyR||press.flip||f.tap?.62*keyWay(f):0;f.tap=false;
+  const m=Math.abs(v),h=P.head.y-floorAt(P.head,hitv),low=P.wall||P.vel.y<0&&h<6-P.vel.y*.35&&!P.hands.some(h=>h.line&&!h.line.miss);
+  if(low)f.to=f.full||f.ang>Math.PI?TAU:0;                                                 // about to land: feet down
+  else if(m>.25){const way=Math.sign(v);if(!f.on){f.on=true;f.to=cl((Math.round(f.ang/STEP)+way)*STEP,0,TAU);if(!f.full)play('swish',null,.4);buzz(1,.25,20)}
+    if(m>=.9){if(way>0&&!f.full){f.full=true;whoosh()}else if(way<0){f.full=false;f.to=0}}
+    else if(!f.full&&(f.to-f.ang)*way<.12)f.to=cl(f.ang+way*(.12+cl((m-.25)/.65,0,1)*.45),0,TAU)}     // still held: keep turning
+  else if(m<.15)f.on=false;
+  if(f.full)f.to=TAU;
+  const go=f.full?Math.min(SPIN,(TAU-f.ang)*9+1.5):cl((f.to-f.ang)*11,low?-16:-SPIN,low?16:SPIN);f.w+=(go-f.w)*ease(16,dt);f.ang+=f.w*dt;
+  if(f.to===TAU&&f.ang>=TAU-.02){P.flips++;P.on('flip',f.kind);if(!low&&v>.25){f.ang=Math.max(0,f.ang-TAU);f.to=.12;f.full=v>=.9;if(f.full)whoosh()}else return true}
+  if(f.to===0&&f.ang<=.02)return true;if(f.ang<0)f.ang=0;
   if(P.ground){if(f.ang>TAU*.8){P.flips++;P.on('flip',f.kind)}return true}}
 function pose(dt){const f=P.flip;base.compose(seat,q1.identity(),c.setScalar(P.scale));let k=0;if(f){if(spinBy(f,dt)){P.flip=null;for(const h of P.hands)h.on=false}else k=f.ang}
   if(k&&(P.flipView||!inVR())){d.copy(camera.position).applyMatrix4(base);const yaw=f.yaw;b.set(Math.cos(yaw),0,-Math.sin(yaw));if(f.kind==='left'||f.kind==='right')b.set(-Math.sin(yaw),0,-Math.cos(yaw));mid.makeTranslation(d.x,d.y,d.z);spin.makeRotationAxis(b,f.kind==='front'||f.kind==='left'?-k:k);mid.multiply(spin).multiply(spin.makeTranslation(-d.x,-d.y,-d.z));base.premultiply(mid)}
@@ -69,7 +71,7 @@ const vr=[0,1].map(i=>{const h={g:renderer.xr.getControllerGrip(i),r:renderer.xr
 export const pad=s=>vr.find(h=>h.src&&(h.src.handedness==='left'?0:1)===s);
 export const buzz=(s,k=.5,ms=30)=>{try{pad(s)?.src.gamepad.hapticActuators[0].pulse(k,ms)}catch(e){}};
 let turned=false,flicked=false,btn={};
-export const trick=up=>flip(Math.abs(mv.x)>.6&&Math.abs(mv.x)>Math.abs(mv.z)?mv.x<0?'left':'right':up>=0?'front':'back',false,up>=0?1:-1);const mv={x:0,z:0,up:0};
+export const trick=up=>P.flip?(P.flip.tap=true,P.flip.on=false):flip(Math.abs(mv.x)>.6&&Math.abs(mv.x)>Math.abs(mv.z)?mv.x<0?'left':'right':up>=0?'front':'back',false,up>=0?1:-1);const mv={x:0,z:0,up:0};
 const edge=(n,v)=>{const w=v&&!btn[n];btn[n]=v;return w};
 function input(dt){const I={up:false,upNow:false,special:false,boost:false};mv.up=0;
   if(inVR()){const l=pad(0)?.src.gamepad,r=pad(1)?.src.gamepad;mv.x=l?.axes[2]||0;mv.z=l?.axes[3]||0;if(Math.hypot(mv.x,mv.z)<.14)mv.x=mv.z=0;const x=r?.axes[2]||0,y=r?.axes[3]||0;
