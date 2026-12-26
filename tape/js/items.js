@@ -100,6 +100,8 @@ function sweep(it,foes,mates){const me=_a.set(0,0,-1).applyQuaternion(it.q),y=Ma
 export const pop={t:0,p:V(),k:''};
 net.on.burn=d=>{if(!Array.isArray(d.p)||!Array.isArray(d.d)||!okNum([...d.p,...d.d]))return;pop.p.fromArray(d.p);pop.k=d.k;pop.t=d.k==='flash'?.28:.35;play(d.k==='flash'?'flash':d.k==='bang'?'bang':'ignite',{p:pop.p,g:d.k==='bang'?2.2:1.3,r:d.k==='bang'?.6:1,ref:6});onBurn(d.k,pop.p.clone(),V().fromArray(d.d).normalize())};
 export let onBurn=()=>{};export const setBurn=f=>onBurn=f;
+/* lights that are not what they look like (the Angler) */
+export const bait=[];
 export const lit_=()=>[...items.values()].filter(i=>i.type==='flare'&&i.d.lit),lamps=()=>[...items.values()].filter(i=>i.type==='lamp'&&i.d.on&&i.st!==STOWED),toys=()=>[...items.values()].filter(i=>(i.type==='decoy'&&i.d.left>0||i.type==='bangers'&&i.d.lit)&&i.st===LOOSE);
 net.on.smash=d=>{const it=items.get(d.id);if(it){play('crunch',{p:it.p,g:1.5});play('tear',{p:it.p,g:.8,r:1.5});drop_(it)}};
 
@@ -132,7 +134,7 @@ export function tick(dt,mates,foes){let L=0;const me=net.id(),want=[],shine=(pr,
     if(it.type==='lamp'&&it.d.on){it.d.bat=Math.max(0,it.d.bat-dt/110);if(!it.d.bat){it.d.on=false;play('stop',{p:it.p});if(mine)tell(it)}else if(it.st!==STOWED){it.glow??=scene.add(glowDot(0xffd9a0,1.1))&&scene.children.at(-1);const k=it.d.bat<.12&&Math.sin(U.time.value*37)>.3?.3:1;_a.set(0,.02,-.35).applyQuaternion(it.q).add(it.p);it.glow.position.copy(it.p).lerp(_a,.25);it.glow.material.opacity=k;shine(1,_a.clone(),0xffdfb0,15*k,17,.12)}}if(it.type==='lamp'&&it.glow)it.glow.visible=it.d.on&&it.st!==STOWED;
     if(it.type==='decoy'&&it.d.left>0){it.d.left-=dt;const w=Math.sin(U.time.value*19);it.m.rotateZ(w*.1);if((it.clT=(it.clT||0)-dt)<0){it.clT=.17;it.cn=(it.cn||0)+1;if(it.cn%14<9)play('drop',{p:it.p,g:.8,r:2.1,ref:6});if(it.cn%14===10)play('call'+Math.floor(rnd(3)),{p:it.p,g:.7,r:1.9,ref:6})}if(mine&&(it.nzT=(it.nzT||0)-dt)<0){it.nzT=1.6;P.noise(.75,it.p)}}
     if(it.gone)it.snd?.stop()}
-  want.sort((a,b)=>a.pr-b.pr);for(const q of want){if(L>1)break;const f=flares[L++];f.position.copy(q.p);f.position.y+=q.y;f.color.setHex(q.c);f.intensity=q.i;f.distance=q.d}
+  for(const b of bait)if(b.i>.1)want.push({pr:3,p:b.p,y:0,c:0xffb45a,i:b.i,d:11});want.sort((a,b)=>a.pr-b.pr);for(const q of want){if(L>1)break;const f=flares[L++];f.position.copy(q.p);f.position.y+=q.y;f.color.setHex(q.c);f.intensity=q.i;f.distance=q.d}
   if(pop.t>0){pop.t-=dt;const f=flares[1];f.position.copy(pop.p);f.color.setHex(pop.k==='flash'?0xeaf2ff:0xff6a38);f.intensity=pop.k==='flash'?160*pop.t/.28:60*pop.t/.35;f.distance=34;L=2}
   if(G.stage==='hub'&&!L){const a=world.spots.gear2.p,b=world.spots.mirror.p;flares[0].position.set(cl(P.head.x,-6.4,1.9),2.3,a[2]+1.9);   // it follows you along the shelves
     flares[1].position.set(b[0]-.6,2.5,b[2]-2.6);for(const f of flares){f.color.setHex(0xffe2bd);f.intensity=f===flares[0]?6:9;f.distance=f===flares[0]?8:6}L=2}
