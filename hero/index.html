@@ -11,8 +11,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:600 19px/1.35 "Barlow Condensed",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{position:fixed;inset:0;display:block}button{font:inherit;color:inherit;border:0;cursor:pointer}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,96px);background:linear-gradient(90deg,#0c1b27e8,#0c1b2790 55%,#0c1b2720);overflow:auto;z-index:5;touch-action:pan-y}
-h1{margin:0;font-size:clamp(54px,10vw,132px);line-height:.82;font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:min(26px,2.6vh);padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,96px);background:linear-gradient(90deg,#0c1b27e8,#0c1b2790 55%,#0c1b2720);overflow:auto;z-index:5;touch-action:pan-y}
+h1{margin:0;font-size:clamp(54px,min(10vw,13vh),132px);line-height:.82;font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
 #menu p{margin:0;max-width:34em;font-size:21px;text-wrap:pretty}
 #go{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
 .heroes{display:flex;gap:16px;flex-wrap:wrap}
