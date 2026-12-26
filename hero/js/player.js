@@ -140,13 +140,38 @@ function soak(){for(const s of P.shots()){if(s.gone||s.mine)continue;for(const h
 function nova(){if(P.nova<100)return play('tick',null,.5);P.nova=0;play('nova');P.shake=.8;setTimeout(()=>{const p=P.head.clone();fx.flash(p,0xffc080,90,.6);for(const s of[18,34,52])fx.ring(p,0xff9a5a,s,.4+s/60);fx.sparks(p,90,[1,.6,.3],50,.5);for(const t of[...P.targets()]){const l=t.p.distanceTo(p);if(l<55)P.hit(t,t.boss?9:12*(1-l/80),t.p.clone().sub(p).normalize().multiplyScalar(45),'nova')}for(const s of P.shots())s.gone=true},300)}
 
 /* ---------- Tether ---------- */
-function seek(h,far=95){let got=ray(h.p,h.aim,far,hitv)&&hitv.box!=='ground'?hitv.p.clone():null;if(got){got.n=hitv.n.clone();return got}
+function seek(h,far=95){const easy=P.easy&&tet();let got=ray(h.p,h.aim,far,hitv)&&hitv.box!=='ground'?hitv.p.clone():null;if(got){got.n=hitv.n.clone();if(!easy||got.y>P.head.y+12)return got;
+    // easy swinging: a spot that is too low is no good for a swing, so slide up the same wall
+    for(const u of[24,16,10]){a.copy(got).setY(P.head.y+u).addScaledVector(got.n,-.3).sub(h.p).normalize();if(ray(h.p,a,far,hitv)&&hitv.box!=='ground'&&hitv.p.y>P.head.y+7){const g=hitv.p.clone();g.n=hitv.n.clone();return g}}if(P.ground)return got}
+  if(easy){const g=ahead(h);if(g)return g}
   // near misses still catch: look a little to each side, and up. The left hand prefers the left, the right hand the right
   let bs=1e9;const s_=h.i?1:-1;for(let i=0;i<64;i++){const an=i*2.4,rr=.06+i*.012,x=Math.cos(an)*rr;b.crossVectors(h.aim,UP).normalize();c.crossVectors(b,h.aim);a.copy(h.aim).addScaledVector(b,x).addScaledVector(c,Math.sin(an)*rr+.03).normalize();if(ray(h.p,a,far,hitv)&&hitv.box!=='ground'&&hitv.p.y>P.head.y+3){const s=rr*50+Math.abs(hitv.t-48)*.4-x*s_*16-Math.max(0,hitv.p.y-P.head.y-12)*.1;if(s<bs){bs=s;got=hitv.p.clone();got.n=hitv.n.clone()}}}return got}
+// easy swinging: the way you want to go is where you look, but along a wall when one is in the way
+const go=V(0,0,-1),gv=V(),gn=V(),gh={n:V(),p:V()};let goS=0;
+function heading(){gv.copy(P.dir).setY(0).normalize();if(!P.easy||!tet())return go.copy(gv);const L=30;
+  if(!ray(P.head,gv,L,gh)||gh.box==='ground'||Math.abs(gh.n.y)>.5){goS=0;return go.copy(gv)}
+  gn.copy(gh.n).setY(0).normalize();const near=cl((L-gh.t)/16,0,1),x=-gn.z,z=gn.x,along=gv.x*x+gv.z*z;   // (x,z) runs along the wall
+  if(!goS||Math.abs(along)>.35)goS=Math.abs(along)>.12?Math.sign(along):(()=>{const f=s=>ray(P.head,b.set(x*s,0,z*s),90,gh)?gh.t:90,l=f(1),r=f(-1);return Math.abs(l-r)<8?Math.sign(P.vel.x*x+P.vel.z*z)||1:l>r?1:-1})();
+  gv.multiplyScalar(1-near).add(b.set(x*goS,0,z*goS).multiplyScalar(near)).addScaledVector(gn,near*.12);return go.copy(gv.normalize())}
+// easy swinging: the best wall up ahead, wherever your hand is pointing
+function ahead(h){const s=h.i?1:-1,yaw=Math.atan2(-go.x,-go.z);let best=null,bs=1e9;for(const up of[.5,.75,1])for(const o of[.3,.55,.85,-.3,-.55,-.85]){const y=yaw-o*s;a.set(-Math.sin(y)*Math.cos(up),Math.sin(up),-Math.cos(y)*Math.cos(up));if(!ray(P.head,a,110,hitv)||hitv.box==='ground'||hitv.p.y<P.head.y+7)continue;const k=Math.abs(hitv.t-45)+(o<0?9:0);if(k<bs){bs=k;best=hitv.p.clone();best.n=hitv.n.clone()}}return best}
+// easy swinging: keep holding and it lets go at the top of each swing and throws the next line for you
+function rhythm(dt){if(!P.easy)return;const v=P.vel;let on=false;
+  // landed and still holding: hop off and swing on
+  P.hopT=P.ground&&!P.wall&&P.hands.some(h=>h.fire&&!h.held&&(!h.line||h.line.miss))?(P.hopT||0)+dt:0;if(P.hopT>.22){P.hopT=0;v.y=11.5;v.addScaledVector(go,Math.max(0,13-v.dot(go)));P.ground=false;play('leap',null,.5);for(const h of P.hands)if(h.fire&&!h.held){if(h.line)cut(h);h.again=.22;break}}
+for(const h of P.hands){const l=h.line;if(h.again>0&&(!h.fire||P.ground||P.wall||h.held))h.again=0;
+    if(l&&!l.miss&&!l.foe&&!l.pull){on=true;c.copy(l.p).sub(P.head);const s=Math.hypot(v.x,v.z)||1,past=-(c.x*v.x+c.z*v.z)/s;
+      if(!P.ground&&l.age>.55&&past>3&&(v.y>6||past>c.y*.6)||l.age>4.5&&!P.ground){cut(h);h.again=.3}}
+    else if(l?.miss&&h.fire)h.again=.25;
+    else if(h.again>0&&(h.again-=dt)<=0&&!l){h.again=0;if(P.hands.some(o=>o.line))continue;if(inVR())shoot(h,true);else{turnH^=1;h.fire=false;const o=P.hands[turnH];o.fire=true;shoot(o,true)}}}
+  if(P.ground||P.wall)return;const s=Math.hypot(v.x,v.z);if(s<4||!on&&!P.hands.some(h=>h.again>0))return;
+  // you drift round to where you look, and along a wall instead of into it
+  const y0=Math.atan2(-v.x,-v.z),want=Math.atan2(-go.x,-go.z),t=y0+cl(wrap(want-y0),-1,1)*Math.min(1,2.6*dt);v.x=-Math.sin(t)*s;v.z=-Math.cos(t)*s;
+  b.set(v.x/s,0,v.z/s);const far=Math.max(9,s*.8);if(ray(P.head,b,far,hitv)&&hitv.box!=='ground'&&Math.abs(hitv.n.y)<.5){const o=-(v.x*hitv.n.x+v.z*hitv.n.z);if(o>0){const k=(1-hitv.t/far)*Math.min(1,7*dt);v.addScaledVector(hitv.n,o*k*1.2);if(o>s*.8)v.y+=o*k*.8}}}
 let look_=0;function aimMarks(){look_++;for(const h of P.hands){const m=marks[h.i],next=inVR()||h.i===(turnH^1);if(sol()||h.line||h.arm||h.held||P.frozen||P.dead||spinning()||!next){m.visible=false;continue}if(look_%6===h.i*3){const t=assist(h.p,h.aim,.07,70),g=t?null:seek(h,rub()?62:95);h.spot=t?t.p:g;h.spotN=g?.n}if(!(m.visible=!!h.spot))continue;m.position.copy(h.spot);if(h.spotN){m.position.addScaledVector(h.spotN,.08);m.quaternion.setFromUnitVectors(a.set(0,0,1),h.spotN)}else m.quaternion.copy(CQ);m.scale.setScalar(Math.max(.7,m.position.distanceTo(P.head)*.05)*(1+.06*Math.sin(time.value*7)))}}
-function shoot(h){play('line');buzz(h.i,.5,30);const t=assist(h.p,h.aim,.07,70);if(t&&(!ray(h.p,a.copy(t.p).sub(h.p).normalize(),t.p.distanceTo(h.p),hitv)||hitv.t>t.p.distanceTo(h.p)-t.r)){h.line={t,p:t.p,len:0,age:0,foe:true};t.tied=3.5;P.hit(t,.3,V(),'line');return}
+function shoot(h,auto=false){play('line');buzz(h.i,.5,30);const t=auto?null:assist(h.p,h.aim,.07,70);if(t&&(!ray(h.p,a.copy(t.p).sub(h.p).normalize(),t.p.distanceTo(h.p),hitv)||hitv.t>t.p.distanceTo(h.p)-t.r)){h.line={t,p:t.p,len:0,age:0,foe:true};t.tied=3.5;P.hit(t,.3,V(),'line');return}
   const got=seek(h);
-  if(!got){h.line={miss:.18,p:h.p.clone().addScaledVector(h.aim,40),age:0};return}c.copy(P.dir).setY(0).normalize().multiplyScalar(14).add(b.copy(P.vel).setY(0)).normalize();b.crossVectors(c,UP);const away=got.clone().sub(P.head),pull=got.clone().addScaledVector(b,-away.dot(b)*.82),l=pull.distanceTo(P.head);const low=got.y-floorAt(a.copy(P.head).lerp(got,.6).setY(P.head.y),hitv)-4;h.line={p:got,c:pull,len:l,want:Math.min(l*.9,Math.max(low-1,8,l*.45)),age:0};P.wall=null;for(const k of P.hands)k.stick=null;if(P.ground&&got.y>P.head.y+6){P.vel.y=Math.max(P.vel.y,8);P.ground=false}fx.sparks(got,8,HERO.tet.glow,5);P.on('line')}
+  if(!got){h.line={miss:.18,p:h.p.clone().addScaledVector(h.aim,40),age:0};return}c.copy(heading()).multiplyScalar(P.easy?26:14).add(b.copy(P.vel).setY(0)).normalize();b.crossVectors(c,UP);const away=got.clone().sub(P.head),pull=got.clone().addScaledVector(b,-away.dot(b)*.82),l=pull.distanceTo(P.head);const low=got.y-floorAt(a.copy(P.head).lerp(got,.6).setY(P.head.y),hitv)-4;h.line={p:got,c:pull,len:l,want:Math.min(l*.9,Math.max(low-1,8,l*.45)),age:0};P.wall=null;for(const k of P.hands)k.stick=null;if(P.ground&&got.y>P.head.y+6){P.vel.y=Math.max(P.vel.y,8);P.ground=false}fx.sparks(got,8,HERO.tet.glow,5);P.on('line')}
 export function cut(h){const l=h.line;h.line=null;const r=lines[h.i];if(l&&!l.miss&&!l.pull&&r.a.visible)r.drop(P.vel);else r.hide();if(l&&!l.miss&&!l.foe&&!P.ground&&P.vel.length()>8){if(P.vel.y>-4)P.vel.y=Math.min(P.vel.y+5.5,21);play('twang',null,.5)}}
 function yank(h){const l=h.line;if(!l?.foe||l.t.gone)return false;const t=l.t;a.copy(P.head).sub(t.p);const k=a.length();P.hit(t,t.boss?2.2:1,a.normalize().multiplyScalar(t.boss?0:Math.min(44,k*2)),'yank');if(t.boss)P.vel.addScaledVector(a,-26);cut(h);play('twang');h.cd=0;return true}
 // with nothing tied, pull the nearest thing you point at into your hand
@@ -159,7 +184,7 @@ function swing(dt){for(const h of P.hands){const l=h.line,r=lines[h.i];if(!l)con
     else if(time.value-(P.tug??-9)<.1&&l.age>.12&&!l.tug)launch(h,l,b)
     if(k>l.len){const o=-P.vel.dot(b);if(o>0)P.vel.addScaledVector(b,o);P.vel.addScaledVector(b,Math.min(60,(k-l.len)*26)*dt)}
     // keep the swing lively, the way you want it to go
-    const s=P.vel.length();if(!P.ground){const f=P.feet.y-floorAt(P.head,hitv);if(f<5&&P.vel.y<0&&l.age>.2)P.vel.y+=(5-f)*(-P.vel.y)*1.5*dt+22*dt;if(s<23){c.copy(P.dir).setY(0).normalize();P.vel.addScaledVector(c,(-mv.z>.2?13:3)*dt)}else if(s>25)P.vel.multiplyScalar(Math.exp(-(s-25)*.09*dt))}l.len=Math.min(l.len,Math.max(k,3))}}
+    const s=P.vel.length();if(!P.ground){const f=P.feet.y-floorAt(P.head,hitv);if(f<5&&P.vel.y<0&&l.age>.2)P.vel.y+=(5-f)*(-P.vel.y)*1.5*dt+22*dt;if(s<23){c.copy(go);P.vel.addScaledVector(c,(-mv.z>.2||P.easy?13:3)*dt)}else if(s>25)P.vel.multiplyScalar(Math.exp(-(s-25)*.09*dt))}l.len=Math.min(l.len,Math.max(k,3))}}
 // a hard tug throws you along the line, once for each line. Both hands at the same moment is a slingshot
 function launch(h,l,d){l.tug=true;const o=P.hands[h.i^1].line,two=!inVR()?false:o&&!o.miss&&!o.foe&&!o.pull&&(P.hands[h.i^1].v.length()/P.scale>1.6||o.tug);const up=P.ground;P.vel.addScaledVector(d,two?15:10);P.vel.addScaledVector(b2.copy(P.dir).setY(0).normalize(),two?7:4);if(P.vel.y<4)P.vel.y+=up?8:4;P.vel.clampLength(0,36);P.ground=false;l.want=Math.max(3,l.want*.7);play('leap',null,.7);play('twang');buzz(h.i,1,70);fx.ring(P.head,HERO.tet.color,two?7:4,.35,d.clone());P.on('launch',two)}const b2=V();
 function sense(dt){P.pingCd-=dt;P.ping=Math.max(0,P.ping-dt);if(P.ping<=0&&P.pingCd<=0)for(const s of P.shots()){if(s.gone||s.mine)continue;a.copy(P.head).sub(s.p);const l=a.length();if(l>16)continue;const k=a.dot(s.v)/s.v.lengthSq();if(k>0&&k<.8&&b.copy(s.p).addScaledVector(s.v,k).distanceTo(P.head)<1.6){P.ping=1.3;P.pingCd=3.5;P.pingAt.copy(s.p);play('ping');buzz(0,.8,120);buzz(1,.8,120);break}}
@@ -238,9 +263,9 @@ export function tick(dt){look();
     if(!P.fly&&inVR()&&P.ground&&P.hands.some(h=>h.fly&&reachOut(h)>.44&&h.aim.y>-.35)){P.fly=true;P.ground=false;v.y=10;play('leap',null,.7)}
     if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)nova()}
   else if(rub()){if(stretchy(dt,I,flat))g=false}
-  else{sense(dt);if(I.special)snare();if(cling(dt,I))g=false;else if(I.upNow&&P.ground){v.y=12;jumpT=.32;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}else if(I.up&&jumpT>0){jumpT-=dt;v.y+=30*dt}else jumpT=0;swing(dt);P.light=100}
+  else{sense(dt);if(I.special)snare();if(cling(dt,I))g=false;else if(I.upNow&&P.ground){v.y=12;jumpT=.32;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}else if(I.up&&jumpT>0){jumpT-=dt;v.y+=30*dt}else jumpT=0;heading();swing(dt);rhythm(dt);P.light=100}
   if(!tet())P.slow=1;
-  if(g){v.y-=(sol()?20:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
+  if(g){v.y-=(sol()?20:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:P.easy&&tet()?14:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
     if(P.ground){const k=ease(12,dt);v.x+=(a.x-v.x)*k;v.z+=(a.z-v.z)*k}else{const s=Math.hypot(v.x,v.z);v.x+=a.x*dt*1.4;v.z+=a.z*dt*1.4;const n=Math.hypot(v.x,v.z),m=Math.max(s,13);if(n>m){v.x*=m/n;v.z*=m/n}if(!P.hands.some(h=>h.line)){const k=Math.exp(-.22*dt);v.x*=k;v.z*=k}}}
   v.clampLength(0,96);fallV=-v.y;
   // move in small steps so nothing is ever flown through

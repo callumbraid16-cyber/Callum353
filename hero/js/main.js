@@ -2,7 +2,7 @@
 import {T,V,cl,rnd,pick,$,wrap,ease,camera,rig,scene,renderer,inVR,quest,touch,lite,makeSky,screen,time,part,block,cyl,melt,metal,glowM,hoop} from './core.js';
 import {build,drive,stroll,HQ,cars,solid,PITCH,EDGE,MAP,MAPS,nearby} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
 import * as pl from './player.js';import {P,HERO,keys,joy,press} from './player.js';
-const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,music:1,flipv:1,size:2.2,map:'heights'},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
+const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,easy:1,music:1,flipv:1,size:2.2,map:'heights'},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
 const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},get travel(){return travel},get MAP(){return MAP},G,P,F,jobs,pl,HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
 const say=(t,s=4)=>{G.msg=t;G.msgT=s},shout=(t,s=2.6)=>{G.big=t;G.bigT=s;const e=$('big');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')};
 const add=(n,why)=>{G.score+=n;if(why)say(`${why}  +${n}`,2.2)};
@@ -31,11 +31,12 @@ export function swap(k){pl.setHero(k);save.hero=k;keep();fx.flash(P.head,HERO[k]
 
 /* ---------- flow ---------- */
 const sorts=()=>{const L=['robots','rescue','van','bomb'];if(pl.sol())L.push('heli');return L.sort(()=>Math.random()-.5)};
-export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
+export function play(kind){snd.start();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.easy=!!save.easy;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
   if(save.done[kind])rest(6);else train()}
 function train(){G.step='rings';if(!pl.sol()){pl.place(V(PITCH/2,.1,-100),0)}const y=HQ.y,x=PITCH/2;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(x,y+2,-100),V(x,y-30,-190),V(x,y-70,-280)]:[V(x,46,-150),V(x,44,-215),V(x,50,-280),V(x,44,-345)])}
 const teach=()=>pl.rub()?inVR()?'Aim at a building and hold the trigger. Your arm stretches out and pulls you there. Let go to fly past, then hold A to glide':touch?'Look at a building and hold Reach to be pulled there. Let go, then hold Jump to glide':'Look at a building and hold the left mouse button to be pulled there. Let go, then hold Space to glide'
   :pl.sol()?inVR()?'Press A to take off. Hold the trigger and point your fist to fly there, or push the left stick to fly where you look':touch?'Tap Up, then push the stick to fly where you look':'Press Space to take off, then hold W to fly where you look'
+  :P.easy?inVR()?'Hold the trigger and look where you want to go. You keep swinging until you let go':touch?'Hold Line and look where you want to go. You keep swinging until you let go':'Hold the left mouse button and look where you want to go. You keep swinging until you let go'
   :inVR()?'Put a marker on a building and hold the trigger. Let go as you swing up, then use the other hand. Tug a line hard to launch':touch?'Look up at a building and hold Line to swing. Let go to fly off':'Look up at a building and hold the left mouse button to swing. Let go as you swing up, then click again. E tugs you forward';
 const teach2=()=>pl.rub()?inVR()?'Swing your fist at it, from right here. Your arm stretches all the way':touch?'Tap Punch from right here. Your arm stretches':'Press F or right click from right here. Your arm stretches'
   :pl.sol()?inVR()?'Hold up your open palm and squeeze grip for sun beams. Now swing your fist into one, hard':touch?'Hold Beam, and tap Punch up close':'Hold the left mouse button for sun beams. F or right click punches'
@@ -101,7 +102,7 @@ $('bM').onclick=menu;$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=fal
 function maps(){for(const k in MAPS){const b=$('map-'+k),on=save.map===k;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)}}
 for(const k in MAPS)$('map-'+k).onclick=()=>{if(save.map!==k)travel(k)};
 for(const k of ORDER)$('pick-'+k).onclick=()=>{play(k);if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
-for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['oM','music',v=>snd.music(!!v)],['oF','flipv',v=>P.flipView=!!v]]){const e=$(id);e.checked=!!save[k];e.onchange=()=>{save[k]=e.checked?1:0;f(save[k]);keep()}}
+for(const[id,k,f]of[['oV','vign',v=>P.vign=v],['oS','smooth',v=>P.smooth=!!v],['oM','music',v=>snd.music(!!v)],['oF','flipv',v=>P.flipView=!!v],['oE','easy',v=>P.easy=!!v]]){const e=$(id);e.checked=!!save[k];e.onchange=()=>{save[k]=e.checked?1:0;f(save[k]);keep()}}
 const sz=$('oH'),szT=()=>$('oHt').textContent=(+sz.value).toFixed(1)+' m';sz.value=save.size;szT();sz.oninput=()=>{save.size=P.size=+sz.value;szT();keep();pl.resize()};
 /* VR */
 const vb=$('vr');if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vb.hidden=!ok;$('novr').hidden=ok}).catch(()=>{});
