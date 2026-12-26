@@ -27,7 +27,7 @@ const shadeMat=new T.MeshBasicMaterial({map:dot,color:0,transparent:true,opacity
 const OUT=[['owl',.8,18],['rustle',.9,9],['crack',.8,15],['rustle',.7,14],['creak',.45,13]],IN=[['groan',.8,16],['drip',.7,6],['drip',.6,9],['clang',.6,20],['drip',.7,7],['door',.35,20]],TOWN=[['clang',.4,20],['door',.35,20],['drip',.6,8],['creak',.5,11],['rustle',.7,11],['groan',.45,20],['owl',.4,30]];let quietT=6;
 function ambience(dt){if((quietT-=dt)>0||G.stage==='hub'||!world.map)return;const o=world.map.outside;quietT=o?rnd(5,14):rnd(2.5,9);const[n,g,d]=pick(world.map.hard?TOWN:o?OUT:IN),a=rnd(6.28);play(n,{p:V(P.head.x+Math.cos(a)*d,P.head.y+(n==='owl'||n==='creak'?7:n==='drip'?1.5:0),P.head.z+Math.sin(a)*d),g,r:rnd(.85,1.15),ref:4})}
 
-let hush=0,tired=0,airT=2,expo=1.9;const mateT=new Map(),aim=V(0,0,-1);
+const bp=V();let near_=5;let hush=0,tired=0,airT=2,expo=1.9;const mateT=new Map(),aim=V(0,0,-1);
 export function tick(dt,mates=new Map(),foes=[],stalked=false){if(!world.bvh)return;const on=G.stage!=='hub',out=!!world.map?.outside;
   measure();hear(dt);hush=cl(hush+(stalked?dt*.4:-dt*.12),0,1);if(hush<.5)ambience(dt);   // everything goes quiet when you are being followed
   bedGain('wind',(out?.55+gust.k*1.1:1)*(1-.65*hush));
@@ -39,6 +39,8 @@ export function tick(dt,mates=new Map(),foes=[],stalked=false){if(!world.bvh)ret
   // the torch is held, not bolted on: it follows your head a moment late
   if(!inVR()){aim.lerp(P.dir,1-Math.exp(-dt*15)).normalize();const w=U.time.value,s=.004+.012*Math.min(1,P.speed/5);torch.target.position.copy(aim).multiplyScalar(6).add(torch.position);torch.target.position.x+=Math.sin(w*(P.run?11:5))*s*6;torch.target.position.y+=Math.cos(w*(P.run?22:7))*s*4}
   for(const{l,m}of beams){const mine=l===torch,k=l.intensity>1&&on&&(!mine||inVR()&&VR.of(0)&&!P.hands[0].held)?1:0;m.visible=!!k;if(!k)continue;m.position.copy(l.position);m.quaternion.setFromUnitVectors(Z,_a.copy(l.target.position).sub(l.position).normalize());m.material.uniforms.k.value=(out?.17:.11)*Math.min(1,l.intensity/25)}
+  // where the beam lands: close walls are not burnt white, and some of that light comes back off them
+  if(torch.intensity>1){const b=_b.copy(torch.target.position).sub(torch.position).normalize(),h=ray(torch.position,b,14),d=h?h.distance:14;near_+=(d-near_)*Math.min(1,dt*9);torch.intensity*=.3+.7*cl((near_-.4)/4.5,0,1);if(h){bp.copy(h.point).addScaledVector(b,-.35);U.bncP.value.lerp(bp,U.bncP.value.distanceTo(bp)>4?1:Math.min(1,dt*14))}const k=h?torch.intensity*.011/(1+near_*near_*.05):0;U.bncK.value.setRGB(k,k*.88,k*.7)}else U.bncK.value.setRGB(0,0,0);
   U.beamP.value.copy(torch.position);U.beamD.value.copy(torch.target.position).sub(torch.position).normalize();U.beamK.value=torch.intensity/30;
   // eyes get used to the dark slowly, and to light quickly
   const want=on&&torch.intensity<2&&!P.ghost?2.7:1.9;expo+=(want-expo)*(1-Math.exp(-dt*(want>expo?.45:4)));renderer.toneMappingExposure=expo;

@@ -1,7 +1,7 @@
 // Small things that make a place feel used: lamps that glow in wet air, and litter that rolls and rattles when somebody walks into it.
 import {T,V,cl,rnd,scene,lite,seeded,lit,U,dot,renderer} from './core.js';
 import {world,cast,S as HIT,floorAt} from './world.js';import {play} from './audio.js';import {P} from './player.js';
-const size2=new T.Vector2(),_a=V(),_m=new T.Matrix4(),_q=new T.Quaternion(),ONE=V(1,1,1),HIDE=new T.Matrix4().makeScale(0,0,0);
+const sn=V(),size2=new T.Vector2(),_a=V(),_m=new T.Matrix4(),_q=new T.Quaternion(),ONE=V(1,1,1),HIDE=new T.Matrix4().makeScale(0,0,0);
 
 /* ---------- halos: light catches the wet air round every lamp ---------- */
 const haze=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{map:{value:dot},k:{value:.1},h:{value:700},on:U.light},vertexShader:'attribute vec4 c;varying vec3 v;uniform float h,on,k;void main(){vec4 q=modelViewMatrix*vec4(position,1.);q.xyz*=1.-min(.4,.5/max(.6,length(q.xyz)));float d=-q.z;v=c.rgb*k*min(1.4,on*.5)*smoothstep(.6,3.,d)*exp(-d*.022);gl_Position=projectionMatrix*q;gl_PointSize=min(900.,c.a*h/max(d,.5));}',fragmentShader:'uniform sampler2D map;varying vec3 v;void main(){gl_FragColor=vec4(v*texture2D(map,gl_PointCoord).a,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));haze.frustumCulled=false;haze.renderOrder=4;scene.add(haze);
@@ -27,7 +27,7 @@ export function tick(dt,mates,foes){haze.material.uniforms.h.value=renderer.getD
   for(const h of P.hands){const s=h.v?.length()||0;if(s>1.2)for(const o of L)if(o.p.distanceToSquared(h.p)<.018&&o.v.lengthSq()<2)kick(o,h.v.x,h.v.z,Math.min(6,s))}
   for(const[u,m]of mates)if(!m.ghost)foot(u,f.copy(m.p).setY((floorAt(m.p.x,m.p.y,m.p.z,2)??m.p.y)+.04),dt);for(const m of foes)if(m.on&&!m.hidden&&!['wait','fed','hang'].includes(m.st))foot(m,f.copy(m.p).setY((floorAt(m.p.x,m.p.y+.5,m.p.z,3)??m.p.y)+.04),dt);
   for(const o of L){o.snd-=dt;if(!o.on)continue;const R=KIND[o.k].r;let left=Math.min(dt,.05);o.v.y-=9.8*left;_a.copy(o.v).multiplyScalar(left);
-    if(cast(o.p,_a,R)){o.p.copy(HIT.p);const n=HIT.n,d=o.v.dot(n);if(d<0){o.v.addScaledVector(n,-d*(d<-1?1.42:1));if(d<-.7)rattle(o,-d)}if(n.y>.5){const k=Math.exp(-left*(o.k?.7:.95));o.v.x*=k;o.v.z*=k}}else o.p.add(_a);
+    if(cast(o.p,_a,R)){o.p.copy(HIT.p);const n=sn.copy(HIT.n),d=o.v.dot(n);/* the rest of the step slides along what it hit */_a.addScaledVector(n,-_a.dot(n)+.0004);if(cast(o.p,_a,R*.98))o.p.copy(HIT.p);else o.p.add(_a);if(d<0){o.v.addScaledVector(n,-d*(d<-1?1.42:1));if(d<-.7)rattle(o,-d)}if(n.y>.5){const k=Math.exp(-left*(o.k?1:1.4));o.v.x*=k;o.v.z*=k}}else o.p.add(_a);
     const s=Math.hypot(o.v.x,o.v.z);if(s>.02){_q.setFromAxisAngle(_a.set(o.v.z/s,0,-o.v.x/s),s*left/R);o.q.premultiply(_q);/* it turns to roll on its side */_a.set(1,0,0).applyQuaternion(o.q);const want=V(o.v.z/s,0,-o.v.x/s);if(_a.dot(want)<0)want.negate();_q.setFromUnitVectors(_a,want);o.q.premultiply(_q.slerp(new T.Quaternion(),1-Math.min(1,left*6)))}
     if(s<.06&&Math.abs(o.v.y)<.25&&floorAt(o.p.x,o.p.y,o.p.z,R+.03)!==null){o.on=false;o.v.set(0,0,0)}if(o.p.y<-20){o.on=false;KIND[o.k].mesh.setMatrixAt(o.i,HIDE);KIND[o.k].mesh.instanceMatrix.needsUpdate=true;continue}put(o)}}
 export const calm=()=>{haze.layers.disableAll()};

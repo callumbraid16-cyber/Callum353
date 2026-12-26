@@ -22,14 +22,21 @@ export async function enter(name){
   const ex=g.scene.userData,J=k=>typeof ex[k]==='string'?JSON.parse(ex[k]):ex[k];W.all=J('spots')||[];W.spots={};for(const s of W.all)W.spots[s.n]=s;
   W.nav=J('nav')?makeNav(J('nav')):null;W.root.add(g.scene);
   const P=[],kind=[];let n=0;const solid=(geo,mx,k)=>{const p=geo.attributes.position,I=geo.index,q=V(),c=I?I.count:p.count,a=new Float32Array(c*3);for(let i=0;i<c;i++){q.fromBufferAttribute(p,I?I.getX(i):i).applyMatrix4(mx).toArray(a,i*3)}P.push(a);n+=c;kind.push([n/3,k])};
-  g.scene.updateMatrixWorld(true);const kinds=new Map();
+  g.scene.updateMatrixWorld(true);const kinds=new Map(),meet=name==='forest'?edges(g.scene):null;
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=m.name;o.matrixAutoUpdate=false;
-    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true,wet:name==='facility'&&/concrete|tile|asphalt|stone/.test(nm)||(name==='fort'&&/asphalt|paving|tile/.test(nm)?.2:false)});else lit(m,{sway:M.outside?/leaves/.test(nm)?2:/pine|bark/.test(nm)?1:0:0})}
+    if(!m.userData.ready){m.userData.ready=true;m.side=/leaves|canvas|cloth/.test(nm)?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;if(m.map)m.map.anisotropy=lite?2:8;if(lite)m.normalMap=null;if(nm.startsWith('glow')){m.emissive.copy(m.color).multiplyScalar(2.2);m.emissiveIntensity=1}else if(o.geometry.attributes._light)lit(m,{baked:true,meet:o.geometry.attributes.edge&&meet?.[/^hard_ground/.test(o.name)?0:1],wet:name==='facility'&&/concrete|tile|asphalt|stone/.test(nm)||(name==='fort'&&/asphalt|paving|tile/.test(nm)?.2:false)});else lit(m,{sway:M.outside?/leaves/.test(nm)?2:/pine|bark/.test(nm)?1:0:0})}
     if(!lite){o.castShadow=!nm.startsWith('glow');o.receiveShadow=true}
     if(o.name.startsWith('hard_'))solid(o.geometry,o.matrixWorld,nm)});
   W.trees=null;if(J('trees'))plant(g,J('trees'),solid);
   const all=new Float32Array(n*3);let at=0;for(const a of P){all.set(a,at);at+=a.length}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(all,3));W.bvh=new MeshBVH(geo,{indirect:true,maxLeafTris:6});ranges=kind;return W}
+/* the ground and the rock are two skins that share an edge. Find the points they share */
+function edges(root){const L=[[],[]],seen=[new Set(),new Set()],p=V(),key=()=>Math.round(p.x*50)+','+Math.round(p.y*50)+','+Math.round(p.z*50);root.traverse(o=>{const i=/^hard_ground_/.test(o.name)?0:/^hard_rock_/.test(o.name)?1:-1;if(o.isMesh&&i>=0)L[i].push(o)});if(!L[0].length||!L[1].length)return null;
+  for(const i of[0,1])for(const o of L[i]){const a=o.geometry.attributes.position;for(let k=0;k<a.count;k++){p.fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld);seen[i].add(key())}}
+  for(const i of[0,1])for(const o of L[i]){const a=o.geometry.attributes.position,e=new Float32Array(a.count);for(let k=0;k<a.count;k++){p.fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld);e[k]=seen[1-i].has(key())?.5:0}o.geometry.setAttribute('edge',new T.BufferAttribute(e,1))}
+  // the usual shade of each, so the borrowed patch is the right colour
+  const tint=l=>{const s=[0,0,0];let n=0;for(const o of l){const c=o.geometry.attributes.color,e=o.geometry.attributes.edge;if(c)for(let k=0;k<c.count;k++)if(e.array[k]){s[0]+=c.getX(k);s[1]+=c.getY(k);s[2]+=c.getZ(k);n++}}return n?V(s[0]/n,s[1]/n,s[2]/n):V(1,1,1)};
+  return[{map:L[1][0].material.map,side:1,tint:tint(L[1])},{map:L[0][0].material.map,side:-1,tint:tint(L[0])}]}
 export const kindOf=f=>{for(const[e,k]of ranges)if(f<e)return k;return'rock'};
 
 /* ---------- trees: a few shapes drawn many times. Close ones are detailed, far ones are simple ---------- */
@@ -75,7 +82,7 @@ const mist=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:dot,siz
 const dust=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({map:dot,size:.025,transparent:true,opacity:.35,depthWrite:false,color:0xbfc8c4}));{const n=260,a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=Math.random()*12-6;dust.geometry.setAttribute('position',new T.BufferAttribute(a,3));dust.frustumCulled=false;scene.add(dust)}
 function drift(o,size,vx,vy,dt,h){const p=o.geometry.attributes.position,a=p.array;camera.getWorldPosition(_a);const w=(v,c,s)=>c+((v-c+s/2)%s+s)%s-s/2;for(let i=0;i<a.length;i+=3){a[i]=w(a[i]+vx*dt,_a.x,size);a[i+1]=w(a[i+1]+vy*dt,_a.y,h);a[i+2]=w(a[i+2]+vx*.6*dt,_a.z,size)}p.needsUpdate=true}
 // dust only shows where your torch shines on it
-dust.material.onBeforeCompile=s=>{Object.assign(s.uniforms,{bP:U.beamP,bD:U.beamD,bK:U.beamK});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 bP,bD;uniform float bK;varying float vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 bq=(modelMatrix*vec4(position,1.)).xyz-bP;float bl=length(bq);vB=.12+bK*2.2*smoothstep(.86,.97,dot(bq/max(bl,.01),bD))/(1.+bl*bl*.12);');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vB;').replace('#include <opaque_fragment>','diffuseColor.a*=min(vB,2.4);\n#include <opaque_fragment>')};
+dust.material.onBeforeCompile=s=>{Object.assign(s.uniforms,{bP:U.beamP,bD:U.beamD,bK:U.beamK});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 bP,bD;uniform float bK;varying float vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 bq=(modelMatrix*vec4(position,1.)).xyz-bP;float bl=length(bq);vB=.12+bK*2.2*smoothstep(.86,.97,dot(bq/max(bl,.01),bD))/(1.+bl*bl*.12);vB*=smoothstep(.3,1.1,bl);');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vB;').replace('#include <opaque_fragment>','diffuseColor.a*=min(vB,2.4);\n#include <opaque_fragment>')};
 /* wind comes and goes. The trees, the mist and the sound of it all follow this */
 export const gust={k:.3,to:.3,t:0};
 export const flicker={k:1,t:0};
