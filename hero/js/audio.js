@@ -19,6 +19,8 @@ const N={
   leap(b){hiss(b,{f:250,f2:1100,t:.4,g:.6,a:.05})},land(b,k){tone(b,{f:85,f2:36,t:.25,g:k});hiss(b,{f:300,f2:90,t:.2,g:k*.7})},zap(b){tone(b,{f:900,f2:240,t:.16,g:.25,type:'sawtooth'})},
   hurt(b){tone(b,{f:190,f2:70,t:.25,g:.6,type:'square'});hiss(b,{f:700,f2:200,t:.2,g:.5})},soak(b){tone(b,{f:440,f2:990,t:.22,g:.3})},ping(b){for(const i of[0,1])tone(b,{f:1500,f2:1300,t:.16,g:.25,at:i*.09,type:'triangle'})},
   nova(b){tone(b,{f:60,f2:900,t:.35,g:.4,type:'sawtooth'});hiss(b,{f:1600,f2:40,t:2,g:1.8,type:'lowpass',at:.3});tone(b,{f:110,f2:28,t:1.4,g:1,at:.3})},
+  blast(b,k){tone(b,{f:230*k,f2:70*k,t:.28,g:.7,type:'sawtooth'});hiss(b,{f:1900,f2:260,t:.26,g:.9});tone(b,{f:95,f2:40,t:.3,g:.9})},sink(b){tone(b,{f:300,f2:55,t:.5,g:.4,type:'triangle'});tone(b,{f:150,f2:38,t:.6,g:.6})},
+  drop(b){tone(b,{f:130,f2:26,t:1.5,g:1.5});tone(b,{f:65,f2:30,t:1.2,g:.5,type:'sawtooth'});hiss(b,{f:1200,f2:40,t:1.2,g:1.2,type:'lowpass'})},
   ok(b){[523,659,784].forEach((f,i)=>tone(b,{f,t:.22,g:.25,at:i*.08,type:'triangle'}))},win(b){[392,523,659,784,1047].forEach((f,i)=>tone(b,{f,t:i>3?.8:.28,g:.3,at:i*.13,type:'triangle'}))},lose(b){[330,277,220].forEach((f,i)=>tone(b,{f,t:.4,g:.3,at:i*.2,type:'triangle'}))},
   alarm(b){for(let i=0;i<3;i++){tone(b,{f:740,t:.16,g:.2,at:i*.36,type:'square'});tone(b,{f:560,t:.16,g:.2,at:i*.36+.18,type:'square'})}},tick(b){tone(b,{f:1100,t:.06,g:.25,type:'square'})},step(b){hiss(b,{f:420,f2:160,t:.09,g:.25})},stomp(b){tone(b,{f:55,f2:22,t:.8,g:1.5});hiss(b,{f:220,f2:50,t:.6,g:1,type:'lowpass'})}};
 const last={};export function play(n,p=null,g=1,k=1){if(!A||!S.on)return;const t=A.currentTime;if(t-(last[n]||0)<.03)return;last[n]=t;N[n](bus(p,g),k)}

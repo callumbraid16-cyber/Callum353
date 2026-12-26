@@ -4,7 +4,9 @@ import {ray,push,floorAt,solid,HQ,EDGE,WATER,MAP,cars} from './city.js';import *
 export const HERO={
   sol:{name:'Solstice',color:0xff7a4d,glow:[1,.55,.3],hp:150,suit:0xf3eee6,trim:0xe8613c},
   tet:{name:'Tether',color:0x2fe0c8,glow:[.2,.95,.8],hp:100,suit:0x23303a,trim:0x2bbfae},
-  rub:{name:'Rubato',color:0xf6b429,glow:[1,.72,.2],hp:125,suit:0x5b2a63,trim:0xf0a92a}};
+  rub:{name:'Rubato',color:0xf6b429,glow:[1,.72,.2],hp:125,suit:0x5b2a63,trim:0xf0a92a},
+  plu:{name:'Plumb',color:0x7f9bff,glow:[.45,.6,1],hp:125,suit:0x2c4596,trim:0xe9dfb8},
+  kla:{name:'Klaxon',color:0xff5c93,glow:[1,.35,.6],hp:115,suit:0xa8243f,trim:0xf3dcc0}};
 export const keys={},joy={x:0,y:0},press={};
 export const P={kind:'sol',hp:150,max:150,light:100,nova:0,snare:0,vel:V(),head:V(),feet:V(),dir:V(0,0,-1),fly:false,ground:true,wall:null,yaw:0,pitch:0,dead:0,shake:0,slow:1,ping:0,pingCd:0,pingAt:V(),beam:false,smooth:false,vign:0,frozen:true,size:2.2,scale:1,flip:null,flips:0,look:V(0,0,-1),
   targets:()=>[],grabs:()=>[],shots:()=>[],hit:()=>{},on:()=>{},
@@ -36,8 +38,8 @@ const shade=new T.Mesh(new T.CircleGeometry(.55,24),new T.MeshBasicMaterial({col
 const vig=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{k:{value:0},c:{value:new T.Color(0)}},vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c,smoothstep(1.5-k,1.9-k*.7,length(u))*min(1.,k*1.4));}',transparent:true,depthTest:false,depthWrite:false}));vig.frustumCulled=false;vig.renderOrder=99;scene.add(vig);
 export const red=v=>{hurtK=Math.max(hurtK,v)};let hurtK=0;
 
-export function setHero(k){P.kind=k;const h=HERO[k];P.max=h.hp;P.hp=h.hp;P.light=100;P.nova=0;P.fly=false;suitM.color.set(h.suit);for(const m of glowMs)m.color.set(h.color).multiplyScalar(1.6);for(const h of P.hands){drop(h);cut(h);letGo(h)}P.big=0;P.snare=0;armM.color.set(h.suit);for(const m of marks)m.material.color.set(k==='rub'?0xffd36b:0x7ffbe6)}
-export const sol=()=>P.kind==='sol',tet=()=>P.kind==='tet',rub=()=>P.kind==='rub';
+export function setHero(k){P.kind=k;const h=HERO[k];P.max=h.hp;P.hp=h.hp;P.light=100;P.nova=0;P.fly=false;suitM.color.set(h.suit);for(const m of glowMs)m.color.set(h.color).multiplyScalar(1.6);for(const h of P.hands){drop(h);cut(h);letGo(h)}P.big=0;P.snare=0;P.zero=0;P.dropT=0;P.falling=false;for(const h of P.hands)h.used=false;armM.color.set(h.suit);for(const m of marks)m.material.color.set(k==='rub'?0xffd36b:0x7ffbe6)}
+export const sol=()=>P.kind==='sol',tet=()=>P.kind==='tet',rub=()=>P.kind==='rub',plu=()=>P.kind==='plu',kla=()=>P.kind==='kla';
 /* how big you are: P.size is how high your eyes are, in metres. In VR your arms and hands grow too */
 const BIG=1.3,seat=V(),base=new T.Matrix4(),spin=new T.Matrix4(),mid=new T.Matrix4();
 export function resize(){if(inVR()){const h=camera.position.y;P.scale=BIG*Math.max(1,P.size/2.2);seat.set(0,h>.3?P.size-h*P.scale:0,0)}else{P.scale=1;seat.set(0,0,0)}for(const g of gloves)g.scale.setScalar(1.12*P.scale);for(const h of P.hands)h.on=false}
@@ -96,9 +98,9 @@ function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.w
     else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
       a.set(s*(.27-.16*j-.04*out),-.25+.1*j+.07*out+Math.sin(time.value*1.7+h.i)*.004,-.5-.32*j-.1*mo*h.i-.1*out);a.y+=Math.sin(time.value*9+h.i*3.1)*.012*Math.min(1,P.ground?Math.hypot(P.vel.x,P.vel.z)/6:0);h.p.copy(a).applyQuaternion(CQ).add(P.head);h.q.copy(CQ).multiply(q1.setFromEuler(e1.set(.15,s*-.12,-s*.35*(1-j))));
       ray(P.head,P.look,140,hitv)?b.copy(hitv.p):b.copy(P.look).multiplyScalar(140).add(P.head);const f=assist(P.head,P.look,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0);
-      h.show+=((h.fire&&sol()?1:0)-h.show)*ease(16,dt);if(h.show>.01)h.q.multiply(q1.setFromEuler(e1.set(1.2*h.show,0,0)))}      // hold the palm up to fire
+      h.show+=((h.fire&&!tet()&&!rub()?1:0)-h.show)*ease(16,dt);if(h.show>.01)h.q.multiply(q1.setFromEuler(e1.set(1.2*h.show,0,0)))}      // hold the palm up to fire
     palmOf(h);if(!inVR())h.bd.copy(b.copy(h.aim).multiplyScalar(60).add(h.p)).sub(h.bo).normalize();
-    g.position.copy(h.p);g.quaternion.copy(h.q);h.curl=g.curl;g.bend(inVR()?h.fingers:h.held?.55:keys.KeyH||h.jab>0||h.line?1:h.fire&&sol()?.02:P.fly?1:.16,dt)}
+    g.position.copy(h.p);g.quaternion.copy(h.q);h.curl=g.curl;g.bend(inVR()?h.fingers:h.held?.55:keys.KeyH||h.jab>0||h.line?1:h.fire&&!tet()?.02:P.fly?1:.16,dt)}
   if(!inVR()){const f=!!(press.fire||keys.fire);if(sol()){Rr.fire=L.fire=f}else{if(f&&!lastF)turnH^=1;P.hands[turnH].fire=f;P.hands[turnH^1].fire=false}lastF=f;Rr.grip=L.grip=false}}
 // the thing nearest to where you point, inside a cone
 let lastF=false,turnH=0;
@@ -107,11 +109,11 @@ export function assist(o,dir,cone,max,list=P.targets()){let best=null,bk=cone;fo
 // hands are read before you move, so afterwards they (and what comes out of them) are brought along. Without this they trail behind your head
 const was=V();function bring(){a.copy(P.head).sub(was);for(const h of P.hands){h.p.add(a);h.bo.add(a);gloves[h.i].position.copy(h.p);if(beams[h.i].a.visible)beams[h.i].from(h.bo);if(lines[h.i].a.visible)lines[h.i].from(h.p)}}
 /* ---------- picking things up ---------- */
-const reach=()=>sol()?5.5:rub()?32:3.2;
-const sizeOK=t=>t.mass<=(sol()?20:4);
+const reach=()=>sol()?5.5:rub()?32:plu()?26:3.2;
+const sizeOK=t=>t.mass<=(sol()||plu()?20:4);
 export function canGrab(h){let best=null,bs=1e9;const bd=reach();for(const t of P.grabs()){if(t.held||t.gone||!sizeOK(t))continue;const k=t.p.distanceTo(h.p)-t.r;c.copy(t.p).sub(h.p).normalize();if(k<bd&&(k<.8||c.dot(h.aim)>(k>5.5?.965:.6))){const s=(k>5.5?8+Math.acos(cl(c.copy(t.p).setY(t.p.y+(t.type==='person'?.9:t.half||0)).sub(h.p).normalize().dot(h.aim),-1,1))*100:k)+(t.type==='car'?40:0);if(s<bs){bs=s;best=t}}}return best}      // people and bombs before cars, and from afar the one you point at
 function take(h,t){h.held=t;t.held=h;t.rest=false;t.drive=null;t.onGrab?.();h.line&&cut(h);play('land',null,.4);buzz(h.i,.6,60);P.on('grab',t)}
-export function drop(h,toss=false){const t=h.held;if(!t)return;h.held=null;t.held=null;t.v.copy(P.vel);if(toss){if(inVR())t.v.addScaledVector(h.v,sol()?6:rub()?5.5:4);else t.v.addScaledVector(P.dir,sol()?48:rub()?40:26)}t.w.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(t.type==='car'&&toss?1.5:.2);t.thrown=toss&&t.v.length()>12?3:0;t.onDrop?.();P.on('drop',t)}
+export function drop(h,toss=false){const t=h.held;if(!t)return;h.held=null;t.held=null;t.v.copy(P.vel);if(toss){if(inVR())t.v.addScaledVector(h.v,sol()||plu()?6:rub()?5.5:4);else t.v.addScaledVector(P.dir,sol()||plu()?48:rub()?40:26)}t.w.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(t.type==='car'&&toss?1.5:.2);t.thrown=toss&&t.v.length()>12?3:0;t.onDrop?.();P.on('drop',t)}
 function carry(dt){for(const h of P.hands){const t=h.held;if(!t)continue;const r=t.r*.8+.35;if(inVR())a.copy(h.aim).multiplyScalar(r).add(h.p);else a.set(.35,-.35,0).applyQuaternion(CQ).addScaledVector(P.dir,r+1).add(P.head);a.y-=t.type==='person'?.9:t.half??0;t.p.lerp(a,ease(t.mass>8?9:16,dt));t.v.copy(P.vel);
       if(t.type==='person')t.o.rotation.set(0,Math.atan2(P.head.x-t.p.x,P.head.z-t.p.z),0);t.sync?.()}}
 
@@ -168,7 +170,7 @@ for(const h of P.hands){const l=h.line;if(h.again>0&&(!h.fire||P.ground||P.wall|
   // you drift round to where you look, and along a wall instead of into it
   const y0=Math.atan2(-v.x,-v.z),want=Math.atan2(-go.x,-go.z),t=y0+cl(wrap(want-y0),-1,1)*Math.min(1,2.6*dt);v.x=-Math.sin(t)*s;v.z=-Math.cos(t)*s;
   b.set(v.x/s,0,v.z/s);const far=Math.max(9,s*.8);if(ray(P.head,b,far,hitv)&&hitv.box!=='ground'&&Math.abs(hitv.n.y)<.5){const o=-(v.x*hitv.n.x+v.z*hitv.n.z);if(o>0){const k=(1-hitv.t/far)*Math.min(1,7*dt);v.addScaledVector(hitv.n,o*k*1.2);if(o>s*.8)v.y+=o*k*.8}}}
-let look_=0;function aimMarks(){look_++;for(const h of P.hands){const m=marks[h.i],next=inVR()||h.i===(turnH^1);if(sol()||h.line||h.arm||h.held||P.frozen||P.dead||spinning()||!next){m.visible=false;continue}if(look_%6===h.i*3){const t=assist(h.p,h.aim,.07,70),g=t?null:seek(h,rub()?62:95);h.spot=t?t.p:g;h.spotN=g?.n}if(!(m.visible=!!h.spot))continue;m.position.copy(h.spot);if(h.spotN){m.position.addScaledVector(h.spotN,.08);m.quaternion.setFromUnitVectors(a.set(0,0,1),h.spotN)}else m.quaternion.copy(CQ);m.scale.setScalar(Math.max(.7,m.position.distanceTo(P.head)*.05)*(1+.06*Math.sin(time.value*7)))}}
+let look_=0;function aimMarks(){look_++;for(const h of P.hands){const m=marks[h.i],next=inVR()||h.i===(turnH^1);if(!tet()&&!rub()||h.line||h.arm||h.held||P.frozen||P.dead||spinning()||!next){m.visible=false;continue}if(look_%6===h.i*3){const t=assist(h.p,h.aim,.07,70),g=t?null:seek(h,rub()?62:95);h.spot=t?t.p:g;h.spotN=g?.n}if(!(m.visible=!!h.spot))continue;m.position.copy(h.spot);if(h.spotN){m.position.addScaledVector(h.spotN,.08);m.quaternion.setFromUnitVectors(a.set(0,0,1),h.spotN)}else m.quaternion.copy(CQ);m.scale.setScalar(Math.max(.7,m.position.distanceTo(P.head)*.05)*(1+.06*Math.sin(time.value*7)))}}
 function shoot(h,auto=false){play('line');buzz(h.i,.5,30);const t=auto?null:assist(h.p,h.aim,.07,70);if(t&&(!ray(h.p,a.copy(t.p).sub(h.p).normalize(),t.p.distanceTo(h.p),hitv)||hitv.t>t.p.distanceTo(h.p)-t.r)){h.line={t,p:t.p,len:0,age:0,foe:true};t.tied=3.5;P.hit(t,.3,V(),'line');return}
   const got=seek(h);
   if(!got){h.line={miss:.18,p:h.p.clone().addScaledVector(h.aim,40),age:0};return}c.copy(heading()).multiplyScalar(P.easy?26:14).add(b.copy(P.vel).setY(0)).normalize();b.crossVectors(c,UP);const away=got.clone().sub(P.head),pull=got.clone().addScaledVector(b,-away.dot(b)*.82),l=pull.distanceTo(P.head);const low=got.y-floorAt(a.copy(P.head).lerp(got,.6).setY(P.head.y),hitv)-4;h.line={p:got,c:pull,len:l,want:Math.min(l*.9,Math.max(low-1,8,l*.45)),age:0};P.wall=null;for(const k of P.hands)k.stick=null;if(P.ground&&got.y>P.head.y+6){P.vel.y=Math.max(P.vel.y,8);P.ground=false}fx.sparks(got,8,HERO.tet.glow,5);P.on('line')}
@@ -191,9 +193,9 @@ function sense(dt){P.pingCd-=dt;P.ping=Math.max(0,P.ping-dt);if(P.ping<=0&&P.pin
   P.slow+=((P.ping>0?.22:1)-P.slow)*ease(14,dt)}
 function snare(){if(P.snare>0)return play('tick',null,.5);P.snare=7;play('line');play('leap',null,.6);let n=0;for(const t of P.targets()){if(t.gone||t.boss)continue;a.copy(t.p).sub(P.head);const l=a.length();if(l<26&&(l<6||a.dot(P.dir)/l>.55)){t.tied=6;t.wrapped=true;P.hit(t,1,V(0,0,0),'snare');n++}}for(let i=0;i<40;i++){a.copy(P.dir).add(V(rnd(-.45,.45),rnd(-.4,.4),rnd(-.45,.45))).multiplyScalar(rnd(12,34));fx.trail(P.head.clone().addScaledVector(a,rnd(.05,.6)),HERO.tet.glow,.45,.45)}P.on('snare',n)}
 function cling(dt,I){ // walls: grip in VR, or just run into one with the keys
-  for(const h of P.hands){if(!inVR())break;if(!h.grip||h.held||h.line||h.arm||h.near&&!rub()){h.stick=null;continue}if(!h.stick){for(const s of[h.aim,P.dir,c.copy(h.p).sub(P.head).normalize()])if(ray(P.head,s,1.5,hitv)&&Math.abs(hitv.n.y)<.5&&hitv.box!=='ground'&&hitv.t<1.2){h.stick=h.p.clone();P.wall=hitv.n.clone();buzz(h.i,.5,40);play('step');break}}}
+  for(const h of P.hands){if(!inVR())break;if(!h.grip||h.held||h.line||h.arm||h.near&&!rub()&&!plu()){h.stick=null;continue}if(!h.stick){for(const s of[h.aim,P.dir,c.copy(h.p).sub(P.head).normalize()])if(ray(P.head,s,1.5,hitv)&&Math.abs(hitv.n.y)<.5&&hitv.box!=='ground'&&hitv.t<1.2){h.stick=h.p.clone();P.wall=hitv.n.clone();buzz(h.i,.5,40);play('step');break}}}
   {P.wallCd=(P.wallCd||0)-dt;const go=-mv.z>.3&&!P.ground&&P.wallCd<0;if(!P.wall&&go&&ray(P.head,b.copy(P.dir).setY(0).normalize(),1.1,hitv)&&hitv.box!=='ground'&&!P.hands.some(h=>h.line)){P.wall=hitv.n.clone();P.rest_=0;play('step')}}
-  if(!P.wall)return false;if(inVR()&&!P.hands.some(h=>h.stick)){P.rest_=mv.x||mv.z?0:(P.rest_||0)+dt;if(P.rest_>.7){P.wall=null;return false}}
+  if(!P.wall)return false;if(inVR()&&!plu()&&!P.hands.some(h=>h.stick)){P.rest_=mv.x||mv.z?0:(P.rest_||0)+dt;if(P.rest_>.7){P.wall=null;return false}}
   if(!ray(P.head,b.copy(P.wall).negate(),1.9,hitv)){if(!ray(c.copy(P.head).setY(P.head.y-1.3),b,1.9,hitv)){P.vel.set(0,5,0).addScaledVector(P.wall,-5);P.wall=null;return false}}   // over the top
   if(I.upNow){const o=P.dir.dot(P.wall);P.vel.copy(P.dir);if(o<0)P.vel.addScaledVector(P.wall,-1.7*o);P.vel.multiplyScalar(15).addScaledVector(P.wall,7).addScaledVector(UP,9);P.wall=null;P.wallCd=.45;for(const h of P.hands)h.stick=null;play('leap',null,.8);return false}
   c.crossVectors(UP,P.wall);P.runT=Math.hypot(mv.x,mv.z)>.6?Math.min(1,(P.runT||0)+dt*.9):0;const rs=7+7*P.runT;a.set(0,-mv.z*rs,0).addScaledVector(c,mv.x*rs);if(P.runT&&(stepW+=dt*rs)>2.4){stepW=0;play('step',null,.8);buzz(stepS^=1,.25,20)}if(!inVR()&&(keys.KeyC||press.down))a.y=-8;const st=P.hands.filter(h=>h.stick);if(inVR()&&st.length){b.set(0,0,0);for(const h of st)b.sub(h.v);a.addScaledVector(b.divideScalar(st.length),1)}
@@ -247,6 +249,51 @@ function drawArms(dt){P.bigK=(P.bigK||0)+((P.big>0?1:0)-(P.bigK||0))*ease(7,dt);
     // the arm runs from your elbow to the back of the flying glove
     a.set(0,inVR()?0:-.12,inVR()?.45*P.scale:.75).applyQuaternion(h.q).add(h.p);c.copy(g.position).addScaledVector(b,-Math.min(l*.8,.3*s));arms[h.i].w=.05*P.scale*(1+P.bigK*.8);arms[h.i].set(a.clone(),c.clone(),1,0,A.stuck?Math.max(0,.22-A.age*.2):A.out?.12:.18*A.wob+.05);g.bend(A.kind==='fetch'&&A.out?.1:A.kind==='pull'?.55:1,dt)}
   P.sail+=((P.glide?1:0)-P.sail)*ease(P.glide?9:14,dt);sail.visible=P.sail>.03;if(sail.visible){sail.position.copy(P.head);sail.position.y+=1.16*P.scale;sail.position.addScaledVector(a.copy(P.dir).setY(0).normalize(),.5*P.scale);sail.rotation.set(P.dir.y*.3+Math.sin(time.value*9)*.02,Math.atan2(-P.dir.x,-P.dir.z),cl(-mv.x,-1,1)*.25,'YXZ');sail.scale.set(P.sail*P.scale*.8,P.sail*P.scale*(.8+.05*Math.sin(time.value*13)),P.scale*.8)}}
+/* ---------- Plumb: picks which way is down. Hold the button and you fall the way you point, onto walls too ---------- */
+const clear_=(o,t)=>{const l=t.p.distanceTo(o);return!ray(o,a.copy(t.p).sub(o).normalize(),l,hitv)||hitv.t>l-t.r-.5},fd=V(),fv=V();
+function plumb(dt,I,flat){const v=P.vel;P.light=100;
+  if(I.special)zeroG();
+  if(P.zero>0&&(P.zero-=dt)<=0){play('drop');P.shake=.5;for(const t of P.lifted){if(t.gone)continue;P.hit(t,t.boss?5:5,V(0,t.boss?0:-46,0),'punch');fx.ring(t.p,HERO.plu.color,5,.35)}P.lifted=[]}
+  for(const h of P.hands){if(!h.fire||h.held){h.used=false;h.pull=false;continue}
+    if(!h.was.fire){const o=inVR()?h.p:P.head,t=assist(o,inVR()?h.aim:P.dir,inVR()?.1:.07,62);
+      if(t&&clear_(o,t)){h.used=true;crush(h,t)}else{h.pull=true;P.wall=null;P.wallCd=.35;for(const k of P.hands)k.stick=null;play('sink',null,.8);buzz(h.i,.7,50);fx.ring(P.head,HERO.plu.color,3.5,.35,(inVR()?h.aim:P.dir).clone())}}}
+  fd.set(0,0,0);let n=0;for(const h of P.hands)if(h.pull&&h.fire){fd.add(inVR()?h.aim:P.dir);n++}P.falling=n>0&&fd.lengthSq()>.05;
+  if(P.falling&&!P.wall){fd.normalize();if(P.ground&&fd.y>-.45){v.y=Math.max(v.y,6);P.ground=false}
+    const s=v.dot(fd);fv.copy(v).addScaledVector(fd,-s);v.addScaledVector(fv,-ease(2.4,dt));v.addScaledVector(fd,cl(46-s,0,1)*(n>1?46:36)*dt);v.addScaledVector(flat,-mv.z*7*dt);
+    if(Math.random()<dt*40)fx.trail(a.copy(P.head).addScaledVector(fd,rnd(1,4)).add(c.set(rnd(-2,2),rnd(-2,2),rnd(-2,2))),HERO.plu.glow,.3,.4);if(Math.random()<dt*12)buzz(P.hands[0].pull?0:1,cl(s/60,.1,.5),25);
+    // a wall in the way is a floor now
+    if(!P.ground&&ray(P.head,fd,Math.max(1.3,s*dt+1.2),hitv)&&hitv.box!=='ground'&&Math.abs(hitv.n.y)<.5&&!(P.wallCd>0&&s<6)){P.wall=hitv.n.clone();P.wallCd=0;if(s>12){play('land',null,.7);fx.ring(hitv.p,HERO.plu.color,4+s*.12,.4,hitv.n);for(const t of [...P.targets()])if(!t.boss&&t.p.distanceTo(hitv.p)<8)P.hit(t,3,c.copy(hitv.n).multiplyScalar(20),'nova')}v.set(0,0,0);for(const h of P.hands)h.pull=false}
+    else return true}
+  if(cling(dt,I))return true;
+  if(!P.ground&&!mv.x&&!mv.z){const k=Math.exp(-.9*dt);v.x*=k;v.z*=k}      // let go and you slow down as you float
+  if(I.upNow&&P.ground){v.y=12;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}
+  return false}
+// one robot suddenly weighs as much as a lorry
+function crush(h,t){play('sink');play('punch',t.p,.8);buzz(h.i,1,80);P.hit(t,t.boss?2.2:2.7,V(0,t.boss?0:-40,0),'punch');fx.ring(t.p,HERO.plu.color,t.r*3.4,.35);for(let i=0;i<10;i++)fx.trail(a.copy(t.p).add(c.set(rnd(-1.5,1.5),rnd(1,7),rnd(-1.5,1.5))),HERO.plu.glow,.4,.4);P.on('crush',t)}
+function zeroG(){if(P.snare>0)return play('tick',null,.5);P.snare=12;P.zero=1.7;P.lifted=[];play('sink');play('leap',null,.8);fx.ring(P.head,HERO.plu.color,44,.9);buzz(0,.8,120);buzz(1,.8,120);
+  for(const t of[...P.targets()]){if(t.gone||t.p.distanceTo(P.head)>44)continue;P.lifted.push(t);if(!t.boss){P.hit(t,.4,V(rnd(-1,1),7.5,rnd(-1,1)),'zero');t.tied=2.4;t.wrapped=true}}for(const s of P.shots())if(!s.mine&&s.p.distanceTo(P.head)<44)s.gone=true;P.on('zero',P.lifted.length)}
+P.lifted=[];P.zero=0;P.dropT=0;
+
+/* ---------- Klaxon: sound. Every blast from a hand hits what is in front of it and kicks you the other way ---------- */
+function boomer(h){const dir=fd.copy(inVR()?h.aim:P.dir).normalize(),o=fv.copy(h.p),v=P.vel;h.cd=.4;h.jab=inVR()?0:.6;let n=0;
+  for(const t of[...P.targets()]){if(t.gone)continue;c.copy(t.p).sub(o);const l=c.length();if(l>46+t.r||Math.acos(cl(c.dot(dir)/l,-1,1))-Math.atan(t.r/l)>.3||!clear_(o,t))continue;n++;P.hit(t,t.boss?1.7:3.3*(1-l/130),a.copy(t.p).sub(o).normalize().multiplyScalar(t.boss?0:15-l*.1).add(d.set(0,3,0)),'punch')}
+  for(const s of P.shots()){if(s.gone||s.mine)continue;c.copy(s.p).sub(o);const l=c.length();if(l<20&&c.dot(dir)/l>.8){s.mine=true;s.t=4;s.v.copy(dir).multiplyScalar(46)}}
+  for(const t of cars){if(t.held||t.gone||t.drive||t.mass>20)continue;c.copy(t.p).sub(o);const l=c.length();if(l<13&&c.dot(dir)/l>.75){t.rest=false;t.v.copy(dir).multiplyScalar(17-l*.6);t.v.y=Math.max(5,t.v.y);t.w.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));t.thrown=2}}
+  for(let i=0;i<3;i++)fx.ring(a.copy(o).addScaledVector(dir,1.2+i*2.6),HERO.kla.color,1.5+i*1.7,.22+i*.09,dir);
+  play('blast',null,.9,rnd(.92,1.08));buzz(h.i,1,70);
+  // the kick. Hitting something, or standing with your hand level, holds you steadier
+  let k=P.ground&&dir.y>-.35?0:n?5:15;if(!inVR()&&dir.y>-.5)k=0;if(k){c.copy(dir).negate();const s=v.dot(c);if(s<0)v.addScaledVector(c,-s*.8);v.addScaledVector(c,k*cl(1.15-Math.max(0,s)/42,0,1));if(v.y>1)P.ground=false;P.wall=null;P.wallCd=.3}P.on('blast',n)}
+function klaxon(dt,I,flat,rt){const v=P.vel;P.light=100;P.hopCd=(P.hopCd||0)-dt;
+  if(I.special){if(P.snare>0)play('tick',null,.5);else{P.snare=14;P.dropT=.55;play('sink',null,1);buzz(0,.6,400);buzz(1,.6,400)}}
+  if(P.dropT>0){if(Math.random()<dt*60)fx.trail(a.copy(P.head).add(c.set(rnd(-4,4),rnd(-3,3),rnd(-4,4))),HERO.kla.glow,.5,.3);if((P.dropT-=dt)<=0)bassDrop()}
+  if(!inVR())for(const h of P.hands)if(!h.fire)h.used=false;
+  for(const h of P.hands){if(inVR())h.jab=0;if(h.fire&&!h.held&&h.cd<=0&&!spinning())boomer(h)}
+  if(cling(dt,I)){P.hopCd=.25;return true}
+  if(I.up&&P.hopCd<=0&&(P.ground||!P.wall)){const g=P.ground;P.hopCd=.44;P.ground=false;v.y=Math.min(23,Math.max(v.y,-3)+(g?15:13));a.copy(flat).multiplyScalar(-mv.z).addScaledVector(rt,mv.x);const s=Math.max(0,a.dot(c.copy(v).setY(0)));v.addScaledVector(a,11*cl(1.1-s/36,0,1));fx.ring(P.feet,HERO.kla.color,5,.35);play('blast',null,.6,.75);buzz(0,.5,40);buzz(1,.5,40);
+    for(const t of[...P.targets()])if(!t.gone&&!t.boss&&t.p.y<P.feet.y+1&&t.p.distanceTo(P.feet)<8)P.hit(t,1.5,a.copy(t.p).sub(P.feet).setLength(18),'punch');P.on('hop')}
+  return false}
+function bassDrop(){const p=P.head.clone();play('drop');P.shake=.8;for(const s of[16,32,50])fx.ring(p,HERO.kla.color,s,.35+s/70);fx.flash(p,HERO.kla.color,50,.4);buzz(0,1,200);buzz(1,1,200);P.vel.y=Math.max(P.vel.y,17);P.ground=false;
+  for(const t of[...P.targets()]){const l=t.p.distanceTo(p);if(t.gone||l>50)continue;P.hit(t,t.boss?7:8*(1-l/95),t.p.clone().sub(p).setLength(38),'nova');if(!t.gone)t.tied=4}for(const s of P.shots())if(!s.mine&&s.p.distanceTo(p)<50)s.gone=true;P.on('drop_')}
 /* ---------- every moment ---------- */
 const reachOut=h=>h.p.distanceTo(d.copy(P.head).setY(P.head.y-.28))/P.scale;      // how far from your chest a fist is
 let stepD=0,fallV=0,jumpT=0;
@@ -263,9 +310,11 @@ export function tick(dt){look();
     if(!P.fly&&inVR()&&P.ground&&P.hands.some(h=>h.fly&&reachOut(h)>.44&&h.aim.y>-.35)){P.fly=true;P.ground=false;v.y=10;play('leap',null,.7)}
     if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)nova()}
   else if(rub()){if(stretchy(dt,I,flat))g=false}
+  else if(plu()){if(plumb(dt,I,flat))g=false}
+  else if(kla()){if(klaxon(dt,I,flat,rt))g=false}
   else{sense(dt);if(I.special)snare();if(cling(dt,I))g=false;else if(I.upNow&&P.ground){v.y=12;jumpT=.32;P.ground=false;v.addScaledVector(flat,-mv.z*4);play('leap',null,.6)}else if(I.up&&jumpT>0){jumpT-=dt;v.y+=30*dt}else jumpT=0;heading();swing(dt);rhythm(dt);P.light=100}
   if(!tet())P.slow=1;
-  if(g){v.y-=(sol()?20:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:P.easy&&tet()?14:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
+  if(g){v.y-=(sol()?20:plu()?9:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:P.easy&&tet()?14:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
     if(P.ground){const k=ease(12,dt);v.x+=(a.x-v.x)*k;v.z+=(a.z-v.z)*k}else{const s=Math.hypot(v.x,v.z);v.x+=a.x*dt*1.4;v.z+=a.z*dt*1.4;const n=Math.hypot(v.x,v.z),m=Math.max(s,13);if(n>m){v.x*=m/n;v.z*=m/n}if(!P.hands.some(h=>h.line)){const k=Math.exp(-.22*dt);v.x*=k;v.z*=k}}}
   v.clampLength(0,96);fallV=-v.y;
   // move in small steps so nothing is ever flown through
