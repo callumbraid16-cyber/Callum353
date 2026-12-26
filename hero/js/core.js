@@ -27,11 +27,13 @@ export const pic=(f,{srgb=true,rep=true}={})=>{const t=loader.load('./tex/'+f+'.
 
 /* the sky picture, and the light it gives: where the sun is in the picture is where the sunlight comes from */
 export const SUN=V(.42,.74,.52).normalize();
-export async function makeSky(){const[big,small]=await Promise.all(['sky','sky_s'].map(f=>loader.loadAsync('./tex/'+f+'.jpg')));
+let skyNow='',skyT=[];
+export async function makeSky({name='sky',u=.592,el=.86,sun=0xfff0d8,power=3.4,env=1.5,bg=1.1,haze=HAZE,expo=1.05}={}){if(name===skyNow)return;skyNow=name;const[big,small]=await Promise.all([name,name+'_s'].map(f=>loader.loadAsync('./tex/'+f+'.jpg')));for(const t of skyT)t.dispose();
   for(const t of[big,small]){t.colorSpace=T.SRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping}
-  const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(small).texture;scene.environmentIntensity=1.5;scene.background=big;scene.backgroundIntensity=1.1;pm.dispose();
-  const u=.592,az=(u-.5)*2*Math.PI,el=.86;SUN.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
-  const s=new T.DirectionalLight(0xfff0d8,3.4);s.position.copy(SUN).multiplyScalar(1100);scene.add(s,s.target);s.castShadow=true;const c=s.shadow.camera;c.left=c.bottom=-640;c.right=c.top=640;c.near=50;c.far=2400;s.shadow.mapSize.setScalar(4096);s.shadow.bias=-.0006;s.shadow.normalBias=.35;sun_=s}
+  const pm=new T.PMREMGenerator(renderer);const rt=pm.fromEquirectangular(small);scene.environment=rt.texture;scene.environmentIntensity=env;scene.background=big;scene.backgroundIntensity=bg;pm.dispose();small.dispose();skyT=[big,rt];scene.fog.color.set(haze);renderer.toneMappingExposure=expo;
+  const az=(u-.5)*2*Math.PI;SUN.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
+  if(sun_){sun_.color.set(sun);sun_.intensity=power;return}
+  const s=new T.DirectionalLight(sun,power);s.position.copy(SUN).multiplyScalar(1100);scene.add(s,s.target);s.castShadow=true;const c=s.shadow.camera;c.left=c.bottom=-640;c.right=c.top=640;c.near=50;c.far=2400;s.shadow.mapSize.setScalar(4096);s.shadow.bias=-.0006;s.shadow.normalBias=.35;sun_=s}
 
 // how much of the city gets shadows, in metres from the middle
 export function sunSize(n){const s=sun_;if(!s)return;const c=s.shadow.camera;s.position.copy(SUN).multiplyScalar(n*1.72);c.left=c.bottom=-n;c.right=c.top=n;c.near=50;c.far=n*3.75;c.updateProjectionMatrix();s.shadow.bias=n>900?-.0004:-.0006;s.shadow.normalBias=n>900?.8:.35;renderer.shadowMap.needsUpdate=true}let sun_;

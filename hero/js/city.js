@@ -1,10 +1,15 @@
 // The cities, each built from a seed so it is always the same. Also what you can bump into.
-import {T,V,cl,lerp,seeded,scene as world,sunSize,pic,lite,mergeGeometries,part,block,cyl,ball,pill,soft,metal,melt,time,HAZE,screen,touch} from './core.js';
+import {T,V,cl,lerp,seeded,scene as world,sunSize,makeSky,dot,paintM,pic,lite,mergeGeometries,part,block,cyl,ball,pill,soft,metal,melt,time,HAZE,screen,touch} from './core.js';
 import {GLTFLoader} from 'loader';
 /* the maps. pitch: metres from one block to the next, n: blocks run from -n to n, top: how high you can go,
    time: how much longer missions last, roof and reach: how high and how far away their roofs are, near: how far away cars and people move closer */
 export const MAPS={heights:{name:'Halcyon Heights',seed:41,pitch:72,road:20,n:7,top:640,time:1,roof:1,reach:[190,120],near:340,bin:280,fog:.00082,shade:640,hills:1500,sign:1},
-  titan:{name:'Titan Bay',seed:77,pitch:150,road:40,n:8,top:1250,time:1.7,roof:2.4,reach:[330,240],near:520,bin:640,fog:.00052,shade:1500,hills:2350,sign:3.2}};
+  titan:{name:'Titan Bay',seed:77,pitch:150,road:40,n:8,top:1250,time:1.7,roof:2.4,reach:[330,240],near:520,bin:640,fog:.00052,shade:1500,hills:2350,sign:3.2},
+  // these two are modelled in Blender (tools/maps.py): kit is the file with their blocks
+  ember:{name:'Ember Mesa',kit:'ember',seed:12,pitch:120,road:34,n:5,top:900,time:1.35,roof:1.6,reach:[230,170],near:430,bin:460,fog:.0005,shade:960,sea:0x1f6a70,
+    sky:{name:'sky_ember',u:.6,el:.52,sun:0xffd3a0,power:4.4,env:1.5,bg:1.15,haze:0xc4b4b4,expo:1.02}},
+  vesper:{name:'Vesper Port',kit:'vesper',night:true,seed:31,pitch:100,road:30,n:6,top:950,time:1.3,roof:1.7,reach:[220,160],near:390,bin:460,fog:.00075,shade:900,sea:0x0a1a3a,
+    sky:{name:'sky_vesper',u:.62,el:.8,sun:0x8fa6ff,power:1.1,env:3.4,bg:1.3,haze:0x2c1c40,expo:1.15}}};
 export let MAP=MAPS.heights,PITCH=72,ROAD=20,N=7,EDGE=0;export const WATER=-5;
 let scene=new T.Group();world.add(scene);         // everything in the city goes in here, so a map can be taken away again
 export const HQ={x:0,z:0,y:0},boxes=[];
@@ -39,9 +44,36 @@ class Heap{constructor(m,shadow=true){this.m=m;this.shadow=shadow;this.bins=new 
   done(){for(const B of this.bins.values()){const g=new T.BufferGeometry();for(const[k,a,s]of[['position',B.p,3],['normal',B.n,3],['uv',B.u,2],['color',B.c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));g.setIndex(B.i);const o=new T.Mesh(g,this.m);o.castShadow=this.shadow;o.receiveShadow=true;o.matrixAutoUpdate=false;scene.add(o)}}}
 const wallM=(n,o={})=>new T.MeshStandardMaterial({map:pic(n),normalMap:pic(n+'_n',{srgb:false}),roughnessMap:pic(n+'_r',{srgb:false}),metalnessMap:pic(n+'_r',{srgb:false}),roughness:1,metalness:1,vertexColors:true,...o});
 const plain=(n,o={})=>new T.MeshStandardMaterial({map:pic(n),roughness:.95,metalness:0,vertexColors:true,...o});
-let H,mats;
+let H,mats;const kitMats={};
 const makeMats=()=>({brick:wallM('brick'),deco:wallM('deco'),glass:wallM('glass',{envMapIntensity:1.9,color:0xffffff}),grid:wallM('grid'),shops:wallM('shops'),stone:plain('roof',{color:0xffffff}),roof:plain('roof'),road:plain('road',{color:0xa8abb2}),pave:plain('pave',{color:0xc9c6c0}),
   grass:new T.MeshStandardMaterial({color:0x5e8240,roughness:1,vertexColors:true}),line:new T.MeshStandardMaterial({color:0xd8d6cc,roughness:.9,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})});
+// the two Blender cities have their own walls. glow is light itself, and pool is the light a lamp throws on the ground
+const flat=(c,rough=.85,metal=0)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,vertexColors:true});
+const litM=(n,o)=>{const m=wallM(n,{emissive:0xffffff,emissiveMap:pic(n+'_e'),emissiveIntensity:1.7,...o});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor.rgb;')};m.customProgramCacheKey=()=>'lit';return m};   // each building has its own colour of light
+const makeKitMats=()=>MAP.night?{neon:litM('neon'),flats:litM('flats'),shops:wallM('shops',{emissive:0xffffff,emissiveMap:pic('shops'),emissiveIntensity:.95}),panel:flat(0x59637c,.6,.25),paint:flat(0xffffff,.6,.1),glow:new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),
+    pool:new T.MeshBasicMaterial({map:dot,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}),stone:plain('roof',{color:0x596074}),road:plain('road',{color:0x565d70,roughness:.42,metalness:.25}),pave:plain('pave',{color:0x6c7284,roughness:.6}),grass:flat(0x24443a,1),line:new T.MeshStandardMaterial({color:0x9aa0b4,roughness:.7,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})}
+  :{cliff:wallM('cliff',{metalness:0}),carve:wallM('carve',{metalness:0}),adobe:wallM('adobe',{metalness:0}),sand:plain('sand',{color:0xffffff}),plaster:flat(0xcda07c,.95),paint:flat(0xffffff,.85),stone:plain('roof',{color:0xc08a68}),road:plain('road',{color:0xc49a7c}),pave:plain('pave',{color:0xd6a27c}),grass:plain('sand',{color:0xffe6cc}),line:new T.MeshStandardMaterial({color:0xf0dcc0,roughness:.9,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})};
+/* a kit from Blender: every block's faces by material, what you can bump into, and its flat roofs */
+const kits={};async function loadKit(n){if(kits[n])return kits[n];const g=await new GLTFLoader().loadAsync(`./maps/${n}.glb`),K={};g.scene.updateMatrixWorld(true);
+  for(const o of g.scene.children){const u=o.userData,k=K[o.name]={name:o.name,tall:u.tall||0,w:u.w||1,top:u.top||0,boxes:JSON.parse(u.boxes||'[]'),roofs:JSON.parse(u.roofs||'[]'),parts:[]};
+    o.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes,c=a.color,C=new Float32Array(c.count*3);for(let i=0;i<c.count;i++){C[i*3]=c.getX(i);C[i*3+1]=c.getY(i);C[i*3+2]=c.getZ(i)}k.parts.push({mat:m.material.name,p:a.position.array,n:a.normal.array,u:a.uv.array,c:C,i:m.geometry.index.array})})}
+  return kits[n]=K}
+const TURN=[[1,0],[0,1],[-1,0],[0,-1]];
+// puts a block down at x,z, turned q quarter turns
+function lay(k,x,z,q=0){const[c,s]=TURN[q%4],X=(a,b)=>a*c+b*s,Z=(a,b)=>b*c-a*s;
+  const li=MAP.night?any([[1,1,1],[.55,.7,1],[1.1,.75,.5],[.3,.32,.4],[.75,.6,.95],[.45,.85,.85],[.18,.18,.22]]):W3;
+  for(const P of k.parts){const w=P.mat==='neon'||P.mat==='flats'?li:W3,B=H[P.mat].bin(x,z),o=B.p.length/3,n=P.p.length/3;for(let i=0;i<n;i++){const a=i*3;B.p.push(X(P.p[a],P.p[a+2])+x,P.p[a+1],Z(P.p[a],P.p[a+2])+z);B.n.push(X(P.n[a],P.n[a+2]),P.n[a+1],Z(P.n[a],P.n[a+2]));B.u.push(P.u[i*2],1-P.u[i*2+1]);B.c.push(P.c[a]*w[0],P.c[a+1]*w[1],P.c[a+2]*w[2])}for(const i of P.i)B.i.push(i+o)}
+  for(const[x0,x1,y0,y1,z0,z1,tag]of k.boxes){const a=X(x0,z0),b=X(x1,z1),d=Z(x0,z0),e=Z(x1,z1);solid(Math.min(a,b)+x,Math.max(a,b)+x,y0,y1,Math.min(d,e)+z,Math.max(d,e)+z,tag)}
+  for(const[a,b,y,w,d]of k.roofs)roofs.push({x:X(a,b)+x,z:Z(a,b)+z,y,w:q%2?d:w,d:q%2?w:d,kind:'kit'})}
+const geo=P=>{const g=new T.BufferGeometry();for(const[k,a,s]of[['position',P.p,3],['normal',P.n,3],['uv',P.u.map((v,i)=>i%2?1-v:v),2],['color',P.c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s));g.setIndex([...P.i]);return g};
+let K_=null,last_='';
+function kitBlock(x,z,i,j,far){if(!far){lay(K_.hq,x,z);HQ.y=K_.hq.top+.02;return}
+  const L=Object.values(K_).filter(k=>k.tall&&k.name!==last_&&(far<2.3?k.tall>=130:far<4.2?k.tall>=45:k.tall<205));let t=R()*L.reduce((s,k)=>s+k.w,0),k=L[0];for(const q of L){k=q;if((t-=q.w)<0)break}last_=k.name;lay(k,x,z,Math.floor(R()*4))}
+// what crosses the streets: stone arches in Ember Mesa, the raised railway in Vesper Port. The two middle streets stay clear for the giant crane
+function crossings(){if(MAP.night){for(const j of[2,-4])for(let i=-N;i<=N;i++){lay(K_.span,i*PITCH,(j+.5)*PITCH);if((i+j+20)%5===0)lay(K_.train,i*PITCH+20,(j+.5)*PITCH)}for(const i of[3,-4])for(let j=-N;j<=N;j++){lay(K_.span,(i+.5)*PITCH,j*PITCH,1);if((i+j+20)%6===1)lay(K_.train,(i+.5)*PITCH,j*PITCH,1)}}
+  else for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){if(i<N&&i!==0&&i!==-1&&R()<.3)lay(K_.span,(i+.5)*PITCH,j*PITCH+r(-24,24));if(j<N&&R()<.16)lay(K_.span,i*PITCH+r(-24,24),(j+.5)*PITCH,1)}
+  for(const P of K_.ring.parts){const m=new T.Mesh(geo(P),H[P.mat].m);m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m)}}
+function lightPool(x,z,s,c,y=.3){H.pool.quad([x-s,y,z+s],[x+s,y,z+s],[x+s,y,z-s],[x-s,y,z-s],[0,1,0],[0,0,1,1],c)}
 // four walls of a box. bw and bh: how many metres one copy of the picture covers
 function walls(h,x0,x1,y0,y1,z0,z1,bw,bh,col,low=1){const o=Math.floor(R()*4)/4,v=Math.floor(R()*4)/4,b=(y1-y0)/bh,U=l=>o+l/bw,w=x1-x0,d=z1-z0;
   h.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],[o,v,U(w),v+b],col,low);h.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],[o,v,U(w),v+b],col,low);
@@ -89,29 +121,30 @@ const trees=[],lamps=[];
 export const PARK={x:0,z:0};
 function wipe(){for(const L of[boxes,roofs,giants,cars,people.list,trees,lamps,tiles,SLOTS,HEAVY])L.length=0;grid.clear();
   scene.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.material.isMeshBasicMaterial){o.material.map?.dispose();o.material.dispose()}});world.remove(scene);scene=new T.Group();world.add(scene)}
-export async function build(id='heights'){wipe();MAP=MAPS[id]||MAPS.heights;MAP.id=id;PITCH=MAP.pitch;ROAD=MAP.road;N=MAP.n;EDGE=N*PITCH+PITCH/2+6;PARK.x=2*PITCH;PARK.z=-PITCH*1.5;R=seeded(MAP.seed);world.fog.density=MAP.fog;sunSize(MAP.shade);const huge=MAP.id==='titan';mats??=makeMats();
-  H={};for(const k in mats)H[k]=new Heap(mats[k],!['roof','road','pave','grass','line'].includes(k));
+export async function build(id='heights'){wipe();MAP=MAPS[id]||MAPS.heights;MAP.id=id;PITCH=MAP.pitch;ROAD=MAP.road;N=MAP.n;EDGE=N*PITCH+PITCH/2+6;PARK.x=2*PITCH;PARK.z=-PITCH*1.5;R=seeded(MAP.seed);world.fog.density=MAP.fog;await makeSky(MAP.sky);sunSize(MAP.shade);const huge=MAP.id==='titan',kit=!!MAP.kit;if(kit){K_=await loadKit(MAP.kit);last_=''}
+  const M=kit?kitMats[MAP.id]??=makeKitMats():mats??=makeMats();H={};for(const k in M)H[k]=new Heap(M[k],!['roof','road','pave','grass','line','glow','pool'].includes(k));
   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const s=EDGE/3*2,x=i*s,z=j*s;top(H.road,x-s/2,x+s/2,0,z-s/2,z+s/2,9,W3)}
   walls(H.stone,-EDGE,EDGE,WATER-4,0,-EDGE,EDGE,8,8,[.5,.5,.5]);
   for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*PITCH,z=j*PITCH,h=(PITCH-ROAD)/2,park=i===2&&(j===-1||j===-2)||i===-5&&(j===3||j===4)||i===5&&j===5||i===-4&&j===-5||huge&&i===-1&&j===3;
-    crate(H.pave,x-h,x+h,-.1,.18,z-h,z+h,5,W3);
+    crate(H.pave,x-h,x+h,-.1,.18,z-h,z+h,5,W3);if(kit&&!MAP.night)top(H.sand,x-h+3.5,x+h-3.5,.2,z-h+3.5,z+h-3.5,16,W3);
     // lines on the road
     const Y=[.95,.72,.2],da=lite&&huge?2:1;for(const s of[-1,1]){if(s>0&&i===N&&j===N)continue;}
     if(i<N){const c=x+PITCH/2;for(let k=-h+3;k<h-3;k+=6*da)top(H.line,c-.08,c+.08,.02,z+k,z+k+3*da,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3*da)top(H.line,c+k,c+k+.65*da,.02,z+e*(h-1.4)-1.2,z+e*(h-1.4)+1.2,4,W3)}
     if(j<N){const c=z+PITCH/2;for(let k=-h+3;k<h-3;k+=6*da)top(H.line,x+k,x+k+3*da,.02,c-.08,c+.08,4,Y);for(const e of[-1,1])for(let k=-ROAD/2+1;k<ROAD/2-.6;k+=1.3*da)top(H.line,x+e*(h-1.4)-1.2,x+e*(h-1.4)+1.2,.02,c+k,c+k+.65*da,4,W3)}
-    if(park){top(H.grass,x-h+3,x+h-3,.24,z-h+3,z+h-3,6,W3);for(let k=0;k<(huge?70:20);k++){const a=r(-h+5,h-5),b=r(-h+5,h-5);if(Math.hypot(a,b)>7)trees.push([x+a,z+b,r(.9,1.5)])}top(H.pave,x-h,x+h,.27,z-1.6,z+1.6,5,W3);top(H.pave,x-1.6,x+1.6,.28,z-h,z+h,5,W3);continue}
+    if(park){top(H.grass,x-h+3,x+h-3,.24,z-h+3,z+h-3,6,W3);for(let k=0;k<(huge?70:kit?34:20);k++){const a=r(-h+5,h-5),b=r(-h+5,h-5);if(Math.hypot(a,b)>7)trees.push([x+a,z+b,r(.9,1.5)])}top(H.pave,x-h,x+h,.27,z-1.6,z+1.6,5,W3);top(H.pave,x-1.6,x+1.6,.28,z-h,z+h,5,W3);continue}
     for(const s of[-1,1])for(const t of huge?[-.8,-.45,-.1,.25,.6,.9]:[-.55,.1,.7]){if(R()<.8)trees.push([x+s*(h-1.6),z+t*h,r(.55,.8)]);if(R()<.7)trees.push([x+t*h,z+s*(h-1.6),r(.5,.75)])}
-    lamps.push([x-h+1,z-h+1,Math.PI/4*3],[x+h-1,z+h-1,-Math.PI/4]);
+    lamps.push([x-h+1,z-h+1,Math.PI/4*3],[x+h-1,z+h-1,-Math.PI/4]);if(MAP.night){lamps.push([x+h-1,z-h+1,Math.PI/4],[x-h+1,z+h-1,-Math.PI/4*3]);for(const a of[-1,1])for(const b of[-1,1])lightPool(x+a*(h+.4),z+b*(h+.4),11,[.42,.3,.16]);for(let k=0;k<3;k++){const c=any([[.03,.3,.28],[.34,.03,.17],[.05,.1,.38],[.32,.16,.03]]),a=r(-h,h),s=R()<.5?-1:1;R()<.5?lightPool(x+a,z+s*(h+3),r(9,15),c,.05):lightPool(x+s*(h+3),z+a,r(9,15),c,.05)}}
     const far=Math.hypot(i,j);
     if(huge){titanBlock(x,z,i,j,far);continue}
+    if(kit){kitBlock(x,z,i,j,far);continue}
     if(!far){const a=tower(x,z,42,42,98,'deco');roofs.pop();let y=a.y;walls(H.deco,-9,9,y,y+84,-9,9,12,14,W3);solid(-9,9,y,y+84.35,-9,9,'wall');y+=84;crate(H.stone,-12,12,y-1.2,y,-12,12,6,[.8,.77,.7]);solid(-12,12,y-1.2,y,-12,12,'hq');top(H.roof,-11.8,11.8,y+.02,-11.8,11.8,5,W3);HQ.y=y+.02;continue}
     const big=cl(235-far*27+r(-45,70),26,300),kinds=far<4.6?['glass','deco','glass','grid']:['brick','brick','grid','deco','glass'];
     if(far<4.6&&R()<.6)tower(x,z,r(33,42),r(33,42),big,any(kinds));
     else if(R()<.5){const s=R()<.5;for(const e of[-1,1])tower(x+(s?e*11.6:0),z+(s?0:e*11.6),s?21:42,s?42:21,big*r(.5,1),any(kinds))}
     else for(const a of[-1,1])for(const b of[-1,1]){if(R()<.08){trees.push([x+a*11,z+b*11,1.5]);continue}tower(x+a*11.6,z+b*11.6,21,21,big*r(.4,.95),any(kinds))}}
-  if(huge)bridges();
+  if(huge)bridges();if(kit)crossings();
   for(const h of Object.values(H))h.done();
-  clutter();plants();sea();await traffic();crowd();return MAP}
+  if(!kit)clutter();homeRoof();plants();sea();await traffic();crowd();return MAP}
 function titanBlock(x,z,i,j,far){
   if(!far){const f=giant(x,z,100,100,392,'deco',false);roofs.pop();giants.pop();let y=f.y;for(const[s,h]of[[22,84],[14,70],[9,42]]){walls(H.deco,-s,s,y,y+h,-s,s,12,14,W3);solid(-s,s,y-1,y+h+.4,-s,s,'wall');y+=h;crate(H.stone,-s-.8,s+.8,y-1.6,y,-s-.8,s+.8,6,[.86,.82,.75])}
     crate(H.stone,-12,12,y-1.2,y,-12,12,6,[.8,.77,.7]);under(H.stone,-12,12,y-1.2,-12,12,6,[.6,.58,.54]);solid(-12,12,y-1.2,y,-12,12,'hq');top(H.roof,-11.8,11.8,y+.02,-11.8,11.8,5,W3);HQ.y=y+.02;return}
@@ -139,18 +172,25 @@ function clutter(){const tank=mergeGeometries([part(cyl(1.6,1.7,3,14),0x7a5236,{
   const ads=[['HALCYON','HEIGHTS','#f4efe0','#c2452d'],['RIVER','RADIO 88','#143a4a','#f0c14a'],['FIZZWELL','drink it cold','#e8f1ea','#1c7a63'],['NORTHLINE','trams every 5 min','#e4b13c','#21303c'],['OKO','noodles till late','#b83a34','#fbeede']];
   roofs.filter(f=>f.y>25&&f.y<120*MAP.roof**1.3&&f.w>14*MAP.sign).sort(()=>R()-.5).slice(0,lite?10:18).forEach((f,i)=>{const[a,b,bg,fg]=ads[i%ads.length],s=screen(12,5,512,{toneMapped:true,fog:true,transparent:false,color:0xd8d8d8});s.draw((g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.fillRect(14,14,w-28,6);g.fillRect(14,h-20,w-28,6);g.textAlign='center';g.font='900 92px "Barlow Condensed",Impact,sans-serif';g.fillText(a,w/2,115,w-60);g.font='600 42px "Barlow Condensed",sans-serif';g.fillText(b,w/2,170,w-60)});
     const g=new T.Group(),q=i%4*Math.PI/2;s.m.position.set(0,5,.14);const back=melt([part(new T.BoxGeometry(12.3,5.3,.2),0x3a3d40,{p:[0,5,0]}),...[-4.5,0,4.5].map(x=>part(new T.BoxGeometry(.2,4,.2),0x3a3d40,{p:[x,1.5,-.4]}))]);back.castShadow=true;g.add(back,s.m);const off=(i%2?f.w:f.d)/2-1.2;g.position.set(f.x+Math.sin(q)*off,f.y,f.z+Math.cos(q)*off);g.rotation.y=q;g.scale.setScalar(MAP.sign);g.updateMatrixWorld();scene.add(g)});
-  const pad=new T.Mesh(mergeGeometries([new T.RingGeometry(4.2,4.6,56),new T.RingGeometry(3.1,3.2,56),new T.PlaneGeometry(.5,3.2).translate(-.95,0,0),new T.PlaneGeometry(.5,3.2).translate(.95,0,0),new T.PlaneGeometry(1.9,.5)].map(g=>{g=g.toNonIndexed();return g})),new T.MeshStandardMaterial({color:0xf0e6cf,roughness:.9}));pad.rotation.x=-Math.PI/2;pad.position.set(0,HQ.y+.03,3);pad.receiveShadow=true;scene.add(pad);
+}
+// the landing ring and the mast on your own roof
+function homeRoof(){
+  const pad=new T.Mesh(mergeGeometries([new T.RingGeometry(4.2,4.6,56),new T.RingGeometry(3.1,3.2,56),new T.PlaneGeometry(.5,3.2).translate(-.95,0,0),new T.PlaneGeometry(.5,3.2).translate(.95,0,0),new T.PlaneGeometry(1.9,.5)].map(g=>{g=g.toNonIndexed();return g})),new T.MeshStandardMaterial({color:0xf0e6cf,roughness:.9,emissive:MAP.night?0x1fd8c4:0,emissiveIntensity:.9}));pad.rotation.x=-Math.PI/2;pad.position.set(0,HQ.y+.03,3);pad.receiveShadow=true;scene.add(pad);
   // the Beacon: the hero tower's mast
   const b=melt([part(cyl(.25,.7,26,10),0xd8d4c8,{p:[0,13,0]}),part(ball(1.3,20,14),0xe88a4a,{p:[0,26.5,0]}),...[8,14,20].map(y=>part(new T.TorusGeometry(1.1-y*.03,.09,6,24),0xd8d4c8,{p:[0,y,0],r:[Math.PI/2,0,0]}))]);b.position.set(-9.6,HQ.y,-9.6);b.castShadow=true;scene.add(b);solid(-10.2,-9,HQ.y,HQ.y+26,-10.2,-9,'prop')}
 
-function plants(){const leaf=[];const rr=seeded(5);for(const[x,y,z,s]of lite?[[0,5.3,0,2],[1.1,4.5,.5,1.45],[-1,4.7,-.5,1.5]]:[[0,5.2,0,1.9],[1.2,4.5,.5,1.35],[-1.1,4.7,.6,1.4],[.2,4.4,-1.2,1.35],[-.4,6.3,-.2,1.25]]){const g=new T.IcosahedronGeometry(s,lite?1:2),p=g.attributes.position,h=new Map();for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join();if(!h.has(k))h.set(k,.84+rr()*.34);const m=h.get(k);p.setXYZ(i,p.getX(i)*m,p.getY(i)*m*.88,p.getZ(i)*m)}const nn=g.attributes.normal,v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();nn.setXYZ(i,v.x,v.y,v.z)}const q=part(g,0x4f7a34,{p:[x,y,z]}),c=q.attributes.color,Q=q.attributes.position;for(let i=0;i<c.count;i++){const k=cl((Q.getY(i)-3)/4,.25,1.15)*(.85+rr()*.3);c.setXYZ(i,c.getX(i)*k*1.1,c.getY(i)*k,c.getZ(i)*k)}leaf.push(q)}
+function plants(){if(MAP.id==='ember'){for(const P of K_.tree.parts)inst(geo(P),H[P.mat].m,lite?trees.filter((q,i)=>i%5<3):trees,(d,q)=>{d.position.set(q[0],.15,q[1]);d.scale.setScalar(q[2]*1.25);d.rotation.y=q[0]*7});lampPosts();return}
+  const leaf=[];const rr=seeded(5);for(const[x,y,z,s]of lite?[[0,5.3,0,2],[1.1,4.5,.5,1.45],[-1,4.7,-.5,1.5]]:[[0,5.2,0,1.9],[1.2,4.5,.5,1.35],[-1.1,4.7,.6,1.4],[.2,4.4,-1.2,1.35],[-.4,6.3,-.2,1.25]]){const g=new T.IcosahedronGeometry(s,lite?1:2),p=g.attributes.position,h=new Map();for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join();if(!h.has(k))h.set(k,.84+rr()*.34);const m=h.get(k);p.setXYZ(i,p.getX(i)*m,p.getY(i)*m*.88,p.getZ(i)*m)}const nn=g.attributes.normal,v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();nn.setXYZ(i,v.x,v.y,v.z)}const q=part(g,0x4f7a34,{p:[x,y,z]}),c=q.attributes.color,Q=q.attributes.position;for(let i=0;i<c.count;i++){const k=cl((Q.getY(i)-3)/4,.25,1.15)*(.85+rr()*.3);c.setXYZ(i,c.getX(i)*k*1.1,c.getY(i)*k,c.getZ(i)*k)}leaf.push(q)}
   leaf.push(part(cyl(.14,.24,4.2,7),0x54402e,{p:[0,2.1,0]}));
   inst(mergeGeometries(leaf),soft,lite?trees.filter((q,i)=>i%5<3):trees,(d,q)=>{d.position.set(q[0],.15,q[1]);d.scale.setScalar(q[2]);d.rotation.y=q[0]*7});
+  lampPosts()}
+function lampPosts(){if(MAP.night)inst(part(block(.95,.16,.42,.04),0xffd9a0,{p:[1.9,6.2,0]}),H.glow.m,lamps,(d,q)=>{d.position.set(q[0],.15,q[1]);d.rotation.y=q[2]},900);
   const lamp=mergeGeometries([part(cyl(.07,.11,6.4,8),0x2f4a48,{p:[0,3.2,0]}),part(cyl(.2,.24,.7,10),0x2f4a48,{p:[0,.35,0]}),part(new T.BoxGeometry(2.1,.09,.09),0x2f4a48,{p:[1,6.35,0]}),part(block(.8,.14,.3,.04),0xe9e4d2,{p:[1.9,6.28,0]})]);inst(lamp,metal,lamps,(d,q)=>{d.position.set(q[0],.15,q[1]);d.rotation.y=q[2]},lite?160:400)}
 
 function sea(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),im=g.createImageData(256,256),f=(x,y)=>{let s=0;for(const[a,b,k]of[[1,2,1],[3,-1,.7],[-2,5,.45],[7,3,.3],[5,-8,.22],[-11,6,.15]])s+=Math.sin((x*a+y*b)*Math.PI*2/256+a)*k;return s};
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4;im.data[i]=128+(f(x+1,y)-f(x-1,y))*260;im.data[i+1]=128+(f(x,y+1)-f(x,y-1))*260;im.data[i+2]=255;im.data[i+3]=255}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(260);
-  const m=new T.Mesh(new T.CircleGeometry(4200,48),new T.MeshStandardMaterial({color:0x17546a,roughness:.16,metalness:.25,normalMap:t}));m.rotation.x=-Math.PI/2;m.position.y=WATER;m.onBeforeRender=()=>t.offset.set(time.value*.03,time.value*.021);scene.add(m);
+  const m=new T.Mesh(new T.CircleGeometry(4200,48),new T.MeshStandardMaterial({color:MAP.sea??0x17546a,roughness:.16,metalness:.25,normalMap:t}));m.rotation.x=-Math.PI/2;m.position.y=WATER;m.onBeforeRender=()=>t.offset.set(time.value*.03,time.value*.021);scene.add(m);
+  if(MAP.kit)return;
   // hills across the water
   const rr=seeded(9),L=[];for(let i=0;i<26;i++){const a=i/26*6.283+rr()*.2,d=MAP.hills+rr()*500,h=(200+rr()*330)*MAP.hills/1500,g=new T.ConeGeometry(260+rr()*240,h,14,4),p=g.attributes.position;for(let k=0;k<p.count;k++){const n=.8+.4*Math.abs(Math.sin(p.getX(k)*.03+i)*Math.cos(p.getZ(k)*.027+i*2));p.setXYZ(k,p.getX(k)*n,p.getY(k)*(p.getY(k)>0?n:1),p.getZ(k)*n)}g.computeVertexNormals();L.push(part(g,0x5d7a5c,{p:[Math.cos(a)*d,WATER+h/2-12,Math.sin(a)*d]}))}
   scene.add(melt(L,soft))}
@@ -167,7 +207,8 @@ let carFile;async function traffic(){const g=await(carFile??=new GLTFLoader().lo
   const shiny=new T.MeshPhysicalMaterial?new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35}):metal,trim=new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.3});
   sets.forEach((list,k)=>{const P=get(`car_${k}_${L}_paint`),Q=get(`car_${k}_${L}_trim`);P.computeBoundingBox();const b=P.boundingBox,c=b.getCenter(V());for(const e of[P,Q])e.translate(-c.x,-b.min.y,-c.z);const size=b.getSize(V()),long=size.x>size.z;for(const e of[P,Q])if(long)e.rotateY(Math.PI/2);
     const n=list.length,a=new T.InstancedMesh(P,shiny,n),t=new T.InstancedMesh(Q,trim,n);for(const e of[a,t]){e.frustumCulled=false;e.receiveShadow=true;e.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(e)}const h=size.y;
-    list.forEach((s,i)=>{const o=new T.Object3D(),car={type:'car',o,p:o.position,q:o.quaternion,v:V(),w:V(),r:1.9,half:h/2,h,len:Math.max(size.x,size.z),mass:4,rest:!s.drive,drive:s.drive,held:null,set:k,i,home:s,sync(){o.updateMatrix();a.setMatrixAt(i,o.matrix);t.setMatrixAt(i,o.matrix);a.instanceMatrix.needsUpdate=t.instanceMatrix.needsUpdate=true}};a.setColorAt(i,new T.Color(COL[(i*3+k)%COL.length]));o.position.set(s.x||0,0,s.z||0);o.rotation.y=s.a||0;car.sync();cars.push(car)})})}
+    let glow=null;if(MAP.night){const W=size.x,D=size.z,w=Math.min(W,D)/2-.35,l=Math.max(W,D)/2+.01;glow=new T.InstancedMesh(mergeGeometries([-1,1].flatMap(s=>[part(new T.BoxGeometry(.42,.16,.06),0xfff2d0,{p:[s*w,h*.42,l]}),part(new T.BoxGeometry(.46,.13,.06),0xff1a14,{p:[s*w,h*.5,-l]})])),H.glow.m,n);glow.frustumCulled=false;glow.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(glow)}
+    list.forEach((s,i)=>{const o=new T.Object3D(),car={type:'car',o,p:o.position,q:o.quaternion,v:V(),w:V(),r:1.9,half:h/2,h,len:Math.max(size.x,size.z),mass:4,rest:!s.drive,drive:s.drive,held:null,set:k,i,home:s,sync(){o.updateMatrix();a.setMatrixAt(i,o.matrix);t.setMatrixAt(i,o.matrix);a.instanceMatrix.needsUpdate=t.instanceMatrix.needsUpdate=true;if(glow){glow.setMatrixAt(i,o.matrix);glow.instanceMatrix.needsUpdate=true}}};a.setColorAt(i,new T.Color(COL[(i*3+k)%COL.length]));o.position.set(s.x||0,0,s.z||0);o.rotation.y=s.a||0;car.sync();cars.push(car)})})}
 const SLOTS=[];
 // the city is too big to fill with cars and people, so the ones far behind you move to the streets around you
 let turnI=0;function follow(p){const c=cars[turnI++%cars.length],R=(a,b)=>a+Math.random()*(b-a);if(c&&!c.held&&Math.hypot(c.p.x-p.x,c.p.z-p.z)>MAP.near){if(c.drive){const e_=MAP.near/PITCH-.8,i=cl(Math.round(p.x/PITCH+R(-e_,e_-1)),-N,N-2),j=cl(Math.round(p.z/PITCH+R(-e_,e_-1)),-N,N-2),o=PITCH/2,e=4,w=Math.random()<.5&&i<N-2?2:1;c.drive={x0:i*PITCH+o+e,x1:(i+w)*PITCH+o-e,z0:j*PITCH+o+e,z1:(j+1)*PITCH+o-e,d:R(0,300),v:R(8,13)};c.a=undefined}
