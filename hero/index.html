@@ -32,13 +32,15 @@ details{max-width:660px}summary{cursor:pointer;min-height:36px}table{border-coll
 #tip{left:50%;top:57%;transform:translateX(-50%);white-space:pre}#pin{left:0;top:0;margin:20px 0 0 -20px;width:60px;font-size:18px;font-weight:700}
 .tb{display:none}.touch .tb{display:block;pointer-events:auto!important;width:66px;height:66px;border-radius:50%;background:#0c1b2799;border:2px solid #f3eee688;font-size:17px;font-weight:700;padding:0;touch-action:none}.touch .tb.on{background:var(--h);color:var(--ink)}
 #bF{right:96px;bottom:34px;width:82px!important;height:82px!important}#bP{right:20px;bottom:104px}#bU{right:20px;bottom:182px}#bD{right:20px;bottom:26px}#bG{right:106px;bottom:130px}#bQ{right:98px;bottom:208px}#bR{right:20px;bottom:260px}
+#bW{right:20px;bottom:338px;font-size:15px!important}#bW[hidden]{display:none!important}
+body::before,body::after{content:'';position:fixed;z-index:2;left:0;right:0;height:0;background:#000;transition:height .5s;pointer-events:none}body::before{top:0}body::after{bottom:0}body.cut::before,body.cut::after{height:9vh}body.cut #hud>*:not(#big){visibility:hidden}body.cut #big{top:68%}
 #bM{pointer-events:auto!important;left:18px;top:calc(14px + env(safe-area-inset-top));background:#0c1b2799;border-radius:6px;padding:8px 16px;min-height:44px}
 #stick{display:none;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #f3eee666}#stick.on{display:block}#stick b{position:absolute;inset:32px;border-radius:50%;background:#f3eee6aa}
 .touch #bars{bottom:auto;top:calc(70px + env(safe-area-inset-top));left:18px;width:120px}.touch #goal{font-size:18px;width:46vw}
 @media(max-width:600px){.touch #goal{top:160px;width:84vw}.hero b{font-size:32px}}@media(prefers-reduced-motion:reduce){#big.go{animation-duration:2.5s;animation-name:c}@keyframes c{0%,80%{opacity:1}to{opacity:0}}.hero{transition:none}}
 </style></head><body>
 <div id="hud"><div id="big" aria-live="polite"></div><div id="clock"></div><div id="goal" aria-live="polite"></div><div id="side"><span id="score">0</span><div id="trust"></div><small>City trust</small></div><div id="bars"><div>Health<u><i id="hp"></i></u></div><div id="liR">Light<u><i id="li"></i></u></div><div id="spR"><span id="spN">Nova</span><u><i id="sp"></i></u></div></div><div id="aim"></div><div id="tip"></div><div id="pin" hidden></div><div id="stick"><b></b></div>
-<button id="bM">Menu</button><button class="tb" id="bF">Beam</button><button class="tb" id="bP">Punch</button><button class="tb" id="bU">Up</button><button class="tb" id="bD">Down</button><button class="tb" id="bG">Grab</button><button class="tb" id="bQ">Nova</button><button class="tb" id="bR">Flip</button></div>
+<button id="bM">Menu</button><button class="tb" id="bF">Beam</button><button class="tb" id="bP">Punch</button><button class="tb" id="bU">Up</button><button class="tb" id="bD">Down</button><button class="tb" id="bG">Grab</button><button class="tb" id="bQ">Nova</button><button class="tb" id="bR">Flip</button><button class="tb" id="bW" hidden>Worlds</button></div>
 <main id="menu"><h1>Halcyon<br>Heights</h1><p id="load">Building the city...</p>
 <div id="go" hidden><p>Robots from Razeworks want to flatten the city. Pick your powers and stop them.</p>
 <div class="maps" role="group" aria-label="Map"><button id="map-heights"><b>Halcyon Heights</b>The island city</button><button id="map-titan"><b>Titan Bay</b>Giant towers nearly 800 m tall, five times the size</button><button id="map-ember"><b>Ember Mesa</b>Red rock towers and cliff houses at sunset</button><button id="map-vesper"><b>Vesper Port</b>A neon harbour at night</button></div>
@@ -66,6 +68,7 @@ details{max-width:660px}summary{cursor:pointer;min-height:36px}table{border-coll
 <tr><td>Close your hands</td><td>Solstice: trigger. Tether: grip closes three fingers and the trigger closes the first one</td><td>Hold H</td></tr>
 <tr><td>Pick up and throw</td><td>Grip near it, let go to throw</td><td>E</td></tr>
 <tr><td>Special: Supernova, Snare, Big Fists, Zero-G or Bass Drop</td><td>B</td><td>Q</td></tr>
+<tr><td>Solstice: Worldfall</td><td>Hold X between alarms to call down another Earth. Break the five anchors, fly up, then raise both hands and squeeze both grips (or press B). X skips the ending</td><td>V to start, Q for full power, N skips the ending</td></tr>
 <tr><td>Change map</td><td>Walk up to the model city on the tower roof to go to the next one, or pick one here</td><td>The same</td></tr>
 <tr><td>Change hero</td><td>Click the right stick</td><td>T</td></tr></table></details><p id="best"></p></div></main>
 <script type="module" src="js/main.js"></script></body></html>

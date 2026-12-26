@@ -87,7 +87,7 @@ function input(dt){const I={up:false,upNow:false,special:false,boost:false};mv.u
 // Solstice's beams start at the palm and go the way the palm faces, tipped a little towards the fingers
 const palmOf=h=>{b.set(0,-1,0).applyQuaternion(h.q);h.bd.copy(b).multiplyScalar(.95).addScaledVector(c.set(0,0,-1).applyQuaternion(h.q),.31).normalize();h.bo.copy(h.p).addScaledVector(b,.03*P.scale).addScaledVector(c,.012*P.scale)};
 function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.was.grip=h.grip;const g=gloves[h.i];
-    if(inVR()){const p=pad(h.i);g.visible=!!p;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];const tr=B[0]?.value||0,gr=B[1]?.value||0,th=[2,3,4,5,6].some(n=>B[n]?.touched||B[n]?.pressed);h.grip=gr>.5;
+    if(inVR()){const p=pad(h.i);g.visible=!!p&&!P.cut;if(!p){h.fire=h.grip=false;h.on=false;continue}p.g.getWorldPosition(h.p);p.g.getWorldQuaternion(h.q).multiply(GRIPQ[1-h.i]);p.r.getWorldDirection(h.aim).negate();const B=p.src.gamepad?.buttons||[];const tr=B[0]?.value||0,gr=B[1]?.value||0,th=[2,3,4,5,6].some(n=>B[n]?.touched||B[n]?.pressed);h.grip=gr>.5;
       // squeeze grip first and then the trigger while standing, and it is only a fist: nothing fires
       if(tr<=.5)h.fist=false;else if(!h.was.fire&&h.was.grip&&h.grip&&P.ground&&!h.held&&!h.stick)h.fist=true;h.fire=tr>.5&&!h.fist;h.fly=false;
       const f=h.fingers;f[0]=th?(tr>.6&&gr>.6?1:.6):.02;f[1]=Math.max(B[0]?.touched?.24:.02,tr);f[2]=Math.max(.1,gr);f[3]=Math.max(.13,gr);f[4]=Math.max(.16,gr);
@@ -95,7 +95,7 @@ function hands(dt){for(const h of P.hands){h.old.copy(h.p);h.was.fire=h.fire;h.w
       if(sol()){h.fly=tr>.5;h.fire=h.grip&&!h.held&&!(h.near&&!h.was.grip);for(let i=0;i<5;i++)f[i]=h.fire?.02:Math.max(i?[0,.06,.1,.13,.16][i]:th?.5:.02,tr)}
       if(h.held||h.stick)for(let i=0;i<5;i++)f[i]=Math.min(f[i],h.held?.55:.4);
       a.copy(h.p).sub(rig.position);if(!h.on||spinning()){h.rel.copy(a);h.v.set(0,0,0);h.on=true}h.v.lerp(b.copy(a).sub(h.rel).divideScalar(Math.max(dt,.004)),.6);h.rel.copy(a)}
-    else{const s=h.i?1:-1;g.visible=true;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
+    else{const s=h.i?1:-1;g.visible=!P.cut;h.jab=Math.max(0,h.jab-dt*4);const j=Math.sin(h.jab*Math.PI),mo=Math.min(1,P.vel.length()/40)*(P.fly?1:0),out=h.fire||h.line?1:0;
       a.set(s*(.27-.16*j-.04*out),-.25+.1*j+.07*out+Math.sin(time.value*1.7+h.i)*.004,-.5-.32*j-.1*mo*h.i-.1*out);a.y+=Math.sin(time.value*9+h.i*3.1)*.012*Math.min(1,P.ground?Math.hypot(P.vel.x,P.vel.z)/6:0);h.p.copy(a).applyQuaternion(CQ).add(P.head);h.q.copy(CQ).multiply(q1.setFromEuler(e1.set(.15,s*-.12,-s*.35*(1-j))));
       ray(P.head,P.look,140,hitv)?b.copy(hitv.p):b.copy(P.look).multiplyScalar(140).add(P.head);const f=assist(P.head,P.look,.05,140);if(f)b.copy(f.p);h.aim.copy(b).sub(h.p).normalize();h.v.set(0,0,0);
       h.show+=((h.fire&&!tet()&&!rub()?1:0)-h.show)*ease(16,dt);if(h.show>.01)h.q.multiply(q1.setFromEuler(e1.set(1.2*h.show,0,0)))}      // hold the palm up to fire
@@ -308,7 +308,7 @@ export function tick(dt){look();
     if(!P.fly&&P.ground&&-mv.z>.5&&P.dir.y>.42){P.fly=true;P.ground=false;v.y=9;play('leap',null,.6)}    // look up and push: off you go
     if(!P.fly&&inVR()&&P.hands.some(h=>h.fly)&&!P.ground)P.fly=true;
     if(!P.fly&&inVR()&&P.ground&&P.hands.some(h=>h.fly&&reachOut(h)>.44&&h.aim.y>-.35)){P.fly=true;P.ground=false;v.y=10;play('leap',null,.7)}
-    if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)nova()}
+    if(P.fly){flyMove(dt,I);g=false}beam(dt);soak();if(I.special)P.full?P.full():nova()}
   else if(rub()){if(stretchy(dt,I,flat))g=false}
   else if(plu()){if(plumb(dt,I,flat))g=false}
   else if(kla()){if(klaxon(dt,I,flat,rt))g=false}

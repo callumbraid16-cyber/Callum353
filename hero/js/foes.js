@@ -33,7 +33,8 @@ function tickShots(dt){for(let i=shots.length;i--;){const s=shots[i],l=s.v.lengt
       else for(const t of targets())if(!t.gone&&s.p.distanceTo(t.p)<t.r+.6){hitT(t,3,a.copy(s.v).multiplyScalar(.5),'car');s.gone=true;break}
       if(!s.gone&&ray(s.p,b.copy(s.v).normalize(),l+.1,hit_)){s.gone=true;fx.sparks(hit_.p,7);if(s.dmg>20)fx.boom(hit_.p,1)}}
     if(s.gone||s.t<0){scene.remove(s.m);shots.splice(i,1);fx.flash(s.p,0xff8a4a,1.8,.12);continue}s.p.addScaledVector(s.v,dt)}}
-export const targets=()=>boss?[...foes,...boss.cores]:foes;
+export const extra=[];           // other things that can be hit
+export const targets=()=>boss||extra.length?[...foes,...extra.filter(t=>!t.gone),...(boss?.cores||[])]:foes;
 export function hitT(t,d,v,how){t.hit?.(d,v,how)}
 
 /* cars and other loose things fall, roll and hit */
