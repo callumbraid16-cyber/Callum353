@@ -1,5 +1,6 @@
 """Glasgow Fort, years after the last shopper left. A horseshoe of big shops, a street, a row of small ones, the car park, and the
 cinema at the end, shrunk to about a third of the real size. The shops are the ones on the centre's own map, in plain lettering."""
+import kit
 from kit import *
 
 CX, CY = 0, -4
@@ -89,19 +90,67 @@ def trolley(x, y, a, tip=False):
             for sy in (-1, 1): cyl('rubber', (sx * .2 - .015, sy * .36, .06), (sx * .2 + .015, sy * .36, .06), .06, 8)
 
 
+def shell(rows):
+    """a skin pulled over ribs. Each rib is the right half of an outline, from the bottom middle to the top middle"""
+    t = bmesh.new(); L = []
+    for y, half in rows:
+        full = list(half) + [(-x, z) for x, z in half[-2:0:-1]]; L.append([t.verts.new((x, y, z)) for x, z in full])
+    n = len(L[0])
+    for a, b in zip(L, L[1:]):
+        for k in range(n): t.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    t.faces.new(L[0][::-1]); t.faces.new(L[-1]); bmesh.ops.recalc_face_normals(t, faces=t.faces)
+    return t
+
+
+def carbody():
+    """pressed steel: rounded nose and tail, a crease along the side, and arches cut for the wheels"""
+    ribs = []
+    for y, lo, sh, top, w in ((-2.1, .42, .66, .72, .7), (-2.06, .32, .78, .9, .79), (-1.9, .27, .82, .97, .84), (-1.2, .24, .84, .98, .865), (-.4, .23, .83, .96, .87), (.5, .23, .82, .95, .87), (.95, .23, .8, .95, .865), (1.3, .24, .77, .9, .86), (1.75, .26, .72, .83, .83), (1.98, .3, .64, .75, .78), (2.08, .36, .56, .66, .7)):
+        ribs.append((y, [(0, lo), (w * .84, lo), (w * .97, lo + .09), (w, (lo + sh) / 2), (w * .985, sh - .07), (w * .95, sh), (w * .84, top - .02), (w * .4, top + .015), (0, top + .02)]))
+    t = shell(ribs); me = bpy.data.meshes.new('b'); t.to_mesh(me); t.free(); o = bpy.data.objects.new('b', me); kit.COL.objects.link(o)
+    t = bmesh.new()
+    for y in (1.3, -1.28):
+        for sx in (-1, 1): bmesh.ops.create_cone(t, cap_ends=True, segments=20, radius1=.365, radius2=.365, depth=.5, matrix=Matrix.Translation((sx * .86, y, .31)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4())
+    mc = bpy.data.meshes.new('c'); t.to_mesh(mc); t.free(); c = bpy.data.objects.new('c', mc); kit.COL.objects.link(c)
+    d = o.modifiers.new('cut', 'BOOLEAN'); d.operation, d.object, d.solver = 'DIFFERENCE', c, 'EXACT'; bpy.context.view_layer.update()
+    out = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bpy.data.objects.remove(c)
+    return out
+
+
+CAR = []
+
+
 def car(x, y, a, m='rust', open_=0, tilt=0):
-    """an estate car, nose to +y"""
-    with at((x, y, tilt * .3), a, 0, tilt):
+    """a hatchback, nose to +y, left for years"""
+    if not CAR: CAR.append(carbody())
+    flat = R.random() < .45
+    with at((x, y, tilt * .3 - (.05 if flat else 0)), a, 0, tilt):
         s = rr(.7, 1.1)
-        box(m, (0, 0, .58), (1.72, 4.1, .5), bev=.1, shade=s); box(m, (0, 1.35, .82), (1.6, 1.25, .12), bev=.05, shade=s)
-        box('glass', (0, -.45, 1.08), (1.5, 2.45, .52), bev=.16, taper=.82); box(m, (0, -.5, 1.36), (1.26, 1.75, .06), bev=.02, shade=s)
+        t = bmesh.new(); t.from_mesh(CAR[0]); merge(m, t, s, True)
+        # the cabin: glass all round, a roof on top, and pillars between
+        cab = lambda k, z0=.93: shell([(y0 * k, [(0, z0), (w0, z0), (w1, z1 - .06), (w1 * .9, z1), (0, z1 + .02)]) for y0, w0, w1, z1 in ((-1.93, .7, .69, 1.0), (-1.55, .74, .62, 1.33), (-1.1, .76, .6, 1.4), (-.3, .77, .6, 1.43), (.25, .77, .59, 1.4), (1.08, .74, .72, .99))])
+        merge('glass', cab(1), None, True)
+        t = shell([(y0, [(0, z1), (w1, z1 - .055), (w1 * .97, z1), (w1 * .7, z1 + .035), (0, z1 + .045)]) for y0, w1, z1 in ((-1.62, .6, 1.31), (-1.4, .62, 1.37), (-.8, .62, 1.41), (-.2, .61, 1.42), (.2, .6, 1.4), (.36, .57, 1.36))]); merge(m, t, s, True)
         for sx in (-1, 1):
-            for y0 in (.35, -.6): box(m, (sx * .69, y0, 1.09), (.05, .07, .52), ry=-sx * .22, shade=s)
-            for y0 in (1.28, -1.28): cyl('rubber', (sx * .68, y0, .3), (sx * .88, y0, .3), .31, 14); cyl('steel', (sx * .85, y0, .3), (sx * .89, y0, .3), .17, 8)
-            box('white', (sx * .62, 2.05, .66), (.3, .04, .13)); box('red', (sx * .68, -2.05, .72), (.2, .04, .2)); box('dark', (sx * .93, .62, 1.0), (.16, .1, .12), bev=.02)
-        box('dark', (0, 2.06, .45), (1.6, .08, .16)); box('dark', (0, -2.06, .45), (1.6, .08, .16)); box('white', (0, 2.07, .5), (.5, .06, .1)); box('yellow', (0, -2.07, .6), (.5, .06, .1))
+            for p0, p1 in (((.755, 1.1, .94), (.595, .3, 1.36)), ((.785, -.32, .95), (.62, -.36, 1.38)), ((.775, -1.15, .96), (.625, -1.05, 1.37)), ((.725, -1.92, .96), (.61, -1.52, 1.33))): tube(m, [(p0[0] * sx, *p0[1:]), (p1[0] * sx, *p1[1:])], .034, 5, shade=s * .9)
+            tube('dark', [(sx * .79, 1.0, .945), (sx * .8, -.3, .955), (sx * .76, -1.8, .97)], .014, 4)                         # window rubber
+            for y0 in (.98, -.33, -1.18): box('~black', (sx * .872, y0, .62), (.012, .014, .5), ry=0)                            # door gaps
+            for y0 in (.0, -.95): box('~dark', (sx * .876, y0 - .1, .78), (.03, .2, .035), bev=.01)
+            box(m, (sx * .93, .84, 1.0), (.2, .1, .13), bev=.04, shade=s); box('~glass', (sx * .93, .787, 1.0), (.16, .01, .09))
+            for y0 in (1.3, -1.28):
+                r = .29 if flat else .315
+                cyl('black', (sx * .5, y0, .32), (sx * .64, y0, .32), .36, 16)
+                cyl('rubber', (sx * .66, y0, r), (sx * .85, y0, r), r, 20); cyl('rubber', (sx * .85, y0, r), (sx * .87, y0, r), r, 20, r - .035); cyl('steel', (sx * .855, y0, r), (sx * .872, y0, r), .195, 16, .18, shade=.55)
+                for k in range(7): b = k * PI * 2 / 7; box('~black', (sx * .874, y0 + math.cos(b) * .115, r + math.sin(b) * .115), (.008, .06, .06), rx=b)
+            ball('~white', (sx * .6, 1.985, .6), (.17, .09, .075), 2, shade=.8); ball('~red', (sx * .7, -2.03, .74), (.09, .07, .13), 2, shade=.7)
+            ball('~yellow', (sx * .77, 1.9, .59), (.05, .09, .05), 1, shade=.8)
+        box('dark', (0, 2.05, .4), (1.38, .1, .17), bev=.05); box('~black', (0, 2.075, .545), (.62, .05, .09), bev=.02); box('dark', (0, -2.08, .42), (1.4, .1, .18), bev=.05)
+        box('~white', (0, 2.11, .4), (.5, .012, .1)); box('~yellow', (0, -2.14, .56), (.5, .012, .1))
+        for k in range(9): box('~black', (rr(-.2, .2), 2.105, .52 + k * .005), (.5, .006, .004))
+        for q in (-.28, .28): tube('~dark', [(q, 1.13, .965), (q + .28, .86, 1.07)], .009, 4)                                        # wipers
+        cyl('dark', (.45, -2.02, .3), (.45, -2.16, .28), .03, 8)
         if open_:
-            with at((open_ * .86, .55, 0), open_ * 1.1): box(m, (0, -.5, .62), (.06, 1.0, .5), bev=.02, shade=s); box('glass', (0, -.5, 1.08), (.03, .85, .4))
+            with at((open_ * .87, .96, 0), open_ * 1.05): box(m, (0, -.62, .62), (.055, 1.22, .55), bev=.02, shade=s); box('glass', (0, -.68, 1.12), (.02, .8, .36)); tube(m, [(0, -.02, .9), (0, -.42, 1.33), (0, -1.15, 1.32), (0, -1.22, .9)], .022, 5, shade=s)
 
 
 def tree(x, y, h=7, seed=0, leafy=.6):

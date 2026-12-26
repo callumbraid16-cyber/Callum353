@@ -2,8 +2,8 @@
 import {T,V,$,cl,rnd,pick,scene,camera,rig,renderer,inVR,touch,quest,lite,L_SELF,L_NIGHT,U,load,screen,resize,lerp,glowDot} from './core.js';
 import * as W from './world.js';import * as Pl from './player.js';import {P,keys,joy,VR} from './player.js';import * as I from './items.js';import {items,ST} from './items.js';import * as Fi from './film.js';import * as Mo from './monsters.js';import * as Hub from './hub.js';import * as Pa from './party.js';import {party} from './party.js';
 import {Ape,loadApes,paint} from './apes.js';import {G,net,mine,ui,save,restore,lead,both,fresh} from './state.js';import * as Chat from './chat.js';import * as Gore from './gore.js';import {loadGore,TEX} from './bodies.js';import * as S from './audio.js';import {play,A} from './audio.js';
-import * as Feel from './feel.js';
-const beds=()=>S.beds(G.stage==='hub'?[['hum',.05],['wind',.05,.6]]:world.map.outside?[['wind',.32],['hum',.02,.5]]:[['hum',.09],['wind',.13,.55]]);
+import * as Feel from './feel.js';import * as Sky from './sky.js';import * as Props from './props.js';import {lens,draw,pace} from './lens.js';
+const beds=()=>S.beds(G.stage==='hub'?[['hum',.05],['wind',.05,.6]]:world.map.outside?[['rain',.3],['wind',.32],['hum',.02,.5]]:[['hum',.09],['wind',.13,.55]]);
 const {world,torch}=W,_a=V(),num=n=>Math.round(n).toLocaleString('en-GB');
 export const game={G,P,items,I,Fi,Mo,Hub,W,Pa,net,Pl,A,S,Gore,Chat};if(/localhost/.test(location.hostname))window.tape=game;       // for tests
 /* ---------- words on the screen ---------- */
@@ -23,7 +23,7 @@ async function curtain(on,ms=450){fade.style.transitionDuration=ms+'ms';fade.sty
 const order=()=>party.on?Math.max(0,party.list.findIndex(q=>q.u===net.id())):0,side=()=>[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.3][order()]||0;
 async function stage(name,seed,keep){Mo.end();Hub.clear();P.ghost=false;P.grab=null;P.two=false;G.struck=false;
   const vanWas=world.spots.van&&V(...world.spots.van.p),K=[];if(keep&&vanWas)for(const it of items.values()){if(it.st===ST.LOOSE||it.st===ST.STUCK||it.st===ST.MOUNT){if(Mo.safe(it.p))K.push(it);else I.drop_(it)}}else I.clear();
-  await W.enter(name);G.stage=name;G.seed=seed;G.t=0;G.leaving=0;G.busy=false;up=null;warned=false;wiped=0;
+  await W.enter(name);Sky.begin(name,seed);Props.begin(name,seed);G.stage=name;G.seed=seed;G.t=0;G.leaving=0;G.busy=false;up=null;warned=false;wiped=0;
   for(const u of[...fallen.keys()])forget(u);shock=null;P.hook=null;P.boost=0;
   K.sort((a,b)=>a.id<b.id?-1:1).forEach((it,i)=>{const s=world.spots['rack'+i%8];it.st=ST.LOOSE;it.on='';it.rest=1;it.p.set(s.p[0],s.p[1]+(it.type==='cam'?.09:.05),s.p[2]);it.q.setFromAxisAngle(V(0,1,0),s.a+Math.PI);if(it.type==='tripod'){it.q.setFromEuler(new T.Euler(Math.PI/2,0,0));it.p.y+=.05}});
   Pl.spawn(world.spots.spawn,side());if(name==='facility'&&!inVR())P.yaw+=Math.PI/4;Hub.vanSpots({lever,dock});P.picks=G.crew.picks;
@@ -127,13 +127,13 @@ const named=()=>{S.start();mine.name=$('name').value.trim()||mine.name||'Ape '+M
 $('make').onclick=async()=>told(await Pa.join(Pa.newCode(),named()));$('anyone').onclick=async()=>told(await Pa.anyone(named()));$('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 $('share').onclick=async()=>{const url=Pa.invite();try{if(touch&&navigator.share){await navigator.share({title:'Dead Tape',text:'Join my crew in Dead Tape',url})}else{await navigator.clipboard.writeText(url);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Copy invite link',2000)}}catch(e){if(e.name!=='AbortError')$('room').textContent='Send your friends this link: '+url}};
 if(asked){$('code').value=asked;$('join').classList.add('go')}
-$('gore').onchange=()=>{mine.gore=$('gore').checked;save();if(!mine.gore)Gore.clear();else if(G.stage!=='hub')Gore.dress(G.seed)};
+$('lens').checked=mine.lens!==false;lens.on&&=mine.lens!==false;$('lens').onchange=()=>{mine.lens=$('lens').checked;lens.on=mine.lens&&!lite;save()};if(lite)$('lens').parentNode.hidden=true;$('gore').onchange=()=>{mine.gore=$('gore').checked;save();if(!mine.gore)Gore.clear();else if(G.stage!=='hub')Gore.dress(G.seed)};
 $('reset').onclick=()=>{if($('reset').dataset.sure){G.crew=fresh();save();location.reload()}else{$('reset').dataset.sure=1;$('reset').textContent='Press again to erase your crew'}};
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok;if(ok)$('vr').onclick=async()=>{S.start();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(s);begin();menu=false;$('menu').hidden=true;$('hud').hidden=true;camera.position.set(0,0,0);P.finder=0;const keep=I.belt.slice();I.choose(I.sel);for(const h of P.hands)if(h.held){h.held.st=ST.STOWED;h.held=null}setTimeout(()=>Pl.spawn(world.spots.spawn,side()),300);s.addEventListener('end',()=>{$('hud').hidden=false;sub.m.visible=wrist.m.visible=false;P.two=false;for(const h of P.hands)if(h.held)I.release(h===P.hands[0]?0:1,V());rig.rotation.set(0,0,0);Pl.spawn(world.spots.spawn);resize();show(true)})}catch(e){$('room').textContent='VR did not start: '+e.message}}}).catch(()=>{});
 
 /* ---------- every frame ---------- */
 let dreadT=0,last=0,hudT=0,beatT=0,tmT=0,oneT=0;
-function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=now;if(!world.bvh)return;
+function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);pace(now-last);lens.ease=()=>{Sky.calm();Props.calm()};last=now;if(!world.bvh)return;
   P.finder+=((aimHeld&&P.hands[1].held?.type==='cam'&&live()&&!P.grab?1:0)-P.finder)*Math.min(1,dt*11);if(!inVR()){const f=74-26*P.finder*(P.hands[1].held?.type==='cam'?.45:0);if(Math.abs(camera.fov-f)>.05){camera.fov=f;camera.updateProjectionMatrix()}}
   if(!menu||inVR()||party.on){if(menu&&!inVR()){for(const k in keys)keys[k]=false}Pl.tick(dt);if(inVR())vrInput(dt)}else{camera.updateMatrixWorld();}
   if(P.grab)struggle(dt);shocking(dt);
@@ -142,10 +142,10 @@ function frame(now){const dt=Math.min(game.cap||.05,(now-last)/1000||.016);last=
   self_.set(Pa.myPose());self_.tick(dt);self_.show(!P.ghost);
   // flashlight: in your left hand in VR when it is empty, else on your head
   torch.intensity=P.torch&&!P.ghost&&G.stage!=='hub'?(torch.map?42:30)*W.flicker.k*(P.finder>.6||P.night&&G.crew.lens?.35:1):0;_a.set(inVR()?0:.12,-.06,0).applyQuaternion(camera.getWorldQuaternion(tq)).add(P.head);torch.position.copy(_a);const vl=inVR()&&VR.of(0)&&!P.hands[0].held;if(vl){torch.position.copy(P.hands[0].p);torch.target.position.set(0,0,-6).applyQuaternion(P.hands[0].aim).add(P.hands[0].p)}else torch.target.position.copy(P.dir).multiplyScalar(6).add(_a);
-  Feel.tick(dt,Pa.mates,Mo.foes,Mo.stalked());W.tick(dt);Fi.tick(dt);Hub.tick(dt);S.ears();
+  Feel.tick(dt,Pa.mates,Mo.foes,Mo.stalked());Props.tick(dt,Pa.mates,Mo.foes);W.tick(dt);Sky.tick(dt,P.head);lens.wet=P.ghost?0:Sky.air.wet*(P.finder>.5?.2:1);lens.fear=P.ghost||G.stage==='hub'?0:P.grab?1:Mo.stalked()?.55:0;Fi.tick(dt);Hub.tick(dt);S.ears();
   U.nv.value=P.ghost?.09:0;if(P.ghost)camera.layers.enable(L_NIGHT);else camera.layers.disable(L_NIGHT);
   if((sayT-=dt)<0&&lastSay){lastSay='';$('say').className='';paintSub()}pops.forEach(p=>p[2]-=dt);if(pops.length&&pops[0][2]<0){pops.shift();paintSub()}sub.m.visible=inVR()&&(sayT>0||pops.length>0);
-  if((hudT-=dt)<0){hudT=.1;hud()}renderer.render(scene,camera)}
+  if((hudT-=dt)<0){hudT=.1;hud()}draw(camera,dt)}
 /* the browser stops drawing when this tab is hidden. If friends are here the night has to go on without you looking */
 setInterval(()=>{if(!document.hidden||!party.on||inVR()||moving||!world.bvh)return;for(let i=0;i<20;i++){const dt=.05;I.tick(dt,Pa.mates,Mo.foes);if(P.grab)struggle(dt);Mo.tick(dt);night(dt);if(moving)break}Pa.tick(1);last=performance.now()},1000);
 const tq=new T.Quaternion();

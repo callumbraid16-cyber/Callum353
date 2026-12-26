@@ -29,6 +29,8 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   T('chitter',.9,(s,k)=>{const q=s*(26+14*Math.sin(s*11));return(q%1<.16?N()+Math.sin(s*TAU*1500):0)*(1-k)});
   T('dread',6,(s,k)=>{let x=0;for(const[i,f]of[41,43.6,58,61.7,87].entries())x+=Math.sin(s*TAU*f+2*Math.sin(s*(1.1+i*.37)))*(1+.3*i*k);low(.03);return Math.tanh((x*.3+l*1.6))*Math.min(1,s*1.2)*(k>.85?(1-k)/.15:1)});
   T('creak',1.6,(s,k)=>{a+=(70+60*Math.sin(k*5)+24*N())/sr;const p=a%1;return(p<.08?1:0)*N()*.5+Math.sin(s*TAU*(310+90*Math.sin(k*4)))*(p<.2?.5:0)*Math.sin(k*3.14)});
+  T('thunder',6,(s,k)=>{low(.018+.03*Math.exp(-s*2));h+=(l-h)*.25;return(h*3+(N()*.25*Math.exp(-s*16)))*Math.min(1,s*14)*Math.exp(-s*.62)*(.55+.45*Math.sin(s*3.1+Math.sin(s*5.7)*2))*(1-k)});T('wetstep',.22,(s,k)=>{l+=(N()-l)*.5;return(N()-l)*Math.exp(-s*24)*(.5+.5*Math.sin(s*90))+Math.sin(s*TAU*(500+1900*s))*.16*Math.exp(-s*20)});
+  T('can',.4,s=>[1870,2710,3390,4480].reduce((q,f,i)=>q+Math.sin(s*TAU*f)*Math.exp(-s*(17+i*6)),0)*.4+N()*Math.exp(-s*70)*.6);T('glass',.5,s=>[2310,3920,5630].reduce((q,f,i)=>q+Math.sin(s*TAU*f)*Math.exp(-s*(12+i*7))/(1+i),0)+N()*.4*Math.exp(-s*120));
   T('drip',.25,s=>Math.sin(s*TAU*(900+2600*s))*Math.exp(-s*22));T('hiss2',1.2,(s,k)=>{l+=(N()-l)*.5;return(N()-l)*Math.sin(k*3.14)*(.6+.4*Math.sin(s*170))});
   T('skitter',.7,(s,k)=>((s*21)%1<.12?N():0)*(1-k));T('drop',.8,(s,k)=>low(.08)*k);
   T('sting',1.6,(s,k)=>{let x=0;for(const[i,f]of[1,1.059,1.414,1.498,2.12].entries())x+=saw(s*620*f*(1+.004*Math.sin(s*38+i)));return Math.tanh(x*.6)*Math.min(1,s*70)*Math.pow(1-k,2.4)});
@@ -45,7 +47,7 @@ export function start(){if(ac){ac.resume();return}ac=new(window.AudioContext||wi
   // echoes: a small hard room, and a big far one
   wet=ac.createGain();rooms=[[.55,.2],[quiet?1.7:2.6,.55]].map(([len,dark])=>{const c=ac.createConvolver(),g=ac.createGain(),n=len*sr|0,i=ac.createBuffer(2,n,sr);for(const q of[0,1]){const d=i.getChannelData(q);let z=0;for(let x=0;x<n;x++){const k=x/n;z+=(N()-z)*(1-dark-.3*k);d[x]=z*Math.exp(-k*6.2)*(x<sr*.004?x/(sr*.004):1)}for(let e=0;e<7;e++)d[(.006+Math.random()*.05*len)*sr|0]+=(Math.random()-.5)*1.6}c.buffer=i;g.gain.value=0;wet.connect(c).connect(g).connect(out);return g});
   // beds: wind, and a low room hum
-  T('wind',7,(s,k)=>{l+=(N()-l)*(.012+.01*Math.sin(k*TAU));h+=(l-h)*.3;return h});T('hum',4,(s)=>Math.sin(s*TAU*50)+.5*Math.sin(s*TAU*100)+.25*Math.sin(s*TAU*150)+.2*low(.02))}
+  T('rain',5,(s,k)=>{l+=(N()-l)*.42;b+=(l-b)*.05;h=Math.random()<.0016?1:h*.93;return(l-b)*.34*(1+.12*Math.sin(k*TAU*3))+h*N()*.55});T('wind',7,(s,k)=>{l+=(N()-l)*(.012+.01*Math.sin(k*TAU));h+=(l-h)*.3;return h});T('hum',4,(s)=>Math.sin(s*TAU*50)+.5*Math.sin(s*TAU*100)+.25*Math.sin(s*TAU*150)+.2*low(.02))}
 /* what the room does to sound: size is how far off the walls are, open is how much sky there is */
 let wet=null,rooms=[];const quiet=/OculusBrowser|Quest|Pico|Mobi|Android|iPhone/i.test(navigator.userAgent);
 export function room(size,open){if(!rooms.length)return;const t=ac.currentTime,big=cl((size-2.2)/6,0,1),shut=1-open;rooms[0].gain.setTargetAtTime((.5-.3*big)*shut*shut,t,.35);rooms[1].gain.setTargetAtTime(.05+.5*big*shut,t,.35)}

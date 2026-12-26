@@ -2,7 +2,7 @@
 // Another Axiom (MIT licence): a hand that touches something stays put and your body moves around it.
 import {T,V,cl,camera,rig,scene,renderer,inVR,UP,lite,wrap,L_SELF,lerp} from './core.js';
 import {world,near,pushOut,cast,ray,blocked,C,S,kindOf} from './world.js';
-import {play} from './audio.js';import {makeHand,bend} from './apes.js';import {G,mine} from './state.js';
+import {play} from './audio.js';import {air as soaking} from './sky.js';import {makeHand,bend} from './apes.js';import {G,mine} from './state.js';
 const EYE=1.15,HAND_R=.055,ARM=1.45,HIST=8,GRAV=9.8;
 export const keys={},joy={x:0,y:0};
 export const P={head:V(),dir:V(0,0,-1),vel:V(),yaw:0,pitch:0,grounded:false,speed:0,jump:false,ghost:false,glide:false,grab:null,two:false,down:0,heavy:0,torch:true,finder:0,picks:false,noise:()=>{},
@@ -25,7 +25,7 @@ function guard(){camera.getWorldPosition(P.head);if(!P.ghost&&last.distanceTo(P.
   rig.updateMatrixWorld(true);camera.getWorldPosition(P.head);last.copy(P.head)}
 
 /* ---------- keys and thumbs ---------- */
-let stepD=0,bob=0,lag=0,lean=0,dip=0,dipV=0;
+let stepD=0,bob=0,lag=0,lean=0,still=0,dip=0,dipV=0;
 function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,l=Math.max(1,Math.hypot(f,s)),run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(joy.x,joy.y)>.95,vel=P.vel,yaw=P.yaw;P.run=!!run&&(f||s)!==0&&!P.finder;
   lean+=((P.ghost?0:-s/l*.014*Math.min(1,P.speed/3))-lean)*Math.min(1,dt*7);camera.rotation.set(P.pitch,yaw,lean,'YXZ');
   if(P.ghost){_a.set(s,0,-f).applyQuaternion(camera.quaternion);_a.y+=(keys.Space||P.jump?1:0);vel.lerp(_a.multiplyScalar(run?9:5),Math.min(1,dt*5));rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld(true);guard();return}
@@ -38,8 +38,8 @@ function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDo
   if(want&&wall&&(f||s)&&wx*wall.x+wz*wall.z<.3){vel.y=(P.picks?4.1:2.7)*(P.finder>.5?.5:1);stepD+=dt*3}   // climb
   if(!g&&g0&&vel.y<=0&&near(q.copy(rig.position).setY(rig.position.y-EYE+.15),.27)&&C.n.y>.55)g=true;
   const hv=Math.hypot(vel.x,vel.z);P.speed=hv;if(g){if(!g0&&fall>2.2){stepD=9;dipV-=Math.min(2.6,(fall-1.6)*.34);if(fall>4.5)play('land',{g:cl(fall/9,.3,1),echo:true})}stepD+=hv*dt;if(!f&&!s){vel.x*=.8;vel.z*=.8;if(vel.y<0)vel.y=0}}P.grounded=g;
-  if(stepD>1.5){stepD=0;if(near(q.copy(rig.position).setY(rig.position.y-EYE+.2),.5))thud(C.f,P.run?.5:P.finder>.5?.08:.2,null)}
-  rig.updateMatrixWorld(true);guard();const dy=rig.position.y-y0;if(g&&g0&&Math.abs(dy)<.6)lag=cl(lag+dy,-.3,.3);lag*=Math.exp(-dt*13);bob+=((g?(1-Math.cos(cl(stepD/1.5,0,1)*6.2832))*.014*Math.min(1,hv/3):0)-bob)*Math.min(1,dt*16);dipV+=(-dip*150-dipV*15)*dt;dip=cl(dip+dipV*dt,-.32,.1);camera.position.y=bob-lag+dip;rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}
+  if(stepD>1.5){stepD=0;if(near(q.copy(rig.position).setY(rig.position.y-EYE+.2),.5))thud(C.f,P.run?.5:P.finder>.5?.08:.2,null);if(soaking.wet>.3)play('wetstep',{g:(P.run?.3:.16)*soaking.wet})}
+  rig.updateMatrixWorld(true);guard();const dy=rig.position.y-y0;if(g&&g0&&Math.abs(dy)<.6)lag=cl(lag+dy,-.3,.3);lag*=Math.exp(-dt*13);bob+=((g?(1-Math.cos(cl(stepD/1.5,0,1)*6.2832))*.014*Math.min(1,hv/3):0)-bob)*Math.min(1,dt*16);dipV+=(-dip*150-dipV*15)*dt;dip=cl(dip+dipV*dt,-.32,.1);still+=dt;const br=(1-Math.min(1,hv))*(P.finder>.5?.4:1);camera.position.y=bob-lag+dip+Math.sin(still*1.5)*.006*br;camera.rotation.x+=Math.sin(still*1.5+.6)*.0016*br;camera.rotation.z+=Math.sin(still*.61)*.0022*br;rig.updateMatrixWorld(true);camera.getWorldPosition(P.head)}
 /* where your two hands are when there are no controllers: things you hold sit in front of you */
 let sway=0,ly=0,lp=0,hy=0,hp=0;
 function fakeHands(dt){sway+=dt*(P.run?11:P.speed>.5?6:1.2);const run=P.run?1:0;
