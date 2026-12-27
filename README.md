@@ -127,3 +127,17 @@ Pick a hero, then answer the alarms: robot attacks, a ticking bomb, a rooftop fi
 - **Files:** `js/city.js` builds the city from a seed and does the bumping into things, `js/player.js` has movement and the heroes' powers (`HERO` has their health and colours), `js/foes.js` the robots and the boss, `js/jobs.js` the emergencies (`JOBS`), `js/main.js` the flow, menu and displays, `js/fx.js` the effects and `js/audio.js` the sounds and music, all made live.
 - **To add a hero:** add it to `HERO`, give it a branch in `tick` in `js/player.js`, and a suit in `roofTop` in `js/main.js`.
 - **Pictures:** the walls in `hero/tex` are painted by `hero/tools/walls.py` on top of CC0 scans from Poly Haven, and the sky is Poly Haven's `kloofendal_48d_partly_cloudy_puresky`. The Blender maps' walls and skies are painted by `hero/tools/walls2.py`, also on CC0 Poly Haven scans and skies. The cars are the ones from the Fort (`ravine/cars.glb`).
+
+## Sublevel 9 (`lab/`)
+A Gorilla Tag style horror game set in an abandoned lab, for VR, computer and phone. Open `lab/` over `https://`.
+
+- **The game:** you wake up in the lab with a computer in front of you. Find gold bars and gems, carry them to the recycler by the lab's door, and when it has eaten enough the lift opens. Every floor after that is harder and wants more (`goal` in `lab/js/main.js`). The lab, the lobby, the shop, the lift, the vault and the vents are safe.
+- **Loot:** a bar is worth 10 and a gem 25. You also keep that much in coins, to spend in the shop. A red keycard on one of the desks opens the vault off the east corridor. Get caught and you drop everything.
+- **The shop:** go through the door at the back of the lab, across the snowy lobby. It sells hats (`HAT` in `lab/js/shop.js`), gear (`GEAR` in `lab/js/pc.js`, also on the computer's SHOP tab) and monsters to be (`BEASTS` in `lab/js/shop.js`). The hats are modelled by `lab/tools/hats.py`.
+- **Sandbox:** the blue door in the lobby. Everyone in the room can build with blocks, fly, change gravity and let the monsters out. Walk into the door again, or use the menu, to stop.
+- **Be the Monster:** the red door. Whoever walks in hunts everyone else for two minutes, and apes run by the game fill in when there are few players. Both modes are in `lab/js/modes.js`.
+- **Playing with friends:** everyone types the same room code on the computer. Its NAME and COLOR tabs change what friends see. The first player in the room runs the monsters, and the next one takes over if they leave. Rooms use `ravine/net.js`.
+- **The monsters:** Longneck hunts by sight and hears you run. With the mic on it also hears you talk. Smiley wakes up the first time you recycle and only moves while nobody is looking at it.
+- **The map:** built and lit in Blender by `lab/tools/map.py`. `PLAN` at the top is the floor plan, one letter for each 4 m square. It writes `facility.glb`, `light.webp` (the baked light on walls, floors and ceilings) and `map.json` (where things are and where monsters can walk). The monsters come from `lab/tools/monsters.py`.
+- **Rebuild it:** `pip install bpy pillow scipy`, then in `lab/tools` run `python fetch.py KITS` and `python map.py KITS OUT`, and copy what is in `OUT` to `lab/`. Add `quick` for a rough one-minute version.
+- **Credits:** props and textures are CC0 from [Poly Haven](https://polyhaven.com). The movement follows the rules of Another Axiom's GorillaLocomotion (MIT).
