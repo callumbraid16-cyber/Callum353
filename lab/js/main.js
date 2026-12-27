@@ -1,6 +1,6 @@
 // The flow of the game: loot, the lift, getting caught, the menu and the main loop.
 import {T,V,cl,lerp,$,scene,camera,renderer,rig,inVR,touch,lite,quest,screen,lit,glowDot,U,rnd} from './core.js';
-import {world,enter,door,vault,roomAt,lightAt,tick as worldTick} from './world.js';import {P,VR,keys,joy,spawn,tick as walk,buzz} from './player.js';
+import {world,enter,door,vault,roomAt,far,lightAt,tick as worldTick} from './world.js';import {P,VR,keys,joy,spawn,tick as walk,buzz} from './player.js';
 import {loadApes,paint} from './apes.js';import {mates,party,players,tick as partyTick,newMic} from './party.js';import {mine,save,net,both,ui} from './state.js';
 import * as snd from './audio.js';import * as mon from './monsters.js';import * as pc from './pc.js';import * as shop from './shop.js';import * as modes from './modes.js';
 /* ---------- the round. Only the leader changes it; everyone gets the same copy ---------- */
@@ -32,7 +32,7 @@ party.joined=first=>{if(first)tell();else net.send({t:'want'})};
 party.left=()=>{for(const q of[...G.l,G.k])if(q[1]&&q[1]!=='me')q[1]='';apply()};party.gone=u=>{if(lead()){drop(u);tell()}};
 /* ---------- caught ---------- */
 let dead=0;function die(k){if(P.held)return;P.held=true;dead=1.3;mon.caughtBy(k);snd.play('beat',{g:.9})}
-function home(){P.held=false;dead=0;spawn(world.spots.spawn,0,(party.list.findIndex(q=>q.u===net.id())%4+1||1)*.7*(Math.random()<.5?-1:1)*(party.on?1:0))}
+function home(){P.held=false;dead=0;spawn(world.start,0,(party.list.findIndex(q=>q.u===net.id())%4+1||1)*.7*(Math.random()<.5?-1:1)*(party.on?1:0))}
 /* ---------- things the game adds to the map: loot, the power gauge, the lift door, the notice board ---------- */
 function things(){
   {const[x,y,z]=world.spots.panel;gauge=screen(1.3,.86,650);gauge.m.position.set(x-.005,y,z);gauge.m.rotation.y=Math.PI/2;scene.add(gauge.m)}
@@ -90,19 +90,19 @@ const T_=new Map();el.addEventListener('pointerdown',e=>{if(e.pointerType==='mou
 addEventListener('pointermove',e=>{const q=T_.get(e.pointerId);if(!q)return;if(q.left){const x=(e.clientX-q.x0)/52,y=(e.clientY-q.y0)/52,l=Math.max(1,Math.hypot(x,y));joy.x=x/l;joy.y=y/l;$('nub').style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}else if(!P.held){P.yaw-=(e.clientX-q.x)*.0055;P.pitch=cl(P.pitch-(e.clientY-q.y)*.0055,-1.5,1.5)}q.x=e.clientX;q.y=e.clientY});
 const up=e=>{const q=T_.get(e.pointerId);if(!q)return;T_.delete(e.pointerId);if(q.left){joy.x=joy.y=0;$('stick').className='';$('nub').style.transform=''}if(e.type==='pointerup'&&Math.hypot(e.clientX-q.x0,e.clientY-q.y0)<12&&performance.now()-q.t<400){const r=new T.Raycaster();r.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);use(r.ray.origin,r.ray.direction)}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 $('bJ').addEventListener('pointerdown',()=>P.jump=true);for(const n of['pointerup','pointercancel','pointerleave'])$('bJ').addEventListener(n,()=>P.jump=false);$('bL').onclick=flip;$('bM').onclick=()=>menu(true);$('bT').onclick=()=>modes.next();$('leave').onclick=()=>{both({t:'end'});$('leave').hidden=true};
-let trig=[0,0];function vrButtons(){for(const s of[0,1]){const b=VR.of(s)?.src.gamepad?.buttons;if(!b)continue;const p=(b[4]?.pressed?1:0)|(b[5]?.pressed?2:0);if(p&1&&!(trig[s]&1))flip();if(p&2&&!(trig[s]&2)){if(s){mine.smooth=!mine.smooth;save();ui.say(mine.smooth?'Smooth turning':'Snap turning')}else if(snd.A.mic){snd.mute();ui.say(snd.A.muted?'Mic off':'Mic on')}}trig[s]=p}}
+let trig=[0,0];function vrButtons(){for(const s of[0,1]){const b=VR.of(s)?.src.gamepad?.buttons;if(!b)continue;const p=(b[4]?.pressed?1:0)|(b[5]?.pressed?2:0);if(!s&&p&1&&!(trig[s]&1))flip();if(p&2&&!(trig[s]&2)){if(s){mine.smooth=!mine.smooth;save();ui.say(mine.smooth?'Smooth turning':'Snap turning')}else if(snd.A.mic){snd.mute();ui.say(snd.A.muted?'Mic off':'Mic on')}}trig[s]=p}}
 /* ---------- the menu ---------- */
 function menu(on){playing=!on;document.body.classList.toggle('play',!on);if(on){for(const k in keys)keys[k]=false;joy.x=joy.y=0;P.jump=false}}
 const micOn=async()=>{if($('oM').checked){const ok=await snd.mic();if(ok)newMic();else{$('oM').checked=false;ui.say('Mic blocked. Friends cannot hear you.',5)}}};
 $('go').onclick=async()=>{snd.start();menu(false);if(!touch)el.requestPointerLock?.()?.catch?.(()=>{});await micOn()};
-$('vr').onclick=async()=>{snd.start();await micOn();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);menu(false);s.addEventListener('end',()=>{menu(true);spawn([P.head.x,0,P.head.z],0)});setTimeout(()=>spawn(world.spots.spawn,0),350)}catch(e){$('novr').textContent='VR did not start: '+e.message}};
+$('vr').onclick=async()=>{snd.start();await micOn();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);menu(false);s.addEventListener('end',()=>{menu(true);spawn([P.head.x,far(P.head)?P.head.y-.5:0,P.head.z],0)});setTimeout(home,350)}catch(e){$('novr').textContent='VR did not start: '+e.message}};
 $('oM').checked=!!mine.mic;$('oM').onchange=()=>{mine.mic=$('oM').checked;save();if(snd.A.mic)snd.mute(!mine.mic)};$('oS').checked=mine.smooth;$('oS').onchange=()=>{mine.smooth=$('oS').checked;save()};
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok;$('novr').hidden=ok;if(ok&&quest)$('go').classList.add('second')}).catch(()=>{});
 /* ---------- go ---------- */
 let prev=0,beat=0,slow=0,low=false;const fps=[];
 export function step(dt){walk(dt);P.talk=playing&&snd.talk(dt)>.045;if(inVR())vrButtons();mon.tune.calm-=playing?dt:0;partyTick(dt);if(started)mon.tick(playing||party.on?dt:0);if(started&&playing){modes.tick(dt);shop.tick(dt,P.dir);rules(dt);if(G.m)hud()}pc.tick(dt);snd.tick();
   // lamps flicker when something is close, and pulse red when the lift is open
-  const near=mon.tick.near??99,h=mon.tick.hunt;if((ft-=dt)<0){ft=rnd(.03,.16);flick=near<13&&Math.random()<(h?.4:.22)?rnd(.12,.7):1}const t=U.tint.value,k=lerp(t.g,flick,.5);if(G.open){const s=.5+.5*Math.sin(performance.now()*.0042);t.setRGB(lerp(.7,1.5,s),k*lerp(.55,.3,s),k*lerp(.55,.28,s))}else t.setRGB(k,k,k);
+  const near=mon.tick.near??99,h=mon.tick.hunt;if((ft-=dt)<0){ft=rnd(.03,.16);flick=!world.out&&near<13&&Math.random()<(h?.4:.22)?rnd(.12,.7):1}const t=U.tint.value,k=lerp(t.g,flick,.5);if(G.open){const s=.5+.5*Math.sin(performance.now()*.0042);t.setRGB(lerp(.7,1.5,s),k*lerp(.55,.3,s),k*lerp(.55,.28,s))}else t.setRGB(k,k,k);
   if(near<11&&playing&&(beat-=dt)<0){beat=lerp(.5,1.1,near/11);snd.play('beat',{g:.5*(1-near/13)})}
   if(P.held&&(dead-=dt)<0){home();ui.say(G.m===2?'Caught! You are out until the hunt ends.':G.m?'Caught.':'Caught. Everything you carried went back.',4)}
   wantDark=P.held&&dead<.18?1:0;dark+=(wantDark-dark)*Math.min(1,dt*(wantDark?16:2.6));veil.material.opacity=dark;veil.visible=dark>.01;

@@ -1,6 +1,6 @@
 // The two things that live down here. The first player in a room moves them and everyone else follows.
 // Longneck sees you or hears you run, and runs you down. Smiley only moves when nobody is looking at it.
-import {T,V,cl,lerp,scene,camera,load,lit,lite,wrap,rnd,pick,U} from './core.js';import {world,blocked,lightAt,roomAt} from './world.js';
+import {T,V,cl,lerp,scene,camera,load,lit,lite,wrap,rnd,pick,U} from './core.js';import {world,blocked,lightAt,roomAt,far} from './world.js';
 import {play} from './audio.js';import {net,both} from './state.js';import {P,buzz} from './player.js';import {players} from './party.js';
 const _c=new T.Color(),_q=new T.Quaternion(),_e=new T.Euler(),_v=V(),_w=V();
 export const tune={rage:0,smiley:false,calm:0,level:1};       // set by main.js
@@ -12,7 +12,7 @@ class Rig{
   light(p){for(const m of this.mats)lightAt(p,m.userData.amb.value)}}
 class Monster{
   constructor(k,rig,at){this.k=k;this.rig=rig;this.home=V(...at);this.p=this.home.clone();this.show=this.p.clone();this.yaw=this.syaw=0;this.st='wait';this.sp=0;this.path=[];this.re=0;this.ph=0;this.t=0;this.lost=0;this.lt=0;this.step=0;this.seenT=0;this.watch=false;this.rest=0;this.goal=null;this.target='';this.face=0;this.snd=0}
-  reset(){this.p.copy(this.home);this.show.copy(this.p);this.st='wait';this.path=[];this.target='';this.rest=0;this.seenT=0}
+  reset(){this.p.copy(this.home.set(...world.homes[this.k]));this.show.copy(this.p);this.st='wait';this.path=[];this.target='';this.rest=0;this.seenT=0}
   go(to,sp,dt){const N=world.nav;if((this.re-=dt)<0||!this.path.length){this.re=.35;this.path=N.path(this.p,to);this.end=to.clone()}
     while(this.path.length>1&&N.clear(this.p,this.path[1]))this.path.shift();const n=this.path[0];if(!n)return true;_v.copy(this.path.length===1&&N.clear(this.p,to)?to:n).sub(this.p).setY(0);const d=_v.length();if(d<.18){if(this.path.length===1)return true;this.path.shift();return false}
     this.sp+=(sp-this.sp)*Math.min(1,dt*4);const st=Math.min(d,this.sp*dt);this.p.addScaledVector(_v,st/d);const want=Math.atan2(_v.x,_v.z);this.yaw+=wrap(want-this.yaw)*Math.min(1,dt*7);return false}
@@ -20,7 +20,7 @@ class Monster{
   eye(o){return o.copy(this.p).setY(this.k?1.6:2.3)}
 }
 // the lab, the lobby, the shop, the lift, the vault and the vents are safe
-export const safe=p=>/[SXKvMG.]/.test(roomAt(p));
+export const safe=p=>!far(p)&&/[SXKvMG.]/.test(roomAt(p));
 export let M=[],busy=0;
 export async function build(){const g=await load('./monsters.glb?v=1'),R=g.scene,by=n=>{let r=null;R.traverse(o=>{if(o.name===n+'_rig')r=o});r.position.set(0,0,0);return r},a=by('Longneck'),b=by('Smiley');M=[new Monster(0,new Rig(a,'L'),world.spots.m0),new Monster(1,new Rig(b,'S'),world.spots.m1)]}
 export const reset=()=>M.forEach(m=>m.reset());
@@ -28,16 +28,16 @@ export const reset=()=>M.forEach(m=>m.reset());
 function sees(m,q,far,cos){m.eye(_w);const d=_w.distanceTo(q.p);if(d>far)return false;_v.copy(q.p).sub(_w).setY(0).normalize();if(d>2.5&&_v.x*Math.sin(m.yaw)+_v.z*Math.cos(m.yaw)<cos)return false;return!blocked(_w,q.p)}
 function grab(m,L){for(const q of L)if(Math.hypot(q.p.x-m.p.x,q.p.z-m.p.z)<(m.k?1:1.12)&&q.p.y<(m.k?2.5:3.5)&&!blocked(m.eye(_w),q.p)){both({t:'got',u:q.u,k:m.k});m.st='wait';m.t=m.k?6:4;m.target='';m.goal=null;m.path=[];return true}return false}
 function longneck(m,L,dt){const fast=1+.05*(tune.level-1)+tune.rage*.14;if(m.st==='wait'){m.sp*=.9;if((m.t-=dt)<0)m.st='roam';return}
-  let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),heard=q.s>4.2&&d<10||q.talk&&d<13;if((d<bd)&&(sees(m,q,m.st==='chase'?26:17,m.st==='chase'?-.4:.25)||(heard&&m.st!=='chase'&&world.nav.path(m.p,q.p).length<16)||tune.rage>=1&&d<40)){bd=d;best=q}}
+  let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),heard=q.s>4.7&&d<10||q.talk&&d<13;if((d<bd)&&(sees(m,q,m.st==='chase'?26:17,m.st==='chase'?-.4:.25)||(heard&&m.st!=='chase'&&world.nav.path(m.p,q.p).length<16)||tune.rage>=1&&d<40)){bd=d;best=q}}
   if(best){if(m.st!=='chase'){m.st='chase';m.path=[]}m.target=best.u;m.last=best.p.clone().setY(0);m.lost=0}
-  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&m.lost<1.4)m.last.copy(q.p).setY(0);const there=m.go(m.last,4.75*fast,dt);if(m.lost>1.4&&(there||m.lost>7)||!q){m.st='look';m.t=4;m.target=''}else grab(m,L)}
+  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&m.lost<1.4)m.last.copy(q.p).setY(0);const there=m.go(m.last,5.5*fast,dt);if(m.lost>1.4&&(there||m.lost>7)||!q){m.st='look';m.t=4;m.target=''}else grab(m,L)}
   else if(m.st==='look'){m.sp*=.9;m.yaw+=Math.sin(m.t*2.2)*dt*1.7;if((m.t-=dt)<0){m.st='roam';m.goal=null}}
   else m.roam(1.7*fast,dt)}
 export const watched=(m,q)=>{_w.copy(m.p).setY(1.35);const d=_w.distanceTo(q.p);if(d>30)return false;_v.copy(_w).sub(q.p).divideScalar(d||1);return _v.dot(q.d)>(d<2.5?.35:.62)&&!blocked(q.p,_w)};
 function smiley(m,L,all,dt){m.watch=all.some(q=>!q.held&&watched(m,q));if(!tune.smiley){m.st='sleep';m.sp=0;return}if(m.st==='sleep'||m.st==='wait'){m.sp=0;if((m.t-=dt)<0)m.st='roam';return}
   if(m.watch){m.sp=0;m.st='stare';m.seenT+=dt;return}if(m.seenT>14){m.seenT=0;m.rest=9;m.goal=null}
   if((m.rest-=dt)>0){m.st='roam';m.roam(4,dt);return}let best=null,bd=26;for(const q of L){const d=q.p.distanceTo(m.p);if(d<bd){bd=d;best=q}}
-  if(best){m.st='chase';m.target=best.u;m.go(_v.copy(best.p).setY(0).clone(),(5.1+.25*tune.level+tune.rage*.6),dt);grab(m,L)}else{m.st='roam';m.seenT=0;m.roam(2,dt)}}
+  if(best){m.st='chase';m.target=best.u;m.go(_v.copy(best.p).setY(0).clone(),(5.8+.25*tune.level+tune.rage*.6),dt);grab(m,L)}else{m.st='roam';m.seenT=0;m.roam(2,dt)}}
 let sendT=0;const ST=['wait','roam','chase','look','stare','sleep'];
 export function think(dt){const all=players(),L=tune.calm>0?[]:all.filter(q=>!q.held&&!safe(q.p));longneck(M[0],L,dt);smiley(M[1],L,all,dt);
   // they do not walk through each other

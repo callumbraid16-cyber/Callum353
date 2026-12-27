@@ -29,13 +29,13 @@ hhhhhhhhhhhhhh
 ....GGGGGG....""".split()
 NY, NX = len(PLAN), len(PLAN[0])
 cell = lambda i, j: PLAN[j][i] if 0 <= i < NX and 0 <= j < NY else '.'
-HGT = dict(S=4.6, h=3.3, W=6.2, C=4.2, B=4.4, P=5.2, O=3.4, E=4.2, X=3.0, v=1.35, K=3.3, M=4.0, G=5.4)
+HGT = dict(S=4.6, h=4.4, W=6.2, C=4.2, B=4.4, P=5.2, O=3.4, E=4.2, X=3.0, v=1.35, K=3.3, M=4.0, G=5.4)
 WALLT = dict(S=1, h=.86, W=.9, C=(.82, .95, .9), B=.92, P=1.02, O=(1, .95, .85), E=.95, X=.7, v=.6, K=(.95, .92, .82), M=.95, G=(1.05, 1, .92))
 # doors: the square, the side ('s' south or 'e' east), the kind
-DOORS = {(7, 9, 's'): 'haz', (2, 3, 's'): 'wide', (4, 3, 's'): 'door', (8, 4, 's'): 'haz', (11, 4, 's'): 'wide', (5, 4, 'e'): 'wide', (2, 4, 's'): 'wide',
-         (4, 7, 'e'): 'haz', (3, 8, 's'): 'wide', (0, 6, 'e'): 'door', (5, 6, 'e'): 'haz', (9, 5, 's'): 'wide', (8, 8, 's'): 'haz', (2, 9, 's'): 'door',
-         (11, 9, 's'): 'haz', (11, 12, 's'): 'lift', (4, 3, 'e'): 'vent', (5, 3, 'e'): 'vent', (10, 8, 'e'): 'vent', (12, 8, 'e'): 'vent', (3, 12, 'e'): 'vent', (4, 12, 'e'): 'vent', (12, 5, 's'): 'haz', (7, 13, 's'): 'haz', (7, 15, 's'): 'wide'}
-SIZE = dict(haz=(2.6, 2.7), wide=(2.8, 2.75), door=(2.0, 2.6), lift=(2.4, 2.6), vent=(1.3, 1.15))
+DOORS = {(7, 9, 's'): 'haz', (2, 3, 's'): 'open', (3, 3, 's'): 'open', (8, 4, 's'): 'open', (9, 4, 's'): 'open', (10, 4, 's'): 'open', (11, 4, 's'): 'open', (5, 4, 'e'): 'open', (2, 4, 's'): 'open', (3, 4, 's'): 'open',
+         (4, 7, 'e'): 'open', (2, 8, 's'): 'open', (3, 8, 's'): 'open', (0, 6, 'e'): 'open', (5, 6, 'e'): 'open', (5, 7, 'e'): 'open', (7, 5, 's'): 'open', (8, 5, 's'): 'open', (9, 5, 's'): 'open', (7, 8, 's'): 'open', (8, 8, 's'): 'open', (9, 8, 's'): 'open', (2, 9, 's'): 'open',
+         (11, 9, 's'): 'open', (10, 9, 's'): 'open', (11, 12, 's'): 'lift', (4, 3, 'e'): 'vent', (5, 3, 'e'): 'vent', (10, 8, 'e'): 'vent', (12, 8, 'e'): 'vent', (3, 12, 'e'): 'vent', (4, 12, 'e'): 'vent', (12, 5, 's'): 'haz', (7, 13, 's'): 'haz', (7, 15, 's'): 'wide'}
+SIZE = dict(open=(3.6, 3.4), haz=(2.6, 2.7), wide=(2.8, 2.75), door=(2.0, 2.6), lift=(2.4, 2.6), vent=(1.3, 1.15))
 X = lambda i: i * 4.; Y = lambda j: -j * 4.
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 
@@ -199,7 +199,7 @@ for j in range(NY):
             o = cell(i + di, j + dj)
             if o == c: continue
             key = {'n': (i, j - 1, 's'), 's': (i, j, 's'), 'e': (i, j, 'e'), 'w': (i - 1, j, 'e')}[side]; kind = DOORS.get(key) if o != '.' else None
-            a, b = V((*a, 0)), V((*b, 0)); d = (b - a) / 4; n = V((d.y, -d.x, 0)); w, h = SIZE.get(kind, (0, 0)); g0, g1 = 2 - w / 2, 2 + w / 2     # a to b runs left to right as seen from inside
+            a, b = V((*a, 0)), V((*b, 0)); d = (b - a) / 4; n = V((d.y, -d.x, 0)); w, h = SIZE.get(kind, (0, 0)); h = min(H, HGT[o]) - .35 if kind == 'open' else h; g0, g1 = 2 - w / 2, 2 + w / 2     # a to b runs left to right as seen from inside
             P = lambda u, z, t=T: a + d * u + n * t + V((0, 0, z))
             for u0, u1, z0, z1 in ([(0, 4, 0, H)] if not w else [(0, g0, 0, H), (g1, 4, 0, H), (g0, g1, h, H)]):
                 # corners: walls stand proud of the line by T, so pull the ends in where they meet another wall
@@ -321,19 +321,19 @@ for i in range(0, 14):
     for j in (4, 5, 9):
         if cell(i, j) != 'h': continue
         x, y = mid(i, j)
-        if i % 2 == (j % 2): lamp(x, y, 3.3, 34, 0, R.random() < .8)
+        if i % 2 == (j % 2): lamp(x, y, 4.4, 62, 0, R.random() < .8)
 for j in (6, 7, 8):
     for i in (0, 5, 13):
-        if j != 7: lamp(*mid(i, j), 3.3, 32, math.pi / 2, R.random() < .8)
-pipes((X(0) + .1, Y(9) - 3.6, 2.95), (X(6), Y(9) - 3.6, 2.95), .9); pipes((X(9), Y(9) - 3.6, 2.95), (X(14) - .1, Y(9) - 3.6, 2.95), .9); pipes((X(0) + .35, Y(4) - .2, 2.9), (X(0) + .35, Y(10) + .2, 2.9), .9); pipes((X(14) - .35, Y(5) - .2, 2.9), (X(14) - .35, Y(8), 2.9), .9)
-duct((X(6), Y(5) - .55, 2.75), (X(14) - .5, Y(5) - .55, 2.75))
+        if j != 7: lamp(*mid(i, j), 4.4, 58, math.pi / 2, R.random() < .8)
+pipes((X(0) + .1, Y(9) - 3.6, 4.0), (X(6), Y(9) - 3.6, 4.0), .9); pipes((X(9), Y(9) - 3.6, 4.0), (X(14) - .1, Y(9) - 3.6, 4.0), .9); pipes((X(0) + .35, Y(4) - .2, 3.95), (X(0) + .35, Y(10) + .2, 3.95), .9); pipes((X(14) - .35, Y(5) - .2, 3.95), (X(14) - .35, Y(8), 3.95), .9)
+duct((X(6), Y(5) - .55, 3.8), (X(14) - .5, Y(5) - .55, 3.8))
 alarm(X(0) + .13, Y(4) - 2, 2.5, 'e', 45); alarm(X(14) - .13, Y(9) - 2, 2.5, 'w', 55); alarm(X(5) + 2, Y(4) - .13, 2.6, 's', 35)
 barrels(X(0) + .8, Y(9) - 3, 2); crate(X(13) + 3.2, Y(5) - .9, 0, .2); crate(X(13) + 3.2, Y(6) - 3.4, 0, 0); put('hand_truck', X(5) + 3.4, Y(8) - 3.2, 0, 1.2, 1, tris=800)
-put('metal_trash_can', X(9) + 1.6, Y(9) - .5, want='metal_trash_can', drop='rust', tris=600); put('WetFloorSign_01', X(5) + 2.4, Y(5) - 2.6, 0, .5); put('trashbag', X(3) + .6, Y(4) - .5, tris=400); put('trashbag', X(3) + 1.1, Y(4) - .45, 0, 1, tris=400)
+put('metal_trash_can', X(9) + 1.6, Y(9) - .5, want='metal_trash_can', drop='rust', tris=600); put('WetFloorSign_01', X(5) + 2.4, Y(5) - 2.6, 0, .5); put('trashbag', X(5) + .6, Y(4) - .5, tris=400); put('trashbag', X(5) + 1.1, Y(4) - .45, 0, 1, tris=400)
 put('industrial_storage_cart', X(10) + .4, Y(5) - 3.1, 0, 0, tris=1200)
-for n, x, y, f in (('LAB', X(7) + 2, Y(10) + .15, 'n'), ('BOILERS', X(3) + 2, Y(9) - .15, 's'), ('TEST HALL', X(8) + 2, Y(9) - .15, 's'), ('OFFICE', X(2) + 2, Y(10) + .15, 'n'), ('EXIT LIFT', X(11) + 2, Y(10) + .15, 'n'), ('SPECIMENS', X(2) + 2, Y(4) - .15, 's'), ('STORAGE', X(8) + 2, Y(5) - .15, 's')):
-    sign(n, (x, y, 3.05 if n in ('OFFICE', 'SPECIMENS') else 2.96), f, 1.1) if n in ('OFFICE', 'SPECIMENS') else sign(n, (x + (-2.0), y, 2.2), f, 1.1)
-lamp(X(0) + 2.2, Y(9) - 2, 3.3, 30); lamp(X(0) + 2, Y(6) - 2, 3.3, 26, math.pi / 2); lamp(X(3), Y(4) - 2, 3.3, 30); stash(X(0) + 1, Y(5) - 2, .25); stash(X(13) + 2.9, Y(6) - 1, .25)
+for n, x, y, f in (('LAB', X(7) + 2, Y(10) + .15, 'n'), ('BOILERS', X(5) + .6, Y(9) - .15, 's'), ('TEST HALL', X(6) + 4, Y(9) - .15, 's'), ('OFFICE', X(1) + 2, Y(10) + .15, 'n'), ('EXIT LIFT', X(12) + 3.6, Y(10) + .15, 'n'), ('SPECIMENS', X(1) + 2, Y(4) - .15, 's'), ('STORAGE', X(8) + .6, Y(5) - .15, 's')):
+    sign(n, (x, y, 2.4 if n in ('OFFICE', 'SPECIMENS') else 2.96), f, 1.1) if n in ('OFFICE', 'SPECIMENS') else sign(n, (x + (-2.0), y, 2.2), f, 1.1)
+lamp(X(0) + 2.2, Y(9) - 2, 4.4, 56); lamp(X(0) + 2, Y(6) - 2, 4.4, 50, math.pi / 2); lamp(X(3), Y(4) - 2, 4.4, 56); stash(X(0) + 1, Y(5) - 2, .25); stash(X(13) + 2.9, Y(6) - 1, .25)
 
 # --- storage: racks, crates, a deck to climb on ---
 for x, y, a in ((X(7), Y(1) - 1.4, math.pi / 2), (X(7), Y(2) - .8, math.pi / 2), (X(9), Y(1) - 1.4, math.pi / 2), (X(9), Y(2) - .8, math.pi / 2), (X(8) + .2, Y(0) - .75, 0), (X(9) + .6, Y(0) - .75, 0), (X(11) + 1, Y(4) - 1.2, 0)): shelf(x, y, a)
@@ -393,7 +393,7 @@ for x, y, b in ((X(1) + 1.6, Y(0) - 1.6, 0), (X(2) + 1.6, Y(0) - 1.6, 1), (X(3) 
 put('metal_office_desk', X(3), Y(2) - .2, 0, .1, tris=1100); put('Television_01', X(3) - .4, Y(2) - .2, .8, .3, 1, tris=700, block=False); put('industrial_microscope', X(3) + .5, Y(2) - .2, .8, .3, 1, tris=700, block=False); put('metal_stool_02', X(3) + .3, Y(2) + .9, tris=500); put('metal_stool_02', X(3) - 1.8, Y(2) + .7, .22, 1, rot=Matrix.Rotation(1.5, 4, 'X'), tris=500)
 put('drawer_cabinet', X(1) + 1, Y(3) - 3.5, 0, math.pi, tris=1100); put('worn_metal_rack', X(1) + .5, Y(3) - 1, 0, math.pi / 2, tris=700); boxes(X(1) + .5, Y(3) - 1, 1.0, 1); put('trashbag', X(4) + 3.4, Y(3) - .7, tris=400)
 for x, y, on in ((X(2) + 1, Y(1) - 2, 1), (X(4), Y(3) - 1.5, 1), (X(2), Y(3) - 1.5, 1)): lamp(x, y, 4.2, 58, 0, on, .1)
-alarm(X(5) - .13, Y(2) - 1.6, 3, 'w', 50); stash(X(2) + 1.6, Y(0) - 1.6, .8); stash(X(1) + .7, Y(1) - 1.2, .25)
+alarm(X(5) - .13, Y(2) - 1.6, 3, 'w', 50); stash(X(2) + 1.6, Y(0) - 2.1, .8); stash(X(1) + .7, Y(1) - 1.2, .25)
 
 # --- the office ---
 put('metal_office_desk', X(2), Y(11) - 1, 0, math.pi / 2, tris=1100); put('Television_01', X(2), Y(11) - .6, .8, 1.4, 1, tris=700, block=False); put('clipboard', X(2), Y(11) - 1.5, .8, 1, 1, tris=300, block=False); put('metal_office_desk', X(3) + 1.6, Y(11) + .4, 0, 0, tris=1100); put('drawer_cabinet', X(1) + .45, Y(10) - 2, 0, math.pi / 2, tris=1100); put('drawer_cabinet', X(1) + .45, Y(10) - 3.3, 0, math.pi / 2, tris=1100); put('worn_metal_rack', X(1) + 2.6, Y(13) + .5, tris=700); boxes(X(1) + 2.6, Y(13) + .5, 1, 2); put('metal_stool_02', X(2) + 1.1, Y(11) - 1, tris=500); put('metal_trash_can', X(4) - .6, Y(10) - .7, want='metal_trash_can', drop='rust', tris=600)
@@ -453,7 +453,7 @@ def fairy(a, b, sag, n):
         c = k % 4; cyl('rubber', p, p - V((0, 0, .04)), .014, 5); cyl(('glow_ledr', 'glow_ledg', 'glow_bulb', 'glow_blueb')[c], p - V((0, 0, .04)), p - V((0, 0, .1)), .022, 6, r2=.006)
         if k % 3 == 0: point(p - V((0, 0, .25)), 1.6, ((1, .1, .05), (.1, 1, .3), (1, .55, .15), (.15, .35, 1))[c], .06)
 for k in range(3): fairy((X(6) + k * 4 - .9, Y(10) - .3, 3.9), (X(6) + k * 4 + 3.1, Y(10) - .3, 3.9), .4, 13)
-for k in range(4): fairy((X(5) + .3 if k % 2 else X(8) - .3, Y(9) - .5, 2.95), (X(5) + 4 + .3, Y(9) - .5, 2.95), .3, 10) if k == 0 else fairy((X(1 + k * 3), Y(5) + .4, 2.85), (X(2 + k * 3) + 2, Y(5) + .4, 2.85), .35, 13)
+for k in range(4): fairy((X(5) + .3 if k % 2 else X(8) - .3, Y(9) - .5, 3.8), (X(5) + 4 + .3, Y(9) - .5, 3.8), .3, 10) if k == 0 else fairy((X(1 + k * 3), Y(5) + .4, 3.7), (X(2 + k * 3) + 2, Y(5) + .4, 3.7), .35, 13)
 fairy((X(1) + .3, Y(10) - 1, 3.2), (X(4) - .3, Y(12) - 1, 3.2), .5, 26); fairy((X(6) + .3, Y(6) - .3, 3.7), (X(11) - .3, Y(6) - .3, 3.7), .7, 40)
 
 # --- the way out: the lift and its power gauge ---
@@ -526,7 +526,7 @@ for a, d, n, c, H, kind, i, j, side in WALLS:
         if not w or not g0 - .1 < u < g1 + .1: box('dark', 0, (.018, .006, H - .3), mx=at(u, H / 2, .001), skip='tbnew')
     if not w: box('dark', 0, (4, .006, .018), mx=at(2, H * .62, .001), skip='tbnew')
     # doors: bolts, a keypad, worn stripes and dirt on the floor
-    if w and kind != 'vent':
+    if w and kind not in ('vent', 'open'):
         h = SIZE[kind][1]
         for z in np.arange(.3, h, .45):
             for u in (g0, g1): box('steel', 0, (.04, .024, .04), mx=at(u, z, .056), skip='nb')
@@ -827,7 +827,7 @@ def way(c, r, dc, dr):
     if a == b or cell(*a) == cell(*b): return True
     if dc: k, m = (min(a[0], b[0]), a[1], 'e'), r % 4
     else: k, m = (a[0], min(a[1], b[1]), 's'), c % 4
-    return DOORS.get(k) in ('haz', 'wide', 'door') and m in (1, 2)
+    return DOORS.get(k) == 'open' or DOORS.get(k) in ('haz', 'wide', 'door') and m in (1, 2)
 for r in range(H_): nav.append(''.join('%x' % (sum(b for b, d in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))) if way(c, r, *d)) if G[r][c] else 0) for c in range(W)))
 g = lambda p: [round(p[0], 3), round(p[2], 3), round(-p[1], 3)]      # Blender's axes to the game's
 LOOT = list(STASH); spots_ = [(c, r) for r in range(H_) for c in range(W) if G[r][c] and cell(c // 4, r // 4) in 'WCBPOEh' and nav[r][c] not in 'f0' and not any(abs(c + .5 - f[0]) + abs(-(r + .5) - f[1]) < 2.5 for f in STASH)]; R.shuffle(spots_)
