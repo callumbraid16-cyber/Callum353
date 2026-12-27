@@ -53,10 +53,10 @@ im = Image.new('RGB', (512, 128), (24, 23, 22)); d = ImageDraw.Draw(im)
 for k in range(-2, 10): d.polygon([(k * 128, 128), (k * 128 + 64, 128), (k * 128 + 192, 0), (k * 128 + 128, 0)], fill=(196, 150, 22))
 n = np.asarray(Image.open(os.path.join(KITS, 't', 'concrete_floor_02_d.jpg')).convert('L').resize((512, 128)), float) / 255
 Image.fromarray((np.asarray(im) * (.45 + .9 * n)[..., None]).clip(0, 255).astype('uint8')).save(os.path.join(TMP, 'haz.png'))
-SIGNS = ['LAB', 'STORAGE', 'BOILERS', 'TEST HALL', 'SPECIMENS', 'OFFICE', 'EXIT LIFT', 'KEEP OUT', 'SUBLEVEL 9', 'DO NOT LOOK AWAY', 'IT HEARS YOU RUN', 'POWER', 'VAULT', 'RECYCLER', 'SANDBOX', 'BE THE MONSTER', 'SHOP', 'HATS', 'GEAR', 'MONSTERS']
-im = Image.new('RGB', (1024, 1280), (214, 214, 206)); d = ImageDraw.Draw(im)
+SIGNS = ['LAB', 'STORAGE', 'BOILERS', 'TEST HALL', 'SPECIMENS', 'OFFICE', 'EXIT LIFT', 'KEEP OUT', 'SUBLEVEL 9', 'DO NOT LOOK AWAY', 'IT HEARS YOU RUN', 'POWER', 'VAULT', 'RECYCLER', 'SANDBOX', 'BE THE MONSTER', 'SHOP', 'HATS', 'GEAR', 'MONSTERS', 'DANGER', 'SEASON\'S GRIPPINGS']
+im = Image.new('RGB', (1024, 1408), (214, 214, 206)); d = ImageDraw.Draw(im)
 for k, s in enumerate(SIGNS):
-    x, y = (k % 2) * 512, (k // 2) * 128; red = k in (7, 9, 10, 15)
+    x, y = (k % 2) * 512, (k // 2) * 128; red = k in (7, 9, 10, 15, 20)
     d.rectangle([x, y, x + 511, y + 127], fill=(150, 24, 20) if red else (206, 206, 198)); d.rectangle([x + 8, y + 8, x + 503, y + 119], outline=(235, 232, 225) if red else (30, 32, 34), width=5)
     fs = 72
     while d.textlength(s, font=font(fs)) > 460: fs -= 3
@@ -119,7 +119,7 @@ same = lambda a: a
 MAT = {
     'wall': mat('wall', pic=tex('white_plaster_02_d.jpg', 'wall.jpg', grey(.44, .74, (.97, 1, 1.02))), nor=tex('white_plaster_02_n.jpg', 'wall_n.jpg'), rough=.85),
     'paint': mat('paint', pic=tex('painted_concrete_d.jpg', 'paint.jpg', lambda a: (a.mean(2, keepdims=True) ** 1.1 * .95 + .02) * np.where(a[..., 1:2] > a[..., 0:1] * 1.15, 1, 0) * [.5, .66, .7] + np.where(a[..., 1:2] > a[..., 0:1] * 1.15, 0, 1) * a.mean(2, keepdims=True) * [.86, .84, .8]), nor=tex('painted_concrete_n.jpg', 'paint_n.jpg'), rough=.55),
-    'plate': mat('plate', pic=tex('metal_plate_d.jpg', 'plate.jpg', grey(.1, .34, (1, .97, .92)), 512), nor=tex('metal_plate_n.jpg', 'plate_n.jpg', size=512), rough=.45, metal=.6), 'wood': mat('wood', (.24, .15, .08), .85), 'glass': mat('glass', (.02, .03, .035), .06, .2), 'flesh': mat('flesh', (.12, .07, .06), .5), 'rubber': mat('rubber', (.012, .012, .013), .7), 'brass': mat('brass', (.45, .3, .1), .35, .8), 'redp': mat('redp', (.38, .03, .02), .45), 'white': mat('white', (.6, .62, .6), .6), 'green': mat('green', (.06, .36, .05), .45), 'glow_pink': mat('glow_pink', (.03, 0, .01), emit=(1, .1, .35), k=1.5), 'glow_warm': mat('glow_warm', (.03, .02, .01), emit=(1, .62, .28), k=1.3), 'gold': mat('gold', (.85, .52, .1), .25, .7), 'glow_bulb': mat('glow_bulb', (.03, .015, 0), emit=(1, .5, .1), k=1.6), 'glow_blueb': mat('glow_blueb', (0, 0, .03), emit=(.1, .3, 1), k=1.6), 'chalk': mat('chalk', (.62, .55, .36), .9),
+    'plate': mat('plate', pic=tex('metal_plate_d.jpg', 'plate.jpg', grey(.1, .34, (1, .97, .92)), 512), nor=tex('metal_plate_n.jpg', 'plate_n.jpg', size=512), rough=.45, metal=.6), 'wood': mat('wood', (.24, .15, .08), .85), 'glass': mat('glass', (.02, .03, .035), .06, .2), 'flesh': mat('flesh', (.12, .07, .06), .5), 'rubber': mat('rubber', (.012, .012, .013), .7), 'brass': mat('brass', (.45, .3, .1), .35, .8), 'redp': mat('redp', (.38, .03, .02), .45), 'white': mat('white', (.6, .62, .6), .6), 'snow': mat('snow', (.95, .97, 1), .9), 'plaster': mat('plaster', (.66, .65, .62), .75), 'leaf': mat('leaf', (.03, .1, .02), .7), 'stone': mat('stone', (.33, .33, .32), .8), 'glow_ice': mat('glow_ice', (0, .02, .03), emit=(.25, .8, 1), k=1.2), 'glow_panel': mat('glow_panel', (.03, .03, .03), emit=(1, .93, .8), k=1.7), 'green': mat('green', (.06, .36, .05), .45), 'glow_pink': mat('glow_pink', (.03, 0, .01), emit=(1, .1, .35), k=1.5), 'glow_warm': mat('glow_warm', (.03, .02, .01), emit=(1, .62, .28), k=1.3), 'gold': mat('gold', (.85, .52, .1), .25, .7), 'glow_bulb': mat('glow_bulb', (.03, .015, 0), emit=(1, .5, .1), k=1.6), 'glow_blueb': mat('glow_blueb', (0, 0, .03), emit=(.1, .3, 1), k=1.6), 'chalk': mat('chalk', (.62, .55, .36), .9),
     'dec': mat('dec', pic=os.path.join(TMP, 'dec.png'), rough=.75, alpha=True),
     'pillar': mat('pillar', pic=tex('white_plaster_02_d.jpg', 'pillar.jpg', grey(.26, .52, (.98, 1, 1.02)), 512), nor=os.path.join(TMP, 'wall_n.jpg'), rough=.85),
     'floor': mat('floor', pic=tex('large_floor_tiles_02_d.jpg', 'floor.jpg', grey(.2, .56, (.97, 1, 1.03))), nor=tex('large_floor_tiles_02_n.jpg', 'floor_n.jpg'), rough=.42),
@@ -168,8 +168,8 @@ def ell(m, c, r, sq, n=7):
         for j in range(n * 2): quad(m, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], [(0, 0), (1, 0), (1, 1), (0, 1)])
 def sign_(name, p, face, w):
     """a sign hung on a wall. face: which way it looks, 'n' 's' 'e' 'w'"""
-    k = SIGNS.index(name); u, v = (k % 2) / 2, 1 - (k // 2) / 10; h = w / 4; a = {'s': 0, 'e': math.pi / 2, 'n': math.pi, 'w': -math.pi / 2}[face]; M = Matrix.Translation(V(p)) @ Matrix.Rotation(a, 4, 'Z')
-    box('dark', 0, (w + .06, .03, h + .06), mx=M); quad('signs', [M @ V(q) for q in ((-w / 2, -.02, -h / 2), (w / 2, -.02, -h / 2), (w / 2, -.02, h / 2), (-w / 2, -.02, h / 2))], [(u, v - 1 / 10), (u + .5, v - 1 / 10), (u + .5, v), (u, v)])
+    k = SIGNS.index(name); u, v = (k % 2) / 2, 1 - (k // 2) / 11; h = w / 4; a = {'s': 0, 'e': math.pi / 2, 'n': math.pi, 'w': -math.pi / 2}[face]; M = Matrix.Translation(V(p)) @ Matrix.Rotation(a, 4, 'Z')
+    box('dark', 0, (w + .06, .03, h + .06), mx=M); quad('signs', [M @ V(q) for q in ((-w / 2, -.02, -h / 2), (w / 2, -.02, -h / 2), (w / 2, -.02, h / 2), (-w / 2, -.02, h / 2))], [(u, v - 1 / 11), (u + .5, v - 1 / 11), (u + .5, v), (u, v)])
 GLOWS = []; 
 def area(p, power, col, sx=1.2, sy=.3, rot=(0, 0, 0)):
     l = bpy.data.lights.new('L', 'AREA'); l.shape = 'RECTANGLE'; l.size = sx; l.size_y = sy; l.energy = power; l.color = col; o = bpy.data.objects.new('L', l); o.location = p; o.rotation_euler = rot; S.collection.objects.link(o)
@@ -441,8 +441,8 @@ cyl('dark', (rx + .6, ry + .2, 1.9), (rx + .6, ry + .2, 4.6), .11, 12); sign('RE
 
 # --- the mode lobby and the shop: room is kept here, the things themselves come after the wall details ---
 lx, ly = X(7) + 2, Y(15); SPOT['sandbox'] = (X(6) + .34, ly, 0); SPOT['beast'] = (X(9) - .34, ly, 0); SHOPS = {}
-solid(X(4), Y(16) - 1, X(4) + 2.2, Y(20) + .6); solid(X(5) + 1, Y(20), X(9) - 1, Y(20) + 1.3); solid(X(10) - 2.6, Y(16) - 1, X(10), Y(20) + .6); solid(X(6), ly - 2.4, X(6) + .5, ly + 2.4); solid(X(9) - .5, ly - 2.4, X(9), ly + 2.4)
-sign('SHOP', (lx, Y(16) + .16, 3.38), 'n', 2.2);
+solid(X(4) + 1.6, Y(16) - 1.6, X(6) + 1.8, Y(20) + 3.4); solid(X(4), Y(20), X(9) - 1, Y(20) + 2.6); solid(X(10) - 2.6, Y(16) - 1, X(10), Y(20) + .6); solid(X(6), ly - 2.4, X(6) + .5, ly + 2.4); solid(X(9) - .5, ly - 2.4, X(9), ly + 2.4)
+SIGNED.append((V((lx, Y(16), 3.4)), 1.9))
 
 # --- strings of coloured lights somebody hung up when people still worked here ---
 def fairy(a, b, sag, n):
@@ -596,7 +596,7 @@ for j in range(NY):
             if R.random() < .55: droop('rubber', (X(i) + .3, y + R.uniform(-1.5, 1.5), H - .03), (X(i) + 3.7, y + R.uniform(-1.5, 1.5), H - .03), R.uniform(.25, .7), .014)
 
 # ---------- the mode lobby: a door to the sandbox on one side, a cage you should not open on the other, the shop ahead ----------
-lamp(X(6) + 2.2, ly, 4.0, 46, math.pi / 2, True, .3); lamp(X(8) + 1.8, ly, 4.0, 46, math.pi / 2, True, .3)
+lamp(X(6) + 2.2, ly, 4.0, 85, math.pi / 2, True, .3); lamp(X(8) + 1.8, ly, 4.0, 85, math.pi / 2, True, .3)
 def portal(x, f, m, light):       # f: which way it looks, 1 east, -1 west
     for s in (-1, 1): box(m, (x + f * .2, ly + s * 1.72, 1.6), (.4, .34, 3.2)); box('dark', (x + f * .22, ly + s * 1.72, .15), (.52, .46, .3)); box('steel', (x + f * .42, ly + s * 1.72, 1.7), (.03, .1, 2.4))
     box(m, (x + f * .2, ly, 3.16), (.42, 3.78, .36)); box('dark', (x + f * .03, ly, 1.5), (.06, 3.1, 3)); box('steel', (x + f * .3, ly, .03), (.6, 3.2, .06)); box('haz', (x + f * .66, ly, .004), (.12, 3.2, .006), s=1, skip='bnsew')
@@ -615,44 +615,129 @@ onfloor('blood', X(9) - 1.7, ly + .2, 1.9, z=.007); onfloor('smear', X(9) - 2.9,
 for k in (-1, 1): onfloor('arrow', lx, ly + k * 2.2, .9, a=math.pi, z=.006)
 fairy((X(6) + .3, Y(14) - .5, 3.6), (X(9) - .3, Y(14) - .5, 3.6), .4, 26); fairy((X(6) + .3, Y(16) + .5, 3.75), (X(9) - .3, Y(16) + .5, 3.75), .25, 26)
 
-# ---------- the shop ----------
-gx0, gx1, gy0, gy1 = X(4), X(10), Y(16), Y(20); WARM = (1, .78, .5)
-box('redp', (lx, (gy0 + gy1) / 2 + .6, .006), (3.2, 12.6, .012), skip='b'); [box('gold', (lx + s * 1.5, (gy0 + gy1) / 2 + .6, .0065), (.07, 12.6, .014), skip='b') for s in (-1, 1)]
-# red neon letters, five squares high
-FONT = dict(S=('111', '100', '111', '001', '111'), H=('101', '101', '111', '101', '101'), O=('111', '101', '101', '101', '111'), P=('111', '101', '111', '100', '100'))
-box('dark', (lx, gy1 + .32, 4.1), (6.6, .1, 1.7))
-for k, ch in enumerate('SHOP'):
-    for q, row in enumerate(FONT[ch]):
-        for p, on in enumerate(row):
-            if on == '1': box('glow_pink', (lx + 2.3 - k * 1.5 - p * .27 + .2, gy1 + .41, 4.64 - q * .27), (.2, .05, .2), skip='s')
-area((lx, gy1 + .8, 4.1), 90, (1, .15, .4), 5, 1.2, (math.pi / 2, 0, 0))
-for x in (gx0 + 4.5, lx - 3.4, lx + 3.4, gx1 - 4.5):
-    for y in (gy0 - 4, gy0 - 8, gy0 - 12): put('hanging_industrial_lamp', x, y, 3.55, 0, 1.3, tris=500, block=False); wire('rubber', [(x, y, 3.95), (x, y, 5.4)], .014); area((x, y, 3.5), 95, WARM, .4, .4); GLOWS.append((x, y, 3.55, 0))
-for k in range(4): fairy((gx0 + .4, gy0 - 1.5 - k * 4.2, 4.6), (gx1 - .4, gy0 - 3 - k * 4, 4.6), .8, 44)
-# hats: a wall of shelves with two steps
-sx = gx0 + T; box('wood', (sx + .85, gy0 - 8.2, .5), (1.1, 13.2, 1.0)); box('plate', (sx + .85, gy0 - 8.2, 1.02), (1.2, 13.3, .05), s=1); box('wood', (sx + .3, gy0 - 8.2, 1.62), (.56, 13.2, .06)); box('redp', (sx + .04, gy0 - 8.2, 2.1), (.05, 13.2, 1.9)); box('gold', (sx + .06, gy0 - 8.2, 3.07), (.09, 13.3, .06))
-for k in range(7): box('gold', (sx + 1.41, gy0 - 1.7 - k * 2.17, .5), (.03, .08, .94))
+# ---------- the shop: a bare concrete room with busts on round stands, dressed up for Christmas ----------
+gx0, gx1, gy0, gy1 = X(4), X(10), Y(16), Y(20); WARM = (1, .8, .56)
+def letters(s, m, p, a, size, deep):
+    """raised letters, standing off a wall"""
+    cu = bpy.data.curves.new('txt', 'FONT'); cu.body = s; cu.font = bpy.data.fonts.load(font(20).path); cu.size = size; cu.extrude = deep; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.resolution_u = 3; o = bpy.data.objects.new('txt', cu); S.collection.objects.link(o); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); me.transform(Matrix.Translation(V(p)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')); me.materials.clear(); me.materials.append(MAT[m])
+    if not me.uv_layers: me.uv_layers.new(name='UVMap')
+    q = bpy.data.objects.new('txt', me); S.collection.objects.link(q); PROPS.append(q)
+def cane(x, y, h, a, r=.13):       # a candy cane as tall as a door
+    M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z'); c = h * .2; L = [V((0, 0, z)) for z in np.linspace(0, h - c, 26)] + [V((c - c * math.cos(t), 0, h - c + c * math.sin(t))) for t in np.linspace(0, 3.5, 20)[1:]]; n = 12; rings = []
+    for i, p in enumerate(L):
+        t = (L[min(i + 1, len(L) - 1)] - L[max(i - 1, 0)]).normalized(); u = V((0, 1, 0)); w = t.cross(u).normalized(); rings.append([M @ (p + (u * math.cos(k / n * math.tau) + w * math.sin(k / n * math.tau)) * r) for k in range(n)])
+    for i, (A, B_) in enumerate(zip(rings, rings[1:])):
+        for k in range(n): quad('redp' if (i + k / n * 6) % 6 < 3 else 'white', [A[(k + 1) % n], B_[(k + 1) % n], B_[k], A[k]], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    quad('white', rings[-1][:4]); quad('white', [rings[-1][k] for k in (0, 4, 8, 10)]); solid(x - .2, y - .2, x + .2, y + .2)
+def drift(x, y, w, d, h=.09):      # blown-in snow: a low lump with a ragged edge
+    n = 44; o_ = [R.random() * 6.3 for _ in range(4)]; rad = lambda t: 1 + .14 * math.sin(2 * t + o_[0]) + .09 * math.sin(3 * t + o_[1]) + .06 * math.sin(5 * t + o_[2]) + .035 * math.sin(11 * t + o_[3])
+    P = lambda k, q: V((x + w * q * rad(k / n * math.tau) * math.cos(k / n * math.tau), y + d * q * rad(k / n * math.tau) * math.sin(k / n * math.tau), .001 + h * (1 - q * q) ** 1.5 * (1 + .25 * math.sin(k / n * math.tau * 2 + q * 4 + o_[0]))))
+    for k in range(n):
+        for q0, q1 in ((.001, .3), (.3, .55), (.55, .75), (.75, .9), (.9, 1)): quad('snow', [P(k, q0), P(k, q1), P(k + 1, q1), P(k + 1, q0)], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    for _ in range(9): t = R.random() * 6.3; q = rad(t) * R.uniform(1.0, 1.22); s = R.uniform(.03, .09); ell('snow', (x + w * q * math.cos(t), y + d * q * math.sin(t), .004), s, (1.3, 1, .35), 6)
+def vine(x, y, z, l):              # a plant that found its way in through the ceiling
+    p = V((x, y, z)); L = [p.copy()]
+    for k in range(int(l / .14)): p = p + V((R.uniform(-.05, .05), R.uniform(-.05, .05), -.14)); L.append(p.copy())
+    wire('leaf', L, .012, 4)
+    for p in L:
+        for _ in range(3):
+            a = R.random() * 6.3; s = R.uniform(.08, .16); u = V((math.cos(a), math.sin(a), -.5)) * s; w = V((-math.sin(a), math.cos(a), 0)) * s * .5
+            for f in (1, -1): quad('leaf', [p, p + u * .5 + w * f, p + u, p + u * .5 - w * f], [(0, 0), (1, 0), (1, 1), (0, 1)])
+def garland(a, b, sag, n=22, r=.075):
+    a, b = V(a), V(b)
+    for k in range(n + 1):
+        t = k / n; p = a.lerp(b, t) - V((0, 0, sag * 4 * t * (1 - t)))
+        for q in range(6): e = V((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-1, 1))).normalized() * r * 1.7; w = e.cross(V((.2, .5, 1))).normalized() * .035; quad('leaf', [p - w, p + e - w * .3, p + e + w * .3, p + w], [(0, 0), (1, 0), (1, 1), (0, 1)]); quad('leaf', [p + w, p + e + w * .3, p + e - w * .3, p - w], [(0, 0), (1, 0), (1, 1), (0, 1)])
+        if k % 3 == 1: ell(('redp', 'gold', 'blue')[k // 3 % 3], p - V((0, 0, .06)), .045, (1, 1, 1), 5)
+        elif k % 3 == 2: cyl(('glow_ledr', 'glow_ledg', 'glow_bulb', 'glow_blueb')[k // 3 % 4], p, p + V((0, .05, -.05)), .02, 5)
+def present(x, y, z, s, m, m2, a):
+    box(m, (x, y, z + s * .4), (s, s, s * .8), rz=a); box(m2, (x, y, z + s * .4), (s * .18, s * 1.02, s * .82), rz=a); box(m2, (x, y, z + s * .4), (s * 1.02, s * .18, s * .82), rz=a); [ell(m2, (x + q * s * .13 * math.cos(a), y + q * s * .13 * math.sin(a), z + s * .88), s * .13, (1.1, .7, .7), 5) for q in (-1, 1)]
+def tree(x, y, h):
+    cyl('wood', (x, y, 0), (x, y, h * .3), .09, 9); cyl('redp', (x, y, 0), (x, y, .3), .26, 14, r2=.32); T_ = 7
+    for t in range(T_):
+        z0 = h * (.16 + .115 * t); r = h * .27 * (1 - t / (T_ + .6)); n = 26
+        for k in range(n):
+            a0, a1 = k / n * math.tau + t, (k + 1) / n * math.tau + t; rr = r * (1.08 if k % 2 else .86); top = V((x, y, z0 + h * .2)); p, q = V((x + rr * math.cos(a0), y + rr * math.sin(a0), z0 - (.05 if k % 2 else -.03))), V((x + r * (.86 if k % 2 else 1.08) * math.cos(a1), y + r * (.86 if k % 2 else 1.08) * math.sin(a1), z0 - (-.03 if k % 2 else .05)))
+            quad('leaf', [p, q, top.lerp(q, .12), top.lerp(p, .12)], [(0, 0), (1, 0), (1, 1), (0, 1)]); quad('leaf', [q, p, V((x, y, z0 + .1)) + (p - V((x, y, p.z))) * .3, V((x, y, z0 + .1)) + (q - V((x, y, q.z))) * .3], [(0, 0), (1, 0), (1, 1), (0, 1)])
+            if k % 4 == t % 4: ell(('redp', 'gold', 'blue', 'white')[(k // 4 + t) % 4], p, .055, (1, 1, 1), 6)
+            elif k % 4 == (t + 2) % 4: cyl(('glow_ledr', 'glow_ledg', 'glow_bulb', 'glow_blueb')[(k // 4 + t) % 4], p, p + V((0, 0, .06)), .024, 5)
+    s = V((x, y, h * 1.06)); [quad('glow_warm', [s, s + V((.05 * math.cos(a - .63), 0, .05 * math.sin(a - .63))) * f, s + V((.19 * math.cos(a), .0, .19 * math.sin(a))) * f, s + V((.05 * math.cos(a + .63), 0, .05 * math.sin(a + .63))) * f][::int(f)] if f > 0 else [s, s + V((.05 * math.cos(a + .63), .02, .05 * math.sin(a + .63))), s + V((.19 * math.cos(a), .02, .19 * math.sin(a))), s + V((.05 * math.cos(a - .63), .02, .05 * math.sin(a - .63)))], [(0, 0), (1, 0), (1, 1), (0, 1)]) for a in [math.pi / 2 + k * math.tau / 5 for k in range(5)] for f in (1, -1)]
+    for a in range(4): point((x + .9 * math.cos(a * 1.57), y + .9 * math.sin(a * 1.57), h * .5), 5, ((1, .2, .1), (.2, 1, .3), (1, .7, .3), (.3, .5, 1))[a], .1)
+    solid(x - .8, y - .8, x + .8, y + .8)
+
+# the way in, seen from the lab and from the lobby
+sign_('SHOP', (lx, Y(14) + T + .03, 3.42), 'n', 1.5); area((lx, Y(14) + 1.0, 3.75), 12, WARM, 1.4, .15, (-.9, 0, 0)); garland((lx - 1.7, Y(14) + .3, 3.1), (lx + 1.7, Y(14) + .3, 3.1), .1)
+letters('SHOP', 'stone', (lx, Y(16) + T + .1, 3.42), math.pi, 1.15, .07); area((lx, Y(16) + 1.1, 3.95), 34, WARM, 2.4, .2, (-.9, 0, 0))
+cane(lx + 2.1, Y(16) + .75, 2.75, math.pi); cane(lx - 2.1, Y(16) + .75, 2.75, 0); garland((lx - 1.6, Y(16) + .3, 2.92), (lx + 1.6, Y(16) + .3, 2.92), .14)
+for x, y, w, d in ((lx - 3.4, Y(16) + 1.2, 1.5, .8), (lx + 3.7, Y(16) + 1.0, 1.3, .7), (lx + .6, ly + .4, 1.7, .9), (lx - 1.6, Y(14) - 1.3, 1.5, .7), (lx + 3.2, Y(14) - .9, 1.7, .7), (lx - .3, Y(16) - 1.3, 1.1, .6)): drift(x, y, w, d)
+tree(X(6) + 1.3, Y(16) + 1.35, 2.7); [present(X(6) + 1.3 + dx, Y(16) + 1.35 + dy_, 0, s, a, b, t) for dx, dy_, s, a, b, t in ((1.0, .3, .42, 'blue', 'gold', .3), (.75, .95, .34, 'redp', 'white', .8), (.1, 1.05, .46, 'green', 'redp', .1))]
+
+# inside
+box('dark', (lx, (gy0 + gy1) / 2, .004), (3.0, 15.2, .008), skip='b'); [box('haz', (lx + s * 1.55, (gy0 + gy1) / 2, .005), (.1, 15.2, .008), s=1, skip='b') for s in (-1, 1)]
+for x in (gx0 + 3, gx0 + 8.4, lx, gx1 - 5.2, gx1 - 1.9):
+    for y in (gy0 - 3, gy0 - 8, gy0 - 13): box('dark', (x, y, 5.37), (1.12, 1.12, .06), skip='t'); box('glow_panel', (x, y, 5.335), (.94, .94, .02), skip='t'); area((x, y, 5.3), 62, WARM, .9, .9); point((x, y, 4.7), 9, WARM, .2); GLOWS.append((x, y, 5.25, 0))
+for k in range(4): fairy((gx0 + .4, gy0 - 1.2 - k * 4.2, 4.7), (gx1 - .4, gy0 - 2.6 - k * 4.1, 4.7), .7, 44)
+for x, y in ((gx0 + .5, gy0 - .5), (gx0 + .4, gy0 - 1.1), (gx0 + 1.1, gy0 - .4), (gx1 - .5, gy1 + .5), (gx1 - 1.1, gy1 + .45), (gx0 + 6.1, gy0 - .3), (gx0 + 6.6, gy0 - .35), (gx0 + .4, gy1 + 5.3), (gx0 + .35, gy1 + 4.8)): vine(x, y, 5.38, R.uniform(1.1, 2.9))
+# grey gorilla busts: the same head your friends have, cast in plaster
+def bust_parts():
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ravine', 'ape_lite.glb')); new = [o for o in bpy.data.objects if o not in old]; D = {}
+    for o in new:
+        if o.type == 'MESH': me = o.data.copy(); me.transform(o.matrix_world); D[o.name.split('.')[0]] = me
+    for o in new: bpy.data.objects.remove(o)
+    return D
+APE = bust_parts(); print('ape parts', {k: len(v.polygons) for k, v in APE.items()})
+def ape(part, m, M, tris=900):
+    me = APE[part].copy(); q = bpy.data.objects.new('ape', me); S.collection.objects.link(q)
+    if part != 'eyes':
+        bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active = q
+        for a in list(me.color_attributes): me.color_attributes.remove(a)
+        d_ = q.modifiers.new('r', 'REMESH'); d_.mode = 'VOXEL'; d_.voxel_size = .009; bpy.ops.object.modifier_apply(modifier='r'); d_ = q.modifiers.new('s', 'SMOOTH'); d_.factor = .5; d_.iterations = 5; bpy.ops.object.modifier_apply(modifier='s'); q.data.polygons.foreach_set('use_smooth', np.ones(len(q.data.polygons), '?'))
+    me = q.data; n = len(me.polygons)
+    if n > tris: d_ = q.modifiers.new('d', 'DECIMATE'); d_.ratio = tris / n; bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier='d')
+    me = q.data; me.transform(M); me.materials.clear(); me.materials.append(MAT[m]); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), 'i')); PROPS.append(q); return q
+def stand(x, y, r=.46, h=.86):
+    cyl('dark', (x, y, 0), (x, y, .12), r * .95, 20); cyl('stone', (x, y, .12), (x, y, h - .12), r * .62, 18); cyl('dark', (x, y, h - .12), (x, y, h), r, 22); cyl('steel', (x, y, h), (x, y, h + .02), r * .93, 22); cyl('glow_warm', (x, y, h - .075), (x, y, h - .045), r * 1.012, 22, False); [box('haz', (x + r * .64 * math.cos(q), y + r * .64 * math.sin(q), .3), (.02, .12, .2), rz=q) for q in (math.pi / 2, math.pi / 2 + .5, math.pi / 2 - .5)]
+FACE = .3
 for k in range(12):
-    row, q = k // 6, k % 6; x, y, z = ((sx + 1.05, gy0 - 2.6 - q * 2.2, 1.05), (sx + .32, gy0 - 3.7 - q * 2.0, 1.65))[row]; cyl('dark', (x, y, z), (x, y, z + .04), .15, 16); cyl('brass', (x, y, z + .04), (x, y, z + .16), .03, 8); ell('dark', (x, y, z + .27), .135, (.95, 1, 1.08), 7); SHOPS['hat%d' % k] = (x, y, z + .27)
-    if row: point((sx + 1.0, y, 2.75), 7, WARM, .1)
-sign_('HATS', (sx + .1, gy0 - 8.2, 3.45), 'e', 2.2)
-# gear along the back
-gy = gy1 + .8; box('dark', (lx, gy, .48), (11.4, 1.0, .96)); box('plate', (lx, gy, .985), (11.6, 1.1, .05), s=1); [box('haz', (lx, gy + .51, .3), (11.4, .015, .2), s=1)]
+    q, row = k % 3, k // 3; x, y = gx0 + 3.0 + q * 2.75, gy0 - 3.0 - row * 2.75; stand(x, y); B0 = Matrix.Translation((x, y, 1.3)) @ Matrix.Rotation(-FACE, 4, 'Z'); ape('head', 'plaster', B0, 1100); ape('torso', 'plaster', B0 @ Matrix.Translation((0, -.05, -.24)) @ Matrix.Diagonal((.92, .8, .62, 1)), 500); ape('eyes', 'dark', B0, 200); SHOPS['hat%d' % k] = (x, y, 1.3)
+# the DANGER door that nobody has the key to
+qx = gx0 + 3.2; box('dark', (qx, gy1 + T + .02, 1.5), (3.0, .06, 3.0)); [box('steel', (qx, gy1 + T + .06, .2 + k * .3), (2.8, .05, .26)) for k in range(10)]; [box('haz', (qx + s * 1.62, gy1 + T + .1, 1.55), (.3, .24, 3.1), s=1) for s in (-1, 1)]; box('dark', (qx, gy1 + T + .12, 3.3), (3.7, .3, .55)); sign_('DANGER', (qx, gy1 + T + .3, 3.3), 'n', 1.7); box('haz', (qx, gy1 + 1.0, .004), (3.2, .25, .006), s=1, skip='bnsew'); alarm(qx + 2.1, gy1 + T, 3.2, 'n', 14)
+# a tank with something small asleep in it
+ux, uy = gx1 - 5.4, gy0 - 5.0; cyl('dark', (ux, uy, 0), (ux, uy, .5), .95, 26); cyl('steel', (ux, uy, .5), (ux, uy, .58), .86, 26); cyl('glow_ice', (ux, uy, .58), (ux, uy, .6), .78, 26); cyl('dark', (ux, uy, 2.65), (ux, uy, 2.95), .9, 26); cyl('steel', (ux, uy, 2.95), (ux, uy, 5.4), .14, 12); cyl('glow_ice', (ux, uy, 2.62), (ux, uy, 2.645), .74, 26); [cyl('steel', (ux + .82 * math.cos(t), uy + .82 * math.sin(t), .5), (ux + .82 * math.cos(t), uy + .82 * math.sin(t), 2.7), .025, 6) for t in [k / 6 * math.tau for k in range(6)]]
+B0 = Matrix.Translation((ux, uy, 1.86)) @ Matrix.Rotation(-.2, 4, 'X') @ Matrix.Scale(.72, 4); ape('head', 'flesh', B0, 700); ape('torso', 'flesh', B0 @ Matrix.Translation((0, -.1, -.3)), 600)
+for s in (-1, 1): wire('flesh', [(ux + s * .13, uy - .05, 1.72), (ux + s * .24, uy + .04, 1.5), (ux + s * .12, uy + .17, 1.38)], .042, 8); wire('flesh', [(ux + s * .07, uy - .1, 1.32), (ux + s * .14, uy + .12, 1.2), (ux + s * .08, uy - .02, .98)], .05, 8); wire('rubber', [(ux + s * .06, uy - .12, 1.75), (ux + s * .3, uy - .2, 2.2), (ux + s * .1, uy - .1, 2.63)], .014, 5)
+area((ux, uy, 1.6), 1, (.3, .85, 1), .3, .3); [point((ux + 1.15 * math.cos(t), uy + 1.15 * math.sin(t), 1.5), 9, (.3, .85, 1), .15) for t in (0, 1.57, 3.14, 4.71)]; solid(ux - 1, uy - 1, ux + 1, uy + 1); SHOPS['tank'] = (ux, uy, 1.6)
+# the counter at the back: gear on lit rings, and a very large helper behind it
+gy = gy1 + 2.3; box('dark', (lx, gy, .48), (11.4, 1.0, .96)); box('plate', (lx, gy, .985), (11.6, 1.1, .05), s=1); box('haz', (lx, gy + .51, .3), (11.4, .015, .2), s=1); solid(lx - 5.8, gy1, lx + 5.8, gy + .6); garland((lx - 5.6, gy + .56, .93), (lx, gy + .56, .93), .16, 30, .06); garland((lx, gy + .56, .93), (lx + 5.6, gy + .56, .93), .16, 30, .06)
 GX = [lx + 4.6 - k * 2.3 for k in range(5)]
-for k, x in enumerate(GX): cyl('steel', (x, gy, 1.01), (x, gy, 1.09), .34, 22); cyl('glow_warm', (x, gy, 1.03), (x, gy, 1.05), .35, 22, False); SHOPS['gear%d' % k] = (x, gy, 1.36); point((x, gy + .5, 2.2), 9, WARM, .1)
+for k, x in enumerate(GX): cyl('steel', (x, gy, 1.01), (x, gy, 1.09), .34, 22); cyl('glow_warm', (x, gy, 1.03), (x, gy, 1.05), .35, 22, False); SHOPS['gear%d' % k] = (x, gy, 1.36); point((x, gy + .6, 2.2), 7, WARM, .1)
 z = 1.12
 cyl('orange', (GX[0] - .28, gy, z + .1), (GX[0] + .1, gy, z + .16), .06, 14); cyl('dark', (GX[0] + .1, gy, z + .16), (GX[0] + .26, gy, z + .185), .065, 14, r2=.1); cyl('glow_warm', (GX[0] + .26, gy, z + .185), (GX[0] + .265, gy, z + .186), .09, 14); box('redp', (GX[0] - .06, gy, z + .2), (.07, .03, .03))
 ell('green', (GX[1], gy, z + .24), .25, (.9, .6, 1), 8); ell('green', (GX[1], gy + .14, z + .16), .15, (1, .6, .8), 7); box('wood', (GX[1], gy + .12, z + .36), (.36, .1, .03)); [cyl('wood', (GX[1] + s * .13, gy - .13, z + .04), (GX[1] + s * .1, gy - .15, z + .45), .02, 6) for s in (-1, 1)]; box('brass', (GX[1], gy + .235, z + .2), (.05, .02, .05))
 for s in (-1, 1): ell('blue', (GX[2] + s * .14, gy + .02, z + .07), .1, (.9, 1.9, .75), 8); ell('white', (GX[2] + s * .14, gy - .08, z + .13), .075, (1, 1.1, .6), 7); ell('redp', (GX[2] + s * .14, gy + .19, z + .1), .025, (1, 1, 1), 5)
 for s in (-1, 1): wire('steel', [(GX[3] + s * .16 + .085 * math.cos(t * .8), gy + .085 * math.sin(t * .8), z + t * .0085) for t in range(48)], .012, 5); cyl('redp', (GX[3] + s * .16, gy, z + .41), (GX[3] + s * .16, gy, z + .45), .12, 14)
 wire('redp', [(GX[4] - .16, gy, z + .02), (GX[4] - .16, gy, z + .2)] + [(GX[4] + .16 * math.cos(t), gy, z + .2 + .16 * math.sin(t)) for t in [math.pi - k / 9 * math.pi for k in range(10)]] + [(GX[4] + .16, gy, z + .02)], .05, 10); [cyl('white', (GX[4] + s * .16, gy, z - .02), (GX[4] + s * .16, gy, z + .06), .052, 12) for s in (-1, 1)]
-sign_('GEAR', (lx, gy1 + .15, 2.65), 'n', 2.2)
+def helper(x, y, z, s):            # the big one in the red coat
+    M = Matrix.Translation((x, y, z)) @ Matrix.Scale(s, 4); p = lambda *q: M @ V(q); E = lambda m_, c, r, sq, n=10: ell(m_, p(*c), r * s, sq, n); W_ = lambda m_, L, r, n=10: wire(m_, [p(*q) for q in L], r * s, n)
+    E('redp', (0, 0, .5), .36, (1.05, .85, 1.25), 14); E('redp', (0, -.02, .82), .31, (1.25, .85, .85), 12); cyl('dark', p(0, 0, .38), p(0, 0, .46), .385 * s, 24); box('gold', p(0, .335, .42), (.13 * s, .04 * s, .1 * s)); [E('white', (0, .3 - abs(q - 2) * .012, .52 + q * .09), .03, (1, 1, 1), 6) for q in range(4)]
+    for t in (-1, 1): W_('redp', [(t * .3, 0, .88), (t * .52, .1, .66), (t * .47, .42, .56)], .105); W_('white', [(t * .478, .36, .578), (t * .47, .44, .553)], .13, 12); E('dark', (t * .465, .53, .54), .1, (1, 1.15, .8), 8)
+    H_ = M @ Matrix.Translation((0, .07, 1.2)) @ Matrix.Scale(1.25, 4); ape('head', 'flesh', H_, 1500); ape('eyes', 'glow_warm', H_, 300)
+    for q in range(38): t = (q % 13) / 12 * math.pi; l = q // 13; E('white', (.17 * math.cos(t) * (1 - l * .22), .13 + .12 * math.sin(t) * (1 - l * .05), 1.09 - l * .075 - .05 * math.sin(t)), .062, (1, .9, 1.25), 6)
+    prof = [((0, .06, 1.33), .205), ((0, .05, 1.44), .185), ((.02, .03, 1.55), .14), ((.09, .01, 1.64), .1), ((.19, 0, 1.66), .07), ((.28, 0, 1.6), .045), ((.32, 0, 1.52), .025)]
+    for (c0, r0), (c1, r1) in zip(prof, prof[1:]): cyl('redp', p(*c0), p(*c1), r0 * s, 18, False, r2=r1 * s)
+    [E('white', (.205 * math.cos(q / 22 * math.tau), .06 + .215 * math.sin(q / 22 * math.tau), 1.335), .045, (1, 1, 1), 6) for q in range(22)]; E('white', (.325, 0, 1.49), .06, (1, 1, 1), 8)
+helper(lx, gy1 + .95, .25, 1.75); box('dark', (lx, gy1 + .95, .3), (2.2, 1.2, .6)); area((lx, gy1 + 3.4, 4.6), 60, (1, .88, .7), .8, .8, (-.5, 0, 0))
+for s in (-1, 1): letters('GEAR' if s > 0 else 'SHOP', 'glow_blueb', (lx + s * 3.3, gy1 + .3, 2.75), math.pi, .62, .02); box('dark', (lx + s * 3.3, gy1 + .2, 2.75), (2.6, .12, 1.0)); garland((lx + s * 2.0, gy1 + .32, 3.35), (lx + s * 4.6, gy1 + .32, 3.35), .15, 14)
+tree(gx1 - 4.6, gy1 + 1.5, 3.4); [present(gx1 - 4.6 + dx, gy1 + 1.5 + dy_, 0, s, a, b, t) for dx, dy_, s, a, b, t in ((1.1, .2, .5, 'redp', 'gold', .3), (.8, 1.0, .4, 'green', 'white', .9), (-.2, 1.2, .55, 'blue', 'white', .1), (-1.0, .9, .36, 'white', 'redp', .5))]
+for x, y, w, d in ((lx, gy0 - 1.0, 1.6, .8), (gx0 + .9, gy0 - 9, .7, 1.8), (gx1 - 3.2, gy0 - 1.0, 1.4, .6), (gx0 + 6.6, gy1 + 3.3, 1.4, .5)): drift(x, y, w, d, .07)
+
 # monsters: statues of what you can be
 def statue(rig, m, x, y, z, a, s):
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'monsters.glb')); new = [o for o in bpy.data.objects if o not in old]; L = []
     for o in new:
         if o.type == 'MESH' and o.find_armature() and o.find_armature().name.startswith(rig):
-            me = o.data.copy(); me.transform(o.matrix_world); q = bpy.data.objects.new('st', me); S.collection.objects.link(q); n = len(me.polygons)
+            me = o.data.copy(); me.transform(o.matrix_world); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bm.to_mesh(me); bm.free(); q = bpy.data.objects.new('st', me); S.collection.objects.link(q); n = len(me.polygons)
             if n > 2600: d_ = q.modifiers.new('d', 'DECIMATE'); d_.ratio = 2600 / n; bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier='d')
             eye = o.name.startswith('eye'); me = q.data; me.materials.clear(); me.materials.append(MAT['glow_warm' if eye else 'white' if o.name in ('teeth', 'tth', 'claw') and m != 'gold' else m]); L.append(q)
     for o in new: bpy.data.objects.remove(o)
@@ -664,16 +749,9 @@ for k, (rig, m) in enumerate((('Longneck', 'flesh'), ('Smiley', 'dark'), ('Longn
     for sx_ in (-.86,):
         for sy_ in (-.86, .86): cyl('brass', (x + sx_, y + sy_, .48), (x + sx_, y + sy_, 1.15), .025, 8); ell('brass', (x + sx_, y + sy_, 1.17), .045, (1, 1, 1), 5)
     droop('redp', (x - .86, y - .86, 1.1), (x - .86, y + .86, 1.1), .16, .02, 8); SHOPS['mon%d' % k] = (x - 1.0, y, 1.3); area((x - .9, y, 4.6), 60, ((1, .85, .7), (.9, .95, 1), (1, .3, .2), (.4, 1, .4), (1, .8, .35))[k], .4, .4, (0, .25, 0))
-sign_('MONSTERS', (gx1 - T - .03, gy0 - 8, 3.9), 'w', 2.4)
-# a turntable that shows you as others see you, in front of a tall mirror frame
-mx_, my_ = lx, gy0 - 8.2; cyl('dark', (mx_, my_, 0), (mx_, my_, .16), 1.15, 32); cyl('steel', (mx_, my_, .16), (mx_, my_, .22), 1.0, 32); cyl('glow_warm', (mx_, my_, .1), (mx_, my_, .13), 1.165, 32, False); SHOPS['me'] = (mx_, my_, .22); solid(mx_ - 1.1, my_ - 1.1, mx_ + 1.1, my_ + 1.1); area((mx_, my_ + .6, 4.4), 90, (1, .95, .88), .8, .8)
-# the counter by the door, and who stands behind it
-kx, ky = lx + 5.4, gy0 - 1.7; box('wood', (kx, ky, .5), (2.8, .8, 1.0)); box('plate', (kx, ky, 1.02), (3.0, .95, .05), s=1); [box('gold', (kx - 1.2 + q * .6, ky - .41, .5), (.05, .02, .9)) for q in range(5)]
-box('cream', (kx + .8, ky, 1.2), (.5, .45, .3)); box('dark', (kx + .8, ky - .1, 1.42), (.44, .2, .16)); box('glow_ledg', (kx + .8, ky - .205, 1.43), (.3, .01, .08)); put('boombox', kx - .9, ky, 1.045, .2, .9, tris=700, block=False); [bar(kx - .1 + q * .13, ky + .05, 1.047, 1.4) for q in range(3)]
-qy = ky + .85; ell('rubber', (kx, qy, .8), .4, (1, .75, 1.9), 10); ell('rubber', (kx, qy, 1.45), .3, (1.1, .75, .8), 9); [wire('rubber', [(kx + s * .28, qy, 1.5), (kx + s * .5, qy - .25, 1.2), (kx + s * .32, qy - .62, 1.1)], .07, 8) for s in (-1, 1)]; ell('flesh', (kx, qy - .02, 1.86), .19, (.85, .95, 1.1), 9); put('old_gas_mask', kx, qy - .17, 1.7, 0, 1.15, tris=1300, block=False); cyl('dark', (kx, qy, 1.98), (kx, qy, 2.0), .3, 20); cyl('dark', (kx, qy, 2.0), (kx, qy, 2.18), .17, 20); [box('brass', (kx, qy - .29 + q * .02, 1.45 - q * .17), (.04, .03, .04)) for q in range(4)]
-solid(kx - 1.6, ky - .6, kx + 1.6, gy0)
-for x, y, a in ((gx0 + 5.2, gy0 - .55, 0), (gx0 + 7.4, gy0 - .55, 0)): put('steel_frame_shelves_01', x, y, 0, a, 1, tris=900); boxes(x, y, .98, 2, .9)
-crate(gx0 + 3.4, gy0 - 1.0, 0, .1); crate(gx0 + 3.4, gy0 - 1.0, .72, .3); put('plastic_crate_03', gx1 - 3.6, gy1 + .8, 0, .3, 1, tris=900); put('metal_tool_chest', gx0 + 4.2, gy1 + .75, 0, math.pi, 1, tris=1100)
+sign_('MONSTERS', (gx1 - T - .03, gy0 - 6, 3.9), 'w', 2.4)
+# a turntable that shows you as others see you
+mx_, my_ = gx1 - 5.4, gy0 - 9.6; cyl('dark', (mx_, my_, 0), (mx_, my_, .16), 1.05, 32); cyl('steel', (mx_, my_, .16), (mx_, my_, .22), .92, 32); cyl('glow_warm', (mx_, my_, .1), (mx_, my_, .13), 1.065, 32, False); SHOPS['me'] = (mx_, my_, .22); solid(mx_ - 1, my_ - 1, mx_ + 1, my_ + 1); area((mx_, my_ + .9, 4.4), 60, (1, .95, .88), .8, .8, (-.2, 0, 0))
 
 # a trail of blood from a broken tank to the boilers
 for (x, y), a, k in (((X(2) + 1.8, Y(0) - 2.9), .1, 'blood'), ((X(2) + 1.9, Y(1) - 1.6), .15, 'smear'), ((X(2) + 1.9, Y(2) - .6), 0, 'smear'), ((X(2) + 1.9, Y(2) - 2.4), 0, 'smear'), ((X(2) + 2, Y(3) - .2), 0, 'smear'), ((X(2) + 2, Y(3) - 2), 0, 'smear'), ((X(2) + 2, Y(4) - .4), 0, 'smear'), ((X(2) + 2, Y(4) - 2.6), .4, 'blood'), ((X(9) + 1, Y(9) - 2), 1, 'blood'), ((X(7) + 1, Y(3) - 1), 2, 'blood'), ((X(1) + 2, Y(12) - 2.4), 1, 'blood')): onfloor(k, x, y, 1.5 if k == 'blood' else .9, 1.5 if k == 'blood' else 2.1, a, z=.007)
@@ -771,11 +849,16 @@ def mesh(name, src):
     for m in mats: me.materials.append(MAT[m])
     o = bpy.data.objects.new(name, me); S.collection.objects.link(o); return o, C
 shell, tint = mesh('shell', SHELL); decs, _ = mesh('decals', DECALS); parts, _ = mesh('parts', FACES); decs.hide_render = True
+bm = bmesh.new(); bm.from_mesh(parts.data); ks = {k for k, q in enumerate(parts.data.materials) if q.name in ('snow', 'redp', 'white', 'green', 'blue', 'gold', 'stone', 'orange', 'rubber', 'dark', 'steel', 'plaster')}; bm.faces.ensure_lookup_table(); fs = [f for f in bm.faces if f.material_index in ks]; n0 = len(bm.faces)
+bmesh.ops.remove_doubles(bm, verts=list({v for f in fs for v in f.verts}), dist=.0004); fs = [f for f in bm.faces if f.material_index in ks]
+for f in fs: f.smooth = True
+bmesh.ops.split_edges(bm, edges=list({e for f in fs for e in f.edges if len(e.link_faces) != 2 or e.link_faces[0].material_index != e.link_faces[1].material_index or e.calc_face_angle(0) > .75})); print('smoothed', len(fs), 'faces, lost', n0 - len(bm.faces)); bm.to_mesh(parts.data); bm.free()
 bpy.ops.object.select_all(action='DESELECT')
 for o in PROPS + [parts]: o.select_set(True)
 bpy.context.view_layer.objects.active = parts
 for o in PROPS:
     while len(o.data.uv_layers) > 1: o.data.uv_layers.remove(o.data.uv_layers[-1])
+    if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
     o.data.uv_layers[0].name = 'UVMap'
     for a in list(o.data.color_attributes): o.data.color_attributes.remove(a)
 bpy.ops.object.join(); parts = bpy.context.view_layer.objects.active; parts.data.calc_loop_triangles(); print('parts', len(parts.data.loop_triangles), 'materials', len(parts.data.materials))
@@ -837,15 +920,15 @@ for k, m_ in enumerate(kits):
         im_ = feed(b_.inputs[sock]); 
         if im_: sheet_.paste(Image.open(bpy.path.abspath(im_.filepath)).convert('RGB').resize((s, s), Image.LANCZOS), (x * s, y * s))
         elif sock == 'Base Color': sheet_.paste(tuple(int(255 * v ** (1 / 2.2)) for v in b_.inputs[sock].default_value[:3]), (x * s, y * s, (x + 1) * s, (y + 1) * s))
-kp = len(kits); sq = CELL // 4
-for q, n_ in enumerate(plain): c_ = next(n for n in MAT[n_].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value; x, y = kp % COLS * CELL + q % 4 * sq, kp // COLS * CELL + q // 4 * sq; big.paste(tuple(int(255 * min(1, v) ** (1 / 2.2)) for v in c_[:3]), (x, y, x + sq, y + sq)); place[n_] = (q,)
+kp = len(kits); sq = CELL // 8; assert len(plain) <= 64      # 64 plain colours fit in one square of the sheet
+for q, n_ in enumerate(plain): c_ = next(n for n in MAT[n_].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value; x, y = kp % COLS * CELL + q % 8 * sq, kp // COLS * CELL + q // 8 * sq; big.paste(tuple(int(255 * min(1, v) ** (1 / 2.2)) for v in c_[:3]), (x, y, x + sq, y + sq)); place[n_] = (q,)
 big.save(os.path.join(TMP, 'kit.png')); bn.save(os.path.join(TMP, 'kit_n.png')); MAT['kit'] = mat('kit', pic=os.path.join(TMP, 'kit.png'), nor=os.path.join(TMP, 'kit_n.png'), rough=.6)
 me = parts.data; ul = me.uv_layers[0].data; uv = np.empty(len(ul) * 2, 'f'); ul.foreach_get('uv', uv); uv = uv.reshape(-1, 2); mi = np.empty(len(me.polygons), 'i'); me.polygons.foreach_get('material_index', mi); ls = np.empty(len(me.polygons), 'i'); lt = ls.copy(); me.polygons.foreach_get('loop_start', ls); me.polygons.foreach_get('loop_total', lt); lm = np.repeat(np.arange(len(ls)), lt)
 fm = np.stack([np.bincount(lm, uv[:, q], len(ls)) / lt for q in (0, 1)], 1); keep = [k for k, m_ in enumerate(mats) if m_.name not in place]; new = np.zeros(len(mats), 'i')
 for k, m_ in enumerate(mats):
     if m_.name not in place: new[k] = 1 + keep.index(k); continue
     p_ = place[m_.name]; sel = mi[lm] == k; W_, Hh = COLS, rows
-    if isinstance(p_, tuple): uv[sel] = ((kp % COLS + (p_[0] % 4 + .5) / 4) / W_, 1 - (kp // COLS + (p_[0] // 4 + .5) / 4) / Hh)
+    if isinstance(p_, tuple): uv[sel] = ((kp % COLS + (p_[0] % 8 + .5) / 8) / W_, 1 - (kp // COLS + (p_[0] // 8 + .5) / 8) / Hh)
     else: q = np.clip(uv[sel] - np.floor(fm[lm[sel]]), .004, .996); uv[sel] = np.c_[(p_ % COLS + q[:, 0]) / W_, 1 - (p_ // COLS + 1 - q[:, 1]) / Hh]
 ul.foreach_set('uv', uv.ravel().astype('f')); me.materials.clear(); me.materials.append(MAT['kit'])
 for k in keep: me.materials.append(mats[k])

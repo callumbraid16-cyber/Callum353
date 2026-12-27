@@ -1,13 +1,13 @@
 // The facility: loading it, what is solid, how bright it is, and where monsters can walk.
 import {T,V,cl,scene,load,lite,U,glowDot,camera} from './core.js';
 import {MeshBVH} from 'bvh';
-export const world={bvh:null,nav:null,spots:{},glows:[],rooms:[],extra:[]};
+export const world={bvh:null,nav:null,spots:{},glows:[],rooms:[],shop:{},solids:[]};
 let uv1=null,shellTris=0,pix=null,PN=0;
 export async function enter(){
-  const[g,map,light]=await Promise.all([load('./facility.glb?v=1'),fetch('./map.json?v=1').then(r=>r.json()),new T.TextureLoader().loadAsync('./light.webp?v=1')]);
+  const[g,map,light]=await Promise.all([load('./facility.glb?v=2'),fetch('./map.json?v=2').then(r=>r.json()),new T.TextureLoader().loadAsync('./light.webp?v=2')]);
   light.flipY=false;light.colorSpace=T.SRGBColorSpace;light.channel=1;light.anisotropy=2;
   {const c=document.createElement('canvas');PN=c.width=c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(light.image,0,0,PN,PN);pix=x.getImageData(0,0,PN,PN).data}
-  Object.assign(world,{spots:map.spots,loot:[...map.loot,...map.vault],inVault:map.loot.length,cards:map.cards,rooms:map.rooms,height:map.height,tanks:map.tanks});world.nav=makeNav(map.nav);
+  Object.assign(world,{spots:map.spots,loot:[...map.loot,...map.vault],inVault:map.loot.length,cards:map.cards,rooms:map.rooms,height:map.height,shop:map.shop,tanks:map.tanks});world.nav=makeNav(map.nav);
   g.scene.updateMatrixWorld(true);const S=[],P=[],uvs=[];
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,shell=!!o.geometry.attributes.uv1,geo=o.geometry,p=geo.attributes.position,I=geo.index,n=I?I.count:p.count,a=new Float32Array(n*3),q=V();
     for(let i=0;i<n;i++){const k=I?I.getX(i):i;q.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld).toArray(a,i*3);if(shell)uvs.push(geo.attributes.uv1.getX(k),geo.attributes.uv1.getY(k))}if(m.name!=='dec')(shell?S:P).push(a);
@@ -34,18 +34,21 @@ export const C={n:V(),d:0,f:-1},S={p:V(),n:V(),f:-1};
 // nearest surface within r of p. C.n points away from it
 export function near(p,r){const h=world.bvh.closestPointToPoint(p,hitT,0,r);let ok=h&&h.distance<r;if(ok){C.d=h.distance;C.f=h.faceIndex;C.n.copy(p).sub(h.point)}
   for(const door of DOORS)if(door.shut&&p.x>door.x0-r&&p.x<door.x1+r&&p.y<door.y+r){const dz=p.z-door.z,a=Math.max(0,Math.abs(dz)-.06);if(a<r&&(!ok||a<C.d)){ok=true;C.d=a;C.f=-1;C.n.set(0,0,Math.sign(dz)||-1);return true}}
+  // blocks people have built, and other plain boxes
+  for(const b of world.solids){const x=cl(p.x,b.x0,b.x1),y=cl(p.y,b.y0,b.y1),z=cl(p.z,b.z0,b.z1),dx=p.x-x,dy=p.y-y,dz=p.z-z,q=dx*dx+dy*dy+dz*dz;if(q>=r*r)continue;const a=Math.sqrt(q);if(ok&&a>=C.d)continue;ok=true;C.d=a;C.f=-1;if(a>1e-5)C.n.set(dx,dy,dz);else{const L=[p.x-b.x0,b.x1-p.x,p.y-b.y0,b.y1-p.y,p.z-b.z0,b.z1-p.z],i=L.indexOf(Math.min(...L)),s=i%2?1:-1;C.d=-L[i];C.n.set(i<2?s:0,i>1&&i<4?s:0,i>3?s:0);return true}}
   if(!ok)return false;if(C.d>1e-6)C.n.divideScalar(C.d);else C.n.set(0,1,0);return true}
 export function pushOut(p,r,out){out.set(0,0,0);for(let i=0;i<4&&near(_d.copy(p).add(out),r);i++)out.addScaledVector(C.n,r-C.d+.0005);return out}
 // slide a ball of radius r along mv. True if something stops it, and S.p is where
 export function cast(from,mv,r){const L=mv.length();if(near(from,r)&&(C.d<r-.002||mv.dot(C.n)<0)){S.n.copy(C.n);S.f=C.f;S.p.copy(from).addScaledVector(C.n,Math.max(0,r-C.d));return true}if(L<1e-7)return false;
   const n=Math.min(64,Math.ceil(L/(r*.6)));let lo=0,hi=-1;for(let i=1;i<=n;i++){if(near(_a.copy(from).addScaledVector(mv,i/n),r)){hi=i/n;break}lo=i/n}if(hi<0)return false;
   for(let i=0;i<7;i++){const m=(lo+hi)/2;if(near(_a.copy(from).addScaledVector(mv,m),r))hi=m;else lo=m}near(_a.copy(from).addScaledVector(mv,hi),r+.01);S.n.copy(C.n);S.f=C.f;S.p.copy(from).addScaledVector(mv,lo);return true}
-export function ray(from,dir,max=200){_ray.origin.copy(from);_ray.direction.copy(dir);const h=world.bvh.raycastFirst(_ray,T.DoubleSide);return h&&h.distance<max?h:null}
+const wall=(from,dir,max)=>{_ray.origin.copy(from);_ray.direction.copy(dir);const h=world.bvh.raycastFirst(_ray,T.DoubleSide);return h&&h.distance<max?h:null};
+export function ray(from,dir,max=200){let h=wall(from,dir,max);for(const b of world.solids){let t0=0,t1=h?h.distance:max,ax=-1;for(let i=0;i<3&&t0<t1;i++){const k='xyz'[i],o=from[k],d=dir[k],lo=b[k+0],hi=b[k+1];if(Math.abs(d)<1e-8){if(o<lo||o>hi)t1=-1;continue}const a=((d>0?lo:hi)-o)/d,c=((d>0?hi:lo)-o)/d;if(a>t0){t0=a;ax=i}t1=Math.min(t1,c)}if(t0<t1&&ax>=0){const n=V();n.setComponent(ax,-Math.sign(dir['xyz'[ax]]));h={distance:t0,point:V().copy(dir).multiplyScalar(t0).add(from),normal:n,box:b,faceIndex:-1}}}return h}
 export function blocked(a,b){_b.copy(b).sub(a);const L=_b.length();if(L<1e-4)return false;for(const door of DOORS)if(door.shut&&(a.z-door.z)*(b.z-door.z)<0&&a.x>door.x0-1&&a.x<door.x1+1&&b.x>door.x0-1&&b.x<door.x1+1)return true;return!!ray(a,_b.divideScalar(L),L)}
 export const roomAt=p=>world.rooms[Math.floor(p.z/4)]?.[Math.floor(p.x/4)]??'.';
 /* the light on the floor under p, read from the baked picture */
 const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
-export function lightAt(p,out){const h=ray(p,D,8);let u=-1,v=0;if(h&&h.faceIndex<shellTris){const i=h.faceIndex*6,a=uv1;u=(a[i]+a[i+2]+a[i+4])/3;v=(a[i+1]+a[i+3]+a[i+5])/3;
+export function lightAt(p,out){const h=wall(p,D,8);let u=-1,v=0;if(h&&h.faceIndex<shellTris){const i=h.faceIndex*6,a=uv1;u=(a[i]+a[i+2]+a[i+4])/3;v=(a[i+1]+a[i+3]+a[i+5])/3;
     const pa=world.bvh.geometry.attributes.position,A=V().fromBufferAttribute(pa,h.faceIndex*3),B=V().fromBufferAttribute(pa,h.faceIndex*3+1),E=V().fromBufferAttribute(pa,h.faceIndex*3+2),w=T.Triangle.getBarycoord(h.point,A,B,E,V());if(w){u=a[i]*w.x+a[i+2]*w.y+a[i+4]*w.z;v=a[i+1]*w.x+a[i+3]*w.y+a[i+5]*w.z}}
   if(u<0)return out;const k=((cl(v,0,.999)*PN|0)*PN+(cl(u,0,.999)*PN|0))*4,s=U.range*1.5,t=U.tint.value;return out.lerp(_c.setRGB(lin(pix[k])*s*t.r+.02,lin(pix[k+1])*s*t.g+.022,lin(pix[k+2])*s*t.b+.026),.25)}
 const _c=new T.Color();

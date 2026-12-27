@@ -2,7 +2,7 @@
 // Longneck sees you or hears you run, and runs you down. Smiley only moves when nobody is looking at it.
 import {T,V,cl,lerp,scene,camera,load,lit,lite,wrap,rnd,pick,U} from './core.js';import {world,blocked,lightAt,roomAt} from './world.js';
 import {play} from './audio.js';import {net,both} from './state.js';import {P,buzz} from './player.js';import {players} from './party.js';
-const _q=new T.Quaternion(),_e=new T.Euler(),_v=V(),_w=V();
+const _c=new T.Color(),_q=new T.Quaternion(),_e=new T.Euler(),_v=V(),_w=V();
 export const tune={rage:0,smiley:false,calm:0,level:1};       // set by main.js
 class Rig{
   constructor(root,tag){this.g=new T.Group();this.g.add(root);this.b={};this.mats=[];root.updateMatrixWorld(true);root.traverse(o=>{if(o.isBone&&o.name.startsWith(tag+'_')){const pw=o.parent.getWorldQuaternion(new T.Quaternion());this.b[o.name.slice(2)]={o,pw,pi:pw.clone().invert(),r:o.quaternion.clone(),p:o.position.clone()}}
@@ -19,8 +19,8 @@ class Monster{
   roam(sp,dt){if(!this.goal||this.go(this.goal,sp,dt)){if((this.idle=(this.idle||0)-dt)<0){this.idle=rnd(.6,2.4);const L=players().filter(q=>!safe(q.p)),near=L.length&&Math.random()<.45?pick(L).p:null,F=world.nav.free;let best=null,bd=1e9;for(let i=0;i<(near?14:1);i++){const c=world.nav.at(pick(F)),d=near?Math.abs(c.distanceTo(near)-9):0;if(d<bd){bd=d;best=c}}this.goal=best;this.path=[]}else this.sp*=.9}}
   eye(o){return o.copy(this.p).setY(this.k?1.6:2.3)}
 }
-// the lab, the lift, the vault and the vents are safe
-export const safe=p=>/[SXKv.]/.test(roomAt(p));
+// the lab, the lobby, the shop, the lift, the vault and the vents are safe
+export const safe=p=>/[SXKvMG.]/.test(roomAt(p));
 export let M=[],busy=0;
 export async function build(){const g=await load('./monsters.glb?v=1'),R=g.scene,by=n=>{let r=null;R.traverse(o=>{if(o.name===n+'_rig')r=o});r.position.set(0,0,0);return r},a=by('Longneck'),b=by('Smiley');M=[new Monster(0,new Rig(a,'L'),world.spots.m0),new Monster(1,new Rig(b,'S'),world.spots.m1)]}
 export const reset=()=>M.forEach(m=>m.reset());
@@ -45,14 +45,15 @@ export function think(dt){const all=players(),L=tune.calm>0?[]:all.filter(q=>!q.
   if((sendT-=dt)<0){sendT=.1;net.send({t:'ms',m:M.map(m=>[+m.p.x.toFixed(2),+m.p.z.toFixed(2),+m.yaw.toFixed(2),ST.indexOf(m.st),+m.sp.toFixed(1)])})}}
 net.on.ms=d=>{if(net.lead()||!Array.isArray(d.m))return;d.m.slice(0,2).forEach((a,i)=>{if(!a.every(Number.isFinite)||!M[i])return;const m=M[i];m.p.set(a[0],0,a[1]);m.yaw=a[2];const was=m.st;m.st=ST[a[3]]||'roam';m.sp=a[4]})};
 /* ---------- how they look and sound (on everybody's device) ---------- */
-let scare=null,drone=null,old=['',''];
+// off: nothing walks about. pup: a player is the monster, {k: which model, c: its colour, q: where they are, me: it is you}
+export const mode={off:false,pup:null};let scare=null,drone=null,old=['',''];
 export const caughtBy=k=>{scare={k,t:0};play('scream',{g:k?.75:1,r:k?.8:1});if(k)play('laugh',{g:.8});buzz(1,400)};
-export function tick(dt){if(net.lead())think(dt);let near=99,hunt=false;
-  M.forEach((m,i)=>{const R=m.rig,b=R.b,mv=scare?.k===i;if(m.show.distanceTo(m.p)>5)m.show.copy(m.p);const ox=m.show.x,oz=m.show.z;m.show.lerp(m.p,net.lead()?1:Math.min(1,dt*10));m.syaw+=wrap(m.yaw-m.syaw)*Math.min(1,dt*10);
+export function tick(dt){const U_=mode.pup;if(U_){const m=M[U_.k],q=U_.q;if(q){m.p.set(q.p.x,Math.max(0,q.p.y-1.25),q.p.z);const s=q.s??0;m.yaw=Math.atan2(q.d.x,q.d.z);m.st=s>3?'chase':'roam'}}else if(net.lead()&&!mode.off)think(dt);let near=99,hunt=false;
+  M.forEach((m,i)=>{const R=m.rig,b=R.b,mv=scare?.k===i,shy=mode.off||U_&&(U_.k!==i||U_.me);R.g.visible=mv||!shy;for(const q of R.mats)q.color.copy(q.userData.own??=q.color.clone()).multiply(_c.set(U_&&U_.k===i?U_.c:0xffffff));if(shy&&!mv){m.show.copy(m.p);return}if(m.show.distanceTo(m.p)>5)m.show.copy(m.p);const ox=m.show.x,oz=m.show.z;m.show.lerp(m.p,net.lead()&&!U_?1:Math.min(1,dt*10));m.syaw+=wrap(m.yaw-m.syaw)*Math.min(1,dt*10);
     const sp=Math.hypot(m.show.x-ox,m.show.z-oz)/Math.max(dt,.004);m.vs=lerp(m.vs||0,Math.min(sp,8),Math.min(1,dt*8));
     if(mv){scare.t+=dt;const t=scare.t,yaw=Math.atan2(P.dir.x,P.dir.z),D=lerp(1.5,i?.62:.78,cl(t*7,0,1)),J=Math.sin(t*73)*.022;R.g.position.set(P.head.x+P.dir.x*D+J,P.head.y-(i?1.6:2.3)+Math.sin(t*61)*.015,P.head.z+P.dir.z*D);const l=Math.hypot(P.dir.x,P.dir.z)||1;R.g.position.x=P.head.x+P.dir.x/l*D+J;R.g.position.z=P.head.z+P.dir.z/l*D;R.g.rotation.y=yaw+Math.PI;for(const q of R.mats)q.userData.amb.value.setRGB(.95,.72,.66)}
     else{R.g.position.copy(m.show);R.g.rotation.y=m.syaw;if((m.lt-=dt)<0){m.lt=.12;R.light(_w.copy(m.show).setY(1))}}
-    const d=m.show.distanceTo(P.head);if(m.st!=='sleep')near=Math.min(near,d);if(m.st==='chase')hunt||=d<22;
+    const d=m.show.distanceTo(P.head);if(m.st!=='sleep')near=Math.min(near,d);if(m.st==='chase')hunt||=d<(U_?12:22);
     const freeze=i&&(m.st==='stare'||m.st==='sleep'||m.st==='wait')&&!mv;if(!freeze){m.ph+=dt*(m.vs*(i?2.1:1.75)+.0);m.life=(m.life||0)+dt}
     const go=cl(m.vs/3.5,0,1),s=Math.sin(m.ph),c=Math.cos(m.ph),t=m.life||0,ch=m.st==='chase'||mv?1:0;m.ch=lerp(m.ch||0,ch,Math.min(1,dt*5));const A=m.ch;
     if(!i){ // Longneck: long stiff strides, arms that reach for you and a head that never settles

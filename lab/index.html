@@ -25,14 +25,15 @@ details{max-width:720px}summary{cursor:pointer;min-height:44px;line-height:44px}
 #aim{display:none;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}#aim.on,#aim.hit{display:block}#aim.hit{background:var(--amber);transform:scale(2)}
 .tb{display:none}.touch .tb{display:block;pointer-events:auto!important;width:72px;height:72px;border-radius:50%;background:#0a0c10aa;border:2px solid #e9e5d877;font-size:15px;touch-action:none}
 #bJ{right:22px;bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important}#bL{right:124px;bottom:calc(24px + env(safe-area-inset-bottom))}#bM{right:18px;top:calc(14px + env(safe-area-inset-top));width:64px!important;height:44px!important;border-radius:4px!important}
+.touch .tb#bT{display:none;right:204px;bottom:calc(24px + env(safe-area-inset-bottom))}.touch.sand .tb#bT{display:block}
 #stick{display:none;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #e9e5d866}#stick.on{display:block}#nub{position:absolute;inset:30px;border-radius:50%;background:#e9e5d899}
 @media(max-width:600px){td,th{padding-right:12px;font-size:14px}}
 </style></head><body>
-<div id="hud"><div id="count">Lift power<b id="fz">0 / 80</b><span id="cy"></span></div><div id="msg" role="status"></div><div id="aim"></div><div id="stick"><div id="nub"></div></div>
-<button class="tb" id="bJ">Jump</button><button class="tb" id="bL">Light</button><button class="tb" id="bM">Menu</button></div>
+<div id="hud"><div id="count"><span id="lbl">Lift power</span><b id="fz">0 / 80</b><span id="cy"></span></div><div id="msg" role="status"></div><div id="aim"></div><div id="stick"><div id="nub"></div></div>
+<button class="tb" id="bJ">Jump</button><button class="tb" id="bL">Light</button><button class="tb" id="bT">Tool</button><button class="tb" id="bM">Menu</button></div>
 <main id="menu"><h1>Sublevel 9</h1><p id="load">Turning the lights on...</p>
-<div id="ready" hidden><p>You wake up in a lab. Find gold and gems, feed them to the recycler to power the lift, and get out before Longneck or Smiley finds you. A keycard opens the vault. To play with friends, all type the same room code on the computer in front of you.</p>
-<div class="row"><button class="go" id="vr" hidden>Enter VR</button><button class="go" id="go">Play</button><span id="novr">For VR, open this page in your headset's browser.</span></div>
+<div id="ready" hidden><p>You wake up in a lab. Find gold and gems, feed them to the recycler to power the lift, and get out before Longneck or Smiley finds you. A keycard opens the vault. The door at the back of the lab leads to the shop, the sandbox and Be the Monster. To play with friends, all type the same room code on the computer in front of you.</p>
+<div class="row"><button class="go" id="vr" hidden>Enter VR</button><button class="go" id="go">Play</button><button class="go plain" id="leave" hidden>Leave this mode</button><span id="novr">For VR, open this page in your headset's browser.</span></div>
 <div class="row"><label><input type="checkbox" id="oM">Talk to friends (mic, monsters hear it too)</label><label><input type="checkbox" id="oS">Smooth turning in VR</label></div>
 <details><summary>Controls</summary><table>
 <tr><th></th><th>VR</th><th>Computer</th></tr>
@@ -41,9 +42,11 @@ details{max-width:720px}summary{cursor:pointer;min-height:44px;line-height:44px}
 <tr><td>Duck</td><td>Just get low</td><td>C (vents do it for you)</td></tr>
 <tr><td>Turn</td><td>Right stick</td><td>Mouse</td></tr>
 <tr><td>Lab computer</td><td>Press keys with your fingers</td><td>Click the screen, type, Esc to stop</td></tr>
+<tr><td>Shop</td><td>Point and pull the right trigger, or touch it twice</td><td>Look at it and click</td></tr>
+<tr><td>Sandbox</td><td>Right stick up or down picks a tool, trigger uses it, grips fly</td><td>Scroll or Q picks a tool, click uses it</td></tr>
 <tr><td>Flashlight</td><td>A or X</td><td>F</td></tr>
 <tr><td>Mic on or off</td><td>Y</td><td>M</td></tr></table>
-<p>On a phone, drag on the left to move and on the right to look. Tap the computer's keys to type.</p></details></div></main>
+<p>On a phone, drag on the left to move and on the right to look. Tap the computer's keys to type. In the shop, tap a thing twice.</p></details></div></main>
 <script>if(matchMedia('(pointer:coarse)').matches&&!/OculusBrowser|Quest|Pico/i.test(navigator.userAgent))document.body.classList.add('touch')</script>
 <script type="module" src="./js/main.js"></script>
 </body></html>

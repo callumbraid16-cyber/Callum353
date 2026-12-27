@@ -37,8 +37,8 @@ for i in range(16):
     quad([e(a, .15), e(a, .245), e(b, .245), e(b, .15)], (.36, .01, .01)); quad([e(a, .15) - h, e(b, .15) - h, e(b, .245) - h, e(a, .245) - h], BLACK); quad([e(a, .245), e(a, .245) - h, e(b, .245) - h, e(b, .245)], RED)
 done('cap')
 # beanie: ribbed, with a pompom
-lathe([(.168, .075), (.178, .085), (.18, .125), (.17, .135)], (.02, .16, .2), n=60, cols=[(.02, .2, .24), (.01, .1, .13)], wave=lambda t, z: 0); dome(.168, .125, .13, 0, n=60, cols=[(.03, .28, .32)] * 3 + [(.6, .6, .55)] + [(.03, .28, .32)] * 5)
-for k in range(26): t, q = k * 2.4, k / 26 * pi; ball((.03 * math.cos(t) * math.sin(q), .03 * math.sin(t) * math.sin(q), .285 + .03 * math.cos(q)), .02, WHITE, 6)
+lathe([(.168, .075), (.178, .085), (.18, .125), (.17, .135)], RED, n=60, cols=[(.55, .02, .02), (.3, .008, .008)], wave=lambda t, z: 0); dome(.168, .125, .13, 0, n=60, cols=[(.55, .02, .02), (.42, .012, .012)])
+for k in range(26): t, q = k * 2.4, k / 26 * pi; ball((.03 * math.cos(t) * math.sin(q), .03 * math.sin(t) * math.sin(q), .285 + .03 * math.cos(q)), .024, (.42, .4, .38), 7)
 done('beanie')
 # traffic cone
 lathe([(.13, .12), (.105, .22), (.082, .3), (.055, .4), (.03, .48), (.022, .485), (1e-3, .485)], 0, n=28, cols=[(.8, .16, .01), WHITE, (.8, .16, .01), WHITE, (.8, .16, .01), BLACK]); 
@@ -56,8 +56,10 @@ for k in range(18): t, q = k * 2.4, k / 18 * pi; ball((.02 * math.cos(t) * math.
 done('party')
 # top hat
 lathe([(.0005, .33), (.15, .33), (.156, .325), (.135, .16), (.14, .11)], BLACK, sq=(1, 1.08)); lathe([(.142, .112), (.144, .145), (.141, .15)], RED, sq=(1, 1.08)); lathe([(.13, .1), (.225, .105), (.236, .114), (.225, .116), (.13, .112)], BLACK, sq=(1, 1.1), wave=lambda t, z: .016 * math.cos(2 * t)); done('tophat')
-# chef's hat
-lathe([(.15, .1), (.153, .2), (.15, .205)], WHITE, sq=(1, 1.06)); lathe([(.15, .2), (.2, .235), (.215, .275), (.19, .315), (.12, .335), (.001, .335)], WHITE, n=48, cols=[WHITE, (.55, .55, .53), WHITE], wave=lambda t, z: .012 * math.sin(9 * t) if z > .21 else 0); done('chef')
+# santa hat: a cone that flops over to one side
+P_ = [(0, 0, .1), (0, -.005, .16), (.004, -.01, .22), (.03, -.015, .28), (.085, -.02, .315), (.145, -.025, .3), (.185, -.03, .25), (.2, -.03, .205)]; tube(P_, [.165, .155, .125, .095, .07, .048, .03, .018], (.55, .012, .015), 26)
+for k in range(30): t = k / 30 * 2 * pi; ball((.168 * math.cos(t), .176 * math.sin(t), .108 + .004 * math.sin(k * 2.3)), .03, WHITE, 8)
+ball((.203, -.03, .185), .038, WHITE, 12); done('santa')
 # viking helmet
 dome(.17, .095, .15, STEEL); lathe([(.172, .09), (.182, .1), (.182, .125), (.17, .135)], GOLD, sq=(1, 1.08)); tube([(0, .19 * math.cos(q), .1 + .158 * math.sin(q)) for q in [k / 14 * pi for k in range(15)]], .014, GOLD, 6)
 for s in (-1, 1): tube([(s * .155, 0, .15), (s * .215, 0, .165), (s * .262, .012, .215), (s * .275, .03, .28), (s * .255, .05, .335)], [.044, .038, .029, .017, .002], BONE, 12); tube([(s * .15, 0, .148), (s * .178, 0, .155)], .05, GOLD, 12)
@@ -67,10 +69,11 @@ done('viking')
 tube([(.168 * math.cos(q), 0, .02 + .215 * math.sin(q)) for q in [k / 18 * pi for k in range(19)]], .014, BLACK, 8); tube([(.155 * math.cos(q), 0, .02 + .2 * math.sin(q)) for q in [.6 + k / 12 * 1.94 for k in range(13)]], .02, (.12, .12, .13), 8)
 for s in (-1, 1): M = Matrix.Translation((s * .15, 0, .01)) @ Matrix.Rotation(s * pi / 2, 4, 'Y'); lathe([(.001, .058), (.045, .058), (.06, .045), (.062, .02)], (.04, .16, .6), M); lathe([(.062, .02), (.07, .008), (.062, -.006), (.03, -.006)], BLACK, M); lathe([(.026, .0592), (.034, .0592)], (.1, .7, 1), M, glow=True)
 done('headphones')
-# antennae
-tube([(.158 * math.cos(q), 0, .06 + .155 * math.sin(q)) for q in [k / 16 * pi for k in range(17)]], .011, BLACK, 8)
-for s in (-1, 1): tube([(s * (.075 + .014 * math.sin(k * 1.9) + k * .004), .014 * math.cos(k * 1.9), .2 + k * .012) for k in range(15)], .005, STEEL, 6); ball((s * .135, 0, .395), .03, (.1, 1, .25), glow=True)
-done('antennae')
+# antlers on a headband, with bells
+tube([(.158 * math.cos(q), 0, .06 + .155 * math.sin(q)) for q in [k / 16 * pi for k in range(17)]], .013, (.45, .02, .02), 8); WOOD = (.2, .11, .05)
+for s in (-1, 1):
+    tube([(s * .075, 0, .19), (s * .1, -.01, .26), (s * .15, -.015, .32), (s * .165, -.01, .39), (s * .15, 0, .45)], [.02, .018, .016, .012, .004], WOOD, 8); tube([(s * .105, -.01, .265), (s * .07, .03, .32), (s * .065, .045, .37)], [.014, .011, .003], WOOD, 7); tube([(s * .152, -.015, .325), (s * .205, .01, .355), (s * .225, .02, .4)], [.013, .01, .003], WOOD, 7); ball((s * .12, .035, .165), .02, GOLD, 10)
+done('antlers')
 # crown with jewels
 sp = lambda t, z: 0; n = 40
 for i in range(n):
