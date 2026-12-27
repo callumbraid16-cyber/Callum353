@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Sublevel 9</title><meta name="description" content="A gorilla horror game in your browser, in VR or on a computer. Wake up in a lab, type a room code to join friends, find the fuses and get out.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23170606'/><ellipse cx='16' cy='16' rx='10' ry='13' fill='%23e4ddcb'/><path d='M9 12h5M18 12h5' stroke='%23000' stroke-width='4'/><path d='M8 19q8 9 16 0' stroke='%23000' stroke-width='3' fill='none'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Share+Tech+Mono&display=swap">
+<script type="importmap">{"imports":{"three":"../ravine/lib/three.module.min.js","geo":"../ravine/lib/BufferGeometryUtils.js","loader":"../ravine/lib/GLTFLoader.js","bvh":"../ravine/lib/three-mesh-bvh.js"}}</script>
+<style>
+:root{color-scheme:dark;--red:#e5342a;--paper:#e9e5d8;--amber:#ffb347}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#06070a;color:var(--paper);font:17px/1.5 "Share Tech Mono",ui-monospace,monospace;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;display:block}button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#000b 115%)}
+#menu{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;justify-content:safe center;gap:min(24px,3vh);padding:max(24px,env(safe-area-inset-top)) clamp(20px,7vw,110px);background:linear-gradient(90deg,#06070af2 0,#06070ab8 48%,#06070a20)}
+.play #menu{display:none}
+h1{margin:0;font:400 clamp(52px,min(11vw,18vh),148px)/.86 "Saira Stencil One","Share Tech Mono",sans-serif;text-transform:uppercase}
+p{margin:0;max-width:36em;text-wrap:pretty}
+#ready{display:flex;flex-direction:column;gap:20px;align-items:flex-start}.row{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center}
+.go{padding:14px 34px;min-height:56px;background:var(--red);color:#fff;font-size:24px;border-radius:3px}.go:hover{background:#ff4a3e}.go.second,.go.plain{background:var(--paper);color:#17130f}
+label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}input{width:20px;height:20px;accent-color:var(--red)}
+details{max-width:720px}summary{cursor:pointer;min-height:44px;line-height:44px}table{border-collapse:collapse}td,th{text-align:left;padding:4px 22px 4px 0;vertical-align:top}
+#hud{display:none}.play #hud{display:block}#hud>*{position:fixed;z-index:3;pointer-events:none;text-shadow:0 1px 4px #000}
+#count{left:22px;top:calc(16px + env(safe-area-inset-top));color:var(--amber);font-size:20px;line-height:1.3}#count b{display:block;font-size:34px;font-weight:400}#cy,#tr{display:block;color:var(--paper);font-size:16px}
+#msg{left:50%;bottom:19%;transform:translateX(-50%);width:min(680px,88vw);text-align:center;font-size:24px;text-wrap:balance;opacity:0;transition:opacity .3s}#msg.on{opacity:1}
+#aim{display:none;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}#aim.on,#aim.hit{display:block}#aim.hit{background:var(--amber);transform:scale(2)}
+.tb{display:none}.touch .tb{display:block;pointer-events:auto!important;width:72px;height:72px;border-radius:50%;background:#0a0c10aa;border:2px solid #e9e5d877;font-size:15px;touch-action:none}
+#bJ{right:22px;bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important}#bL{right:124px;bottom:calc(24px + env(safe-area-inset-bottom))}#bM{right:18px;top:calc(14px + env(safe-area-inset-top));width:64px!important;height:44px!important;border-radius:4px!important}
+#stick{display:none;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #e9e5d866}#stick.on{display:block}#nub{position:absolute;inset:30px;border-radius:50%;background:#e9e5d899}
+@media(max-width:600px){td,th{padding-right:12px;font-size:14px}}
+</style></head><body>
+<div id="hud"><div id="count">Fuses<b id="fz">0 / 4</b><span id="cy"></span><span id="tr"></span></div><div id="msg" role="status"></div><div id="aim"></div><div id="stick"><div id="nub"></div></div>
+<button class="tb" id="bJ">Jump</button><button class="tb" id="bL">Light</button><button class="tb" id="bM">Menu</button></div>
+<main id="menu"><h1>Sublevel 9</h1><p id="load">Turning the lights on...</p>
+<div id="ready" hidden><p>You wake up in a lab. Find four fuses, power the lift and get out before Longneck or Smiley finds you. Loot sells at the recycler, and a keycard opens the vault. To play with friends, all type the same room code on the computer in front of you.</p>
+<div class="row"><button class="go" id="vr" hidden>Enter VR</button><button class="go" id="go">Play</button><span id="novr">For VR, open this page in your headset's browser.</span></div>
+<div class="row"><label><input type="checkbox" id="oM">Talk to friends (mic, monsters hear it too)</label><label><input type="checkbox" id="oS">Smooth turning in VR</label></div>
+<details><summary>Controls</summary><table>
+<tr><th></th><th>VR</th><th>Computer</th></tr>
+<tr><td>Move</td><td>Push off the floor and walls with your hands</td><td>WASD, Shift runs</td></tr>
+<tr><td>Jump, climb</td><td>Slap down, squeeze a wall between your hands</td><td>Space, hold it against a wall</td></tr>
+<tr><td>Duck</td><td>Just get low</td><td>C (vents do it for you)</td></tr>
+<tr><td>Turn</td><td>Right stick</td><td>Mouse</td></tr>
+<tr><td>Lab computer</td><td>Press keys with your fingers</td><td>Click the screen, type, Esc to stop</td></tr>
+<tr><td>Flashlight</td><td>A or X</td><td>F</td></tr>
+<tr><td>Mic on or off</td><td>Y</td><td>M</td></tr></table>
+<p>On a phone, drag on the left to move and on the right to look. Tap the computer's keys to type.</p></details></div></main>
+<script>if(matchMedia('(pointer:coarse)').matches&&!/OculusBrowser|Quest|Pico/i.test(navigator.userAgent))document.body.classList.add('touch')</script>
+<script type="module" src="./js/main.js"></script>
+</body></html>
