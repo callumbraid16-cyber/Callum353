@@ -156,8 +156,9 @@ class Cold extends Foe{constructor(){super('cold','The Cold One',95,1.8);this.hi
   end(){scene.remove(this.root)}}
 
 const KINDS={stalker:()=>new Stalker(),mimic:s=>new Mimic(s%997),lurker:()=>new Lurker(),cold:()=>new Cold()};for(const[k,C]of Object.entries(breed({Foe,cry,cone,prey,everyone:()=>everyone(),seenBy,inVan,paceOf,step_,hid})))KINDS[k]=()=>new C();
-/* who is out tonight. Two or three that were not there last night, the rest from last night's, and never only the Cold One's sort */
-export function lineup(crew,r=Math.random){const day=(crew.week-1)*3+crew.day,mix=L=>L.map(k=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]),all=Object.keys(KINDS).filter(k=>k!=='cold'||day>1||crew.lens),was=(Array.isArray(crew.mon)?crew.mon:[]).filter(k=>KINDS[k]),n=day>1?4:3,fresh=mix(all.filter(k=>!was.includes(k))),old=mix(all.filter(k=>was.includes(k))),L=fresh.splice(0,Math.min(n,2+(r()<.6?1:0)));while(L.length<n)L.push((old.length?old:fresh).shift());return mix(L)}
+/* who is out tonight: two that were not there last night. One of them always comes looking for you; the other can be any kind */
+const HUNTS=['stalker','mimic','lurker','listener','butcher'];
+export function lineup(crew,r=Math.random){const day=(crew.week-1)*3+crew.day,was=Array.isArray(crew.mon)?crew.mon:[],L=Object.keys(KINDS).filter(k=>(k!=='cold'||day>1||crew.lens)&&!was.includes(k)),take=A=>L.splice(L.indexOf(A[Math.floor(r()*A.length)]),1)[0],a=take(L.filter(k=>HUNTS.includes(k))),b=take(L);return r()<.5?[a,b]:[b,a]}
 /* the same kind never looks quite the same twice: [colour of its skin, size, speed] */
 const STYLE=[[null,1,1],[[.34,.31,.30],1.03,1],[[.62,.86,.80],1,.96],[[1.25,.55,.45],1,1.06],[[1.2,1.2,1.25],1.14,.92],[[.95,.85,.5],.88,1.1]];
 /* what to know about each, the first time you meet it */
