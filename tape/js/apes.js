@@ -26,7 +26,7 @@ export class Ape{
   build(){const g=this.g=new T.Group();this.furM=apeMat(furC(this.fur),APE.pic);if(this.wrong)bloody(this.furM,this.soak={value:0});const paw=apeMat(0xffffff,HAND.pic,.85);paw.color=this.furM.color;const eye=apeMat(this.wrong?0x000000:0xffffff,null,.1);this.mats=[this.furM,paw,eye];this.b={};const add=(n,k)=>{const o=new T.Mesh(APE[n],this.furM);if(!lite)o.castShadow=true;this.b[k]=o;g.add(o)};add('head','head');this.b.head.add(new T.Mesh(APE.eyes,eye));add('torso','torso');for(const i of[0,1]){add('upper','u'+i);add('fore','f'+i);add('leg','l'+i);const h=this.b['h'+i]=makeHand(!i,false,paw);g.add(h)}
     if(this.wrong)for(const s of[-1,1]){const e=glowDot(0xffffff,.012);e.position.set(s*.04,.02,-.135);this.b.head.add(e)}
     this.bulb=glowDot(0xfff0d0,.16);g.add(this.bulb);if(this.name&&!this.self){this.tag=tag(this.name);g.add(this.tag)}scene.add(g);this.dress(this.wear);this.layer()}
-  layer(){if(this.self)this.g.traverse(o=>o.layers.set(L_SELF))}
+  layer(){this.g.userData.ape=true;this.g.traverse(o=>this.self?o.layers.set(L_SELF):o.isMesh&&o.layers.enable(L_SELF))}
   look(fur,hat){this.fur=fur;this.wear=hat;if(this.g){this.furM.color.copy(furC(fur));this.dress(hat)}}
   dress(h){if(this.hatM)this.b.head.remove(this.hatM);this.hatM=null;this.hat=h;if(h&&HATS[h]){this.hatM=HATS[h].clone();this.b.head.add(this.hatM);this.layer()}}
   // a pose: [flags, head xyz, head quaternion, left hand xyz + quaternion, right hand the same]
