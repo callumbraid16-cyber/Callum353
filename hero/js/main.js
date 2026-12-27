@@ -1,9 +1,9 @@
 // The game's flow: menu, training, days of emergencies, score, and what you see on screen and in VR.
 import {T,V,cl,rnd,pick,$,wrap,ease,camera,rig,scene,renderer,inVR,quest,touch,lite,screen,time,part,block,cyl,melt,metal,glowM,hoop} from './core.js';
 import {floorAt,build,drive,stroll,HQ,cars,solid,PITCH,EDGE,MAP,MAPS,nearby} from './city.js';import * as fx from './fx.js';import * as snd from './audio.js';import * as F from './foes.js';import * as jobs from './jobs.js';
-import * as W from './worlds.js';import * as pl from './player.js';import {P,HERO,keys,joy,press} from './player.js';
+import * as W from './worlds.js';import * as Sp from './space.js';import * as pl from './player.js';import {P,HERO,keys,joy,press} from './player.js';
 const save=Object.assign({best:0,day:1,done:{},vign:1,smooth:0,easy:1,music:1,flipv:1,size:2.2,map:'heights'},(()=>{try{return JSON.parse(localStorage.getItem('halcyon'))||{}}catch(e){return{}}})()),keep=()=>{try{localStorage.setItem('halcyon',JSON.stringify(save))}catch(e){}};
-const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},get travel(){return travel},get MAP(){return MAP},G,P,F,jobs,pl,W,get vm(){return vm},HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
+const G={on:false,score:0,day:1,n:0,trust:5,wait:0,step:'menu',msg:'',msgT:0,rings:null,big:'',bigT:0,combo:0,comboT:0};window.__g={get swap(){return swap},get travel(){return travel},get MAP(){return MAP},G,P,F,jobs,pl,W,Sp,get vm(){return vm},HQ,get mode(){return P.kind},rig,camera,save,V,renderer,scene};
 const say=(t,s=4)=>{G.msg=t;G.msgT=s},shout=(t,s=2.6)=>{G.big=t;G.bigT=s;const e=$('big');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')};
 const add=(n,why)=>{G.score+=n;if(why)say(`${why}  +${n}`,2.2)};
 
@@ -24,17 +24,17 @@ function travelPad(){if(globe)bin(globe.g);const g=new T.Group(),big=other()==='
   const n=screen(2.2,.6,512);n.draw((c,w,H)=>{c.textAlign='center';c.fillStyle='#fff';c.font='900 78px "Barlow Condensed",sans-serif';c.fillText(MAPS[other()].name.toUpperCase(),w/2,72);c.font='600 36px "Barlow Condensed",sans-serif';c.fillStyle='#ffd27a';c.fillText('walk up to travel there',w/2,120)});n.m.position.set(0,2.6,0);g.add(melt(L),n.m,new T.Mesh(hoop(1.2,.03,48).rotateX(Math.PI/2).translate(0,.93,0),glowM(0xffd27a,1.2)));
   g.position.set(8.2,HQ.y,3);g.rotation.y=-Math.PI/2;scene.add(g);solid(7.2,9.2,HQ.y,HQ.y+1.9,2,4,'prop');globe={g}}
 let moving=false;
-export async function travel(id){if(moving||!MAPS[id])return;if(W.on()){W.stop();G.step='rest'}moving=true;P.frozen=true;$('load').hidden=false;$('load').textContent=`Building ${MAPS[id].name}...`;shout(MAPS[id].name.toUpperCase());for(const h of P.hands)pl.drop(h);hud(1);await new Promise(r=>setTimeout(r,250));
+export async function travel(id){if(moving||!MAPS[id])return;if(W.on()){W.stop();G.step='rest'}Sp.leave(true);moving=true;P.frozen=true;$('load').hidden=false;$('load').textContent=`Building ${MAPS[id].name}...`;shout(MAPS[id].name.toUpperCase());for(const h of P.hands)pl.drop(h);hud(1);await new Promise(r=>setTimeout(r,250));
   try{jobs.stop(true);F.clear();G.rings?.end();G.rings=null;save.map=id;keep();ready=false;await build(id);roofTop();maps();renderer.shadowMap.needsUpdate=true;
     if(G.on){pl.place(V(0,HQ.y,6),0);if(G.step!=='over'){if(G.step==='rings'||G.step==='dummy')train();else rest(8)}}say(`Welcome to ${MAPS[id].name}`,4)}
   finally{ready=true;P.frozen=!G.on||!$('menu').hidden||W.cutting();$('load').hidden=true;moving=false}}
 let ready=true;
-function suits(){if(W.on())return;if(globe&&Math.hypot(P.head.x-globe.g.position.x,P.head.z-globe.g.position.z)<2.2&&Math.abs(P.feet.y-HQ.y)<1&&!jobs.J.now)return void travel(other());for(const s of stands){const d=Math.hypot(P.head.x-s.g.position.x,P.head.z-s.g.position.z);if(d<2.1&&Math.abs(P.feet.y-HQ.y)<1&&P.kind!==s.k&&G.step!=='menu')swap(s.k)}}
-export function swap(k){if(W.on()&&k!=='sol')return say('Only Solstice can stop this',2.5);pl.setHero(k);save.hero=k;keep();fx.flash(P.head,HERO[k].color,6,.3);snd.play('ok');shout(HERO[k].name.toUpperCase());document.documentElement.style.setProperty('--h','#'+new T.Color(HERO[k].color).getHexString());$('bF').textContent={sol:'Beam',tet:'Line',rub:'Reach',plu:'Fall',kla:'Blast'}[k];$('bQ').textContent={sol:'Nova',tet:'Snare',rub:'Big',plu:'Zero-G',kla:'Drop'}[k];$('bU').textContent=k==='sol'?'Up':'Jump'}
+function suits(){if(W.on()||Sp.busy())return;if(globe&&Math.hypot(P.head.x-globe.g.position.x,P.head.z-globe.g.position.z)<2.2&&Math.abs(P.feet.y-HQ.y)<1&&!jobs.J.now)return void travel(other());for(const s of stands){const d=Math.hypot(P.head.x-s.g.position.x,P.head.z-s.g.position.z);if(d<2.1&&Math.abs(P.feet.y-HQ.y)<1&&P.kind!==s.k&&G.step!=='menu')swap(s.k)}}
+export function swap(k){if(Sp.busy()&&k!=='sol')return say('Only Solstice can breathe in space',2.5);if(W.on()&&k!=='sol')return say('Only Solstice can stop this',2.5);pl.setHero(k);save.hero=k;keep();fx.flash(P.head,HERO[k].color,6,.3);snd.play('ok');shout(HERO[k].name.toUpperCase());document.documentElement.style.setProperty('--h','#'+new T.Color(HERO[k].color).getHexString());$('bF').textContent={sol:'Beam',tet:'Line',rub:'Reach',plu:'Fall',kla:'Blast'}[k];$('bQ').textContent={sol:'Nova',tet:'Snare',rub:'Big',plu:'Zero-G',kla:'Drop'}[k];$('bU').textContent=k==='sol'?'Up':'Jump'}
 
 /* ---------- flow ---------- */
 const sorts=()=>{const L=['robots','rescue','van','bomb'];if(pl.sol())L.push('heli');return L.sort(()=>Math.random()-.5)};
-export function play(kind){snd.start();W.stop();pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.easy=!!save.easy;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
+export function play(kind){snd.start();W.stop();Sp.leave(true);pl.setHero(kind);swap(kind);P.frozen=false;P.dead=0;P.vign=save.vign;P.smooth=!!save.smooth;P.flipView=!!save.flipv;P.easy=!!save.easy;P.size=+save.size;pl.resize();G.on=true;G.score=0;G.day=1;G.n=0;G.trust=5;pl.place(V(0,HQ.y,6),0);document.body.classList.add('play');$('menu').hidden=true;P.hp=P.max;F.clear();G.rings?.end();G.rings=null;
   if(save.done[kind])rest(6);else train()}
 function train(){G.step='rings';if(!pl.sol()){pl.place(V(PITCH/2,.1,-100),0)}const y=HQ.y,x=PITCH/2;G.rings=new jobs.Rings(pl.sol()?[V(0,y+8,-34),V(x,y+2,-100),V(x,y-30,-190),V(x,y-70,-280)]:[V(x,46,-150),V(x,44,-215),V(x,50,-280),V(x,44,-345)])}
 const T1={plu:()=>inVR()?'Point your hand up the street and hold the trigger. You fall that way. Let go to float down':touch?'Look up the street and hold Fall. You fall that way. Let go to float down':'Look up the street and hold the left mouse button. You fall that way. Let go to float down',
@@ -62,24 +62,27 @@ P.on=(n,v)=>{if(vm.on){if(n==='y'||n==='x')vmenu(false);return}const j=jobs.J.no
   if(n==='x'&&W.cutting())W.end();
   if(n==='x'&&(G.step==='rings'||G.step==='dummy'))skip();if(n==='y')vmenu()};
 function skip(){G.rings?.end();G.rings=null;F.clear();save.done[P.kind]=1;keep();rest(4)}
-function flow(dt){G.msgT-=dt;G.bigT-=dt;G.comboT-=dt;suits();if(P.dead){P.dead-=dt;if(P.dead<=0){P.dead=0;P.hp=P.max;const k=G.step;pl.place(V(0,HQ.y,6),0);say('Back on your feet')}}
+function flow(dt){G.msgT-=dt;G.bigT-=dt;G.comboT-=dt;suits();Sp.climb(dt,G.step==='rest');if(P.dead){P.dead-=dt;if(P.dead<=0){P.dead=0;P.hp=P.max;if(Sp.on())Sp.leave(true);pl.place(V(0,HQ.y,6),0);say('Back on your feet')}}
   let goal='',at=null,c=0xffd27a;const skipT=inVR()?'X skips training':touch?'':'N skips training';
   if(G.step==='rings'){goal=teach();at=G.rings.at;if(G.rings.tick()){G.rings.end();G.rings=null;G.step='dummy';const f=P.head.clone().addScaledVector(P.dir.clone().setY(0).normalize(),20);if(P.kind==='kla')f.y=floorAt(f,{n:V(),p:V()})+5;dummies=[-5,0,5].map(x=>new F.Foe('gnat',f.clone().add(V(x,3+Math.abs(x)*.3,x)),{still:true}));shout('NOW HIT SOMETHING')}}
   else if(G.step==='dummy'){goal=teach2();const L=dummies.filter(d=>!d.gone);at=L[0]?.p;if(!L.length){save.done[P.kind]=1;keep();shout('YOU ARE READY');rest(6)}}
   else if(G.step==='worlds'){const r=W.tick(dt);if(r){goal=r.say;at=r.at;c=0xff7a4d}}
+  else if(G.step==='space'){const r=Sp.tick(dt);if(r){goal=r.say;at=r.at;c=Sp.state.job?0xff7a4d:0xffd27a}}
   else if(G.step==='rest'){if(inVR()&&pl.sol()){xT=pl.pad(0)?.src.gamepad?.buttons[4]?.pressed?xT+dt:0;if(xT>1){xT=0;W.begin()}}goal=`Day ${G.day}. ${G.queue?.[0]==='boss'?'Something huge is coming':'The city is quiet. Listen for the alarm'}`;if((G.wait-=dt)<0)next()}
   else if(G.step==='job'){const r=jobs.tick(dt),j=jobs.J.now;if(r!==null&&r!==undefined)over(r);else if(j){goal=j.say||'';at=j.at;c=j.c}}
   else if(G.step==='over'){if((G.wait-=dt)<0){G.score=0;G.day=1;G.trust=5;G.queue=null;rest(5)}}
-  snd.mood.v=jobs.J.now||W.on()?1:0;point(at,c,dt);G.goal=goal;G.skip=G.step==='rings'||G.step==='dummy'?skipT:G.step==='rest'&&pl.sol()&&G.queue?.[0]!=='boss'?inVR()?'Y opens the menu':touch?'':'V or the menu starts Worldfall':'';G.at=at}
+  snd.mood.v=jobs.J.now||W.on()||Sp.state.job?1:0;point(at,c,dt);G.goal=goal;G.skip=G.step==='rings'||G.step==='dummy'?skipT:G.step==='rest'&&pl.sol()&&G.queue?.[0]!=='boss'?inVR()?'Fly straight up to reach space. Y opens the menu':touch?'':'Fly straight up to reach space. V starts Worldfall':'';G.at=at}
 
 /* ---------- the menu in VR: Y opens it, point with either hand and pull the trigger ---------- */
 const vm={on:false,s:null,rod:null,hot:-1,was:[true,true],L:[]};
-// starts Worldfall from a menu, whatever you were doing
-function worldfall(){if(moving)return;if(W.on())return say('It is already falling',2.5);if(!G.on)play('sol');else{if(P.dead){P.dead=0;P.hp=P.max}for(const h of P.hands)pl.drop(h);if(P.kind!=='sol')swap('sol')}
-  if(jobs.J.now)G.queue=[jobs.J.now.kind,...(G.queue||[])];jobs.stop(true);G.rings?.end();G.rings=null;F.clear();rest(6);$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0);W.begin()}
+// starts Worldfall or goes to space from a menu, whatever you were doing
+function toSpace(){if(moving||Sp.busy())return;if(W.on())W.stop();ready_();Sp.direct()}
+function worldfall(){if(moving)return;if(W.on())return say('It is already falling',2.5);Sp.leave(true);ready_();W.begin()}
+function ready_(){if(!G.on)play('sol');else{if(P.dead){P.dead=0;P.hp=P.max}for(const h of P.hands)pl.drop(h);if(P.kind!=='sol')swap('sol')}
+  if(jobs.J.now)G.queue=[jobs.J.now.kind,...(G.queue||[])];jobs.stop(true);G.rings?.end();G.rings=null;F.clear();rest(6);$('menu').hidden=true;P.frozen=false;pl.place(V(0,HQ.y,6),0)}
 function vmenu(open=!vm.on){if(open&&(!inVR()||moving||W.cutting()||!G.on))return;vm.on=open;P.frozen=open;if(!open){vm.s.m.visible=false;vm.rod.hide();return}
   vm.s??=screen(1.7,1.36,1280,{depthTest:false});vm.s.m.renderOrder=96;scene.add(vm.s.m);vm.rod??=new fx.Rod(0xffd27a,.004);vm.s.m.visible=true;vm.hot=-1;vm.was=[true,true];const y=Math.atan2(-P.dir.x,-P.dir.z);vm.s.m.position.set(P.head.x-Math.sin(y)*1.9,P.head.y-.05,P.head.z-Math.cos(y)*1.9);vm.s.m.rotation.set(0,y,0);
-  const b=(t,x,y,w,h,f,o={})=>({t,x,y,w,h,f,...o});vm.L=[b('Worldfall',50,120,1180,150,()=>{vmenu(false);worldfall()},{c:'#ff7a4d',sub:'Two Earths collide. Push the other one back as Solstice'}),
+  const b=(t,x,y,w,h,f,o={})=>({t,x,y,w,h,f,...o});vm.L=[b('Worldfall',50,120,580,150,()=>{vmenu(false);worldfall()},{c:'#ff7a4d',sub:'Two Earths collide. Push one back'}),b('Space',650,120,580,150,()=>{vmenu(false);toSpace()},{c:'#9fc4ff',sub:'Fly round the station and the moon'}),
     ...ORDER.map((k,i)=>b(HERO[k].name,50+i*240,330,220,104,()=>{vmenu(false);if(!P.hands.some(h=>h.held))swap(k)},{c:'#'+new T.Color(HERO[k].color).getHexString(),on:P.kind===k})),
     ...Object.keys(MAPS).map((k,i)=>b(MAPS[k].name,50+i*300,494,280,104,()=>{vmenu(false);if(k!==save.map)travel(k)},{on:save.map===k})),
     ...[['vign','Comfort edges',v=>P.vign=v],['smooth','Smooth turning',v=>P.smooth=!!v],['flipv','Flips turn view',v=>P.flipView=!!v],['easy','Easy swinging',v=>P.easy=!!v]].map(([k,t,f],i)=>b(t,50+i*300,658,280,104,()=>{save[k]=save[k]?0:1;f(save[k]);keep();for(const l of vm.L)if(l.k===k)l.on=!!save[k];vdraw()},{k,on:!!save[k],tick:true})),
@@ -91,7 +94,7 @@ function vtick(){if(!vm.on)return;if(!inVR())return vmenu(false);P.frozen=true;v
   if(!best){vm.rod.hide();if(vm.hot>=0){vm.hot=-1;vdraw()}return}vm.rod.set(best.h.p.clone(),best.h.p.clone().addScaledVector(best.h.aim,best.t));if(best.i!==vm.hot){vm.hot=best.i;vdraw();if(best.i>=0){snd.play('tick',null,.3);pl.buzz(best.h.i,.25,15)}}if(best.click&&best.i>=0){snd.play('ok',null,.6);vm.L[best.i].f()}}
 
 /* ---------- showing where to go ---------- */
-W.init({G,say,shout,add,rest,touch,point:()=>point(null),playing:()=>$('menu').hidden,won(){G.step='rest';G.wait=14;add(5000);say('You pushed a whole world back  +5000',7);save.worlds=(save.worlds||0)+1;save.best=Math.max(save.best,G.score);keep()}});let xT=0;
+Sp.init({busy:()=>W.on(),G,say,shout,add,rest});W.init({clear:()=>Sp.leave(true),G,say,shout,add,rest,touch,point:()=>point(null),playing:()=>$('menu').hidden,won(){G.step='rest';G.wait=14;add(5000);say('You pushed a whole world back  +5000',7);save.worlds=(save.worlds||0)+1;save.best=Math.max(save.best,G.score);keep()}});let xT=0;
 const arrow=(()=>{const g=new T.Group();const m=new T.Mesh(new T.ConeGeometry(.028,.085,4).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffd27a,toneMapped:false,fog:false,depthTest:false}));m.renderOrder=90;g.add(m);g.visible=false;scene.add(g);g.m=m;return g})(),t1=V(),t2=V(),pinV=V();
 const mark=new T.Sprite(new T.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.translate(48,48);g.rotate(Math.PI/4);g.lineWidth=9;g.strokeStyle='#0009';g.strokeRect(-22,-22,44,44);g.lineWidth=6;g.strokeStyle='#fff';g.strokeRect(-22,-22,44,44);return new T.CanvasTexture(c)})(),transparent:true,depthTest:false,fog:false,sizeAttenuation:false,toneMapped:false}));mark.scale.setScalar(.05);mark.renderOrder=91;mark.visible=false;scene.add(mark);
 function point(at,c){mark.visible=!!at&&G.on;if(at){mark.position.copy(at);mark.material.color.set(c)}const pin=$('pin');if(!at||inVR()){pin.hidden=true;arrow.visible=!!at&&inVR();if(at&&inVR()){t1.copy(at).sub(P.head).normalize();arrow.visible=t1.dot(P.dir)<.85;t2.set(0,-.2,-.75).applyQuaternion(camera.getWorldQuaternion(new T.Quaternion())).add(P.head);arrow.position.copy(t2);arrow.lookAt(at);arrow.m.material.color.set(c)}return}
@@ -126,7 +129,7 @@ if(touch){document.body.classList.add('touch');let st=null,lk=null,lx,ly;const b
 const hold=(id,k,f)=>{const b=$(id);let x,y;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;b.classList.add('on');if(k)press[k]=true;f?.()});b.addEventListener('pointermove',e=>{if(b.hasPointerCapture(e.pointerId)){lookBy((e.clientX-x)*.0058,(e.clientY-y)*.0058);x=e.clientX;y=e.clientY}});const u=()=>{b.classList.remove('on');if(k)press[k]=false};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u)};
 hold('bF','fire');hold('bP',null,()=>pl.jab());hold('bU','up');hold('bD','down');hold('bG',null,()=>pl.grabKey());hold('bQ','special');$('bW').onclick=()=>{W.cutting()||moving||W.begin()};hold('bR','flip',()=>pl.trick(joy.y>.5?-1:1));
 function menu(){if(inVR())return;P.frozen=true;$('menu').hidden=false;$('resume').hidden=!G.on;document.exitPointerLock?.();for(const k in keys)keys[k]=false;press.fire=false}
-$('bM').onclick=menu;$('wf').onclick=()=>{if(moving)return;worldfall();if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=W.cutting();if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
+$('bM').onclick=menu;$('sp').onclick=()=>{if(moving)return;toSpace();if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};$('wf').onclick=()=>{if(moving)return;worldfall();if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};$('resume').onclick=()=>{$('menu').hidden=true;P.frozen=W.cutting();if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
 function maps(){for(const k in MAPS){const b=$('map-'+k),on=save.map===k;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)}}
 for(const k in MAPS)$('map-'+k).onclick=()=>{if(save.map!==k)travel(k)};
 for(const k of ORDER)$('pick-'+k).onclick=()=>{play(k);if(!touch)cv.requestPointerLock?.()?.catch?.(()=>{})};
@@ -141,8 +144,8 @@ renderer.xr.addEventListener('sessionend',()=>{if(vm.on)vmenu(false);pl.resize()
 let last=0,slowT=0,orbit=0;
 window.__step=d=>step(d);
 export function step(dt){if(!ready)return;time.value+=dt;if(P.frozen&&!G.on){orbit+=dt*.045;const o=PITCH*5;rig.position.set(Math.sin(orbit+.6)*o,HQ.y*1.25,Math.cos(orbit+.6)*o);camera.position.set(0,0,0);camera.rotation.set(-.2,orbit+.6,0,'YXZ');rig.updateMatrixWorld(true);drive(dt);stroll(dt);nearby(rig.position);fx.tick(dt,innerHeight*renderer.getPixelRatio());return}
-  W.cut(dt);pl.tick(dt);nearby(P.head);W.after(dt);vtick();if(W.cutting()&&$('menu').hidden){drive(dt,P.head);stroll(dt);G.msgT-=dt;G.bigT-=dt}if(!P.frozen){drive(dt,P.head);stroll(dt);F.tick(dt);flow(dt)}hud(dt);const h=inVR()?renderer.xr.getCamera().cameras[0]?.viewport?.w||1600:innerHeight*renderer.getPixelRatio();fx.tick(dt,h)}
+  W.cut(dt);pl.tick(dt);nearby(P.head);W.after(dt);vtick();if(W.cutting()&&$('menu').hidden&&!Sp.on()){drive(dt,P.head);stroll(dt);G.msgT-=dt;G.bigT-=dt}if(!P.frozen){if(!Sp.on()){drive(dt,P.head);stroll(dt)}F.tick(dt);flow(dt)}hud(dt);const h=inVR()?renderer.xr.getCamera().cameras[0]?.viewport?.w||1600:innerHeight*renderer.getPixelRatio();fx.tick(dt,h)}
 (async()=>{try{await Promise.race([document.fonts?.load?.('800 40px "Barlow Condensed"').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);if(!MAPS[save.map])save.map='heights';await build(save.map);roofTop();maps();camera.position.set(0,0,0);step(.016);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);$('load').hidden=true;$('go').hidden=false;$('best').textContent=save.best?`Best: ${save.best} points, day ${save.day}`:'';window.__ready=true;
-  renderer.setAnimationLoop(t=>{const dt=cl((t-last)/1000,.001,.05);last=t;if(window.__hold)return;step(dt);W.draw();
+  renderer.setAnimationLoop(t=>{const dt=cl((t-last)/1000,.001,.05);last=t;if(window.__hold)return;step(dt);W.draw(Sp.on());
     // draw fewer pixels if this device can't keep up
     if(!inVR()&&G.on&&!P.frozen){slowT+=(dt>.03?dt:-dt*.5);slowT=Math.max(0,slowT);if(slowT>2.5&&renderer.getPixelRatio()>.8){renderer.setPixelRatio(renderer.getPixelRatio()*.8);slowT=0}}})}catch(e){$('load').textContent='The game could not load: '+e.message;console.error(e)}})();

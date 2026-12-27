@@ -4,15 +4,15 @@ import {GLTFLoader} from 'loader';import * as film from './film.js';
 import {T,V,cl,lerp,rnd,ease,scene,camera,rig,renderer,inVR,lite,seeded,part,block,cyl,ball,hoop,melt,soft,glowM,mergeGeometries,time,UP} from './core.js';
 import {HQ,PITCH,MAP,floorAt} from './city.js';import * as fx from './fx.js';import {play} from './audio.js';import * as F from './foes.js';import * as pl from './player.js';import {P,HERO,buzz} from './player.js';
 const RAD=1500,TIME=100,W={step:'',t:0,power:0,cores:[],k:0},a=V(),b=V(),c=V(),H={n:V(),p:V()};let X=null;
-export const draw=()=>film.draw(W.step==='cut');
+export const draw=more=>film.draw(more||W.step==='cut');export const resetShare=()=>{share.hz.value=.00016;share.day.value=1;share.lamp.value.set(.5,.25,.75).normalize()};
 export const init=x=>{X=x},on=()=>!!W.step,cutting=()=>W.step==='cut',state=W;
 
-const NOISE='float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){float s=0.,m=.5;for(int i=0;i<'+(lite?3:4)+';i++){s+=n3(p)*m;m*=.5;p=p*2.03+7.;}return s;}';
+export const NOISE='float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}float fb(vec3 p){float s=0.,m=.5;for(int i=0;i<'+(lite?3:4)+';i++){s+=n3(p)*m;m*=.5;p=p*2.03+7.;}return s;}';
 
 /* ---------- the other Earth. Its ground, sea, height and weather are painted by tools/planet.py ---------- */
-let world=null;const BLK=46,TOWN=640,share={heat:{value:0},hit:{value:V(0,-1,0)},hw:{value:60},hz:{value:.00016},hc:{value:new T.Color(.2,.035,.018)},day:{value:1},t:{value:0},lamp:{value:V(.5,.25,.75).normalize()}};
+let world=null;const BLK=46,TOWN=640;export const share={heat:{value:0},hit:{value:V(0,-1,0)},hw:{value:60},hz:{value:.00016},hc:{value:new T.Color(.2,.035,.018)},day:{value:1},t:{value:0},lamp:{value:V(.5,.25,.75).normalize()}};
 const HAZE='uniform float hz;uniform vec3 hc;vec3 haze(vec3 c,float d){return mix(c,hc,1.-exp(-d*hz-d*d*hz*hz*2.5));}';
-function planetM(own){const L=f=>{const t=new T.TextureLoader().load(f);t.wrapS=T.RepeatWrapping;t.anisotropy=8;return t},map=planetM.a??=L('./tex/planet.jpg'),dat=planetM.b??=L('./tex/planet_d.jpg');map.colorSpace=T.SRGBColorSpace;
+export function planetM(own,pic='planet'){const L=f=>{const t=new T.TextureLoader().load(f);t.wrapS=T.RepeatWrapping;t.anisotropy=8;return t},C=planetM.c??={},map=C[pic]??=L(`./tex/${pic}.jpg`),dat=C[pic+'_d']??=L(`./tex/${pic}_d.jpg`);map.colorSpace=T.SRGBColorSpace;
   return new T.ShaderMaterial({uniforms:{...share,hit:{value:share.hit.value.clone()},map:{value:map},dat:{value:dat},a:{value:own?1:0},crack:{value:0},rc:{value:own?V(.3,.62,1.25):V(1,.42,.22)},town:{value:own?0:1}},transparent:true,
     vertexShader:'varying vec2 u;varying vec3 n,w,o,ax;void main(){u=uv;o=normalize(position);n=normalize(mat3(modelMatrix)*normal);ax=normalize(mat3(modelMatrix)*vec3(0.,1.,0.));vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader:`uniform sampler2D map,dat;uniform float crack,a,heat,t,hw,day,town;uniform vec3 hit,rc,lamp;varying vec2 u;varying vec3 n,w,o,ax;${HAZE}${NOISE}
@@ -35,7 +35,7 @@ function planetM(own){const L=f=>{const t=new T.TextureLoader().load(f);t.wrapS=
       #include <colorspace_fragment>
       }`})}
 // the air round it, seen against the black
-const airM=rc=>new T.ShaderMaterial({uniforms:{...share,rc:{value:rc},hit:{value:V(0,-1,0)}},side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+export const airM=rc=>new T.ShaderMaterial({uniforms:{...share,rc:{value:rc},hit:{value:V(0,-1,0)}},side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
   fragmentShader:'uniform vec3 rc,lamp,hit;uniform float heat,day;varying vec3 n,w;void main(){vec3 N=normalize(n),v=normalize(cameraPosition-w);float g=clamp(-dot(N,v)/.3,0.,1.);float d=distance(N,hit);gl_FragColor=vec4(mix(rc,vec3(1.,.7,.4),.6/(1.+d*d*9.)*heat)*pow(g,3.)*(.12+day*max(0.,dot(N,lamp)+.2)+heat*.9/(1.+d*d*6.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 function makeWorld(){const g=new T.Group(),m=planetM(false),s=new T.Mesh(new T.SphereGeometry(RAD,lite?96:192,lite?64:128),m);s.frustumCulled=false;s.renderOrder=-3;g.add(s);
   // its city, hanging upside down over ours: blocks between lit streets, taller towards the middle, stepped like real towers
@@ -65,7 +65,7 @@ const dome=new T.Mesh(new T.SphereGeometry(3600,48,32),new T.ShaderMaterial({uni
     }`}));dome.renderOrder=-5;dome.frustumCulled=false;dome.visible=false;scene.add(dome);
 // fades and the white flash, for the screen and for both eyes
 const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{k:{value:0},c:{value:new T.Color(0)}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c,k);}',transparent:true,depthTest:false,depthWrite:false}));veil.frustumCulled=false;veil.renderOrder=98;veil.visible=false;scene.add(veil);
-const fade=(k,c=0)=>{veil.visible=k>.004;veil.material.uniforms.k.value=cl(k,0,1);veil.material.uniforms.c.value.set(c)};
+export const fade=(k,c=0)=>{veil.visible=k>.004;veil.material.uniforms.k.value=cl(k,0,1);veil.material.uniforms.c.value.set(c)};
 
 // Light as weather: a storm of white gold to float inside, and the same light wrapped round whoever makes it
 const glowing=(geo,frag,o={})=>{const m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{k:{value:0},t:{value:0}},vertexShader:'varying vec3 p,n,e;varying vec2 u;void main(){u=uv;p=position;vec4 v=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-v.xyz;gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 p,n,e;varying vec2 u;uniform float k,t;'+NOISE+'void main(){'+frag+'}',transparent:true,depthWrite:false,...o}));m.frustumCulled=false;m.visible=false;scene.add(m);return m};
@@ -111,7 +111,7 @@ function anchor(i){const w=i/5*Math.PI*2+.5,r=PITCH*(1.5+(i%2)),g=new T.Group();
   for(let q=0;q<2;q++)new F.Foe('gnat',k.p.clone().add(V(q?9:-9,3,6)));return k}
 
 /* ---------- it begins ---------- */
-export function begin(){if(W.step)return false;if(!pl.sol()){X.say('Only Solstice is strong enough for that');return false}if(X.G.step!=='rest'){X.say('Finish what you are doing first');return false}
+export function begin(){X.clear?.();if(W.step)return false;if(!pl.sol()){X.say('Only Solstice is strong enough for that');return false}if(X.G.step!=='rest'){X.say('Finish what you are doing first');return false}
   world??=makeWorld();if(!hero){hero=makeHero();hero.g.visible=false}F.clear();camera.far=9500;camera.updateProjectionMatrix();W.step='fall';W.t=0;W.power=0;W.k=0;W.rocks=[];W.raise=0;W.cores=Array.from({length:5},(_,i)=>anchor(i));F.extra.push(...W.cores);share.heat.value=0;X.G.step='worlds';P.nova=0;P.full=full;X.shout('WORLDFALL');X.say('Another Earth is falling towards yours',5);play('stomp',null,1.2);play('alarm');return true}
 export function stop(){if(!W.step)return;const wasCut=W.step==='cut';W.step='';calm();fade(0);if(world)world.g.visible=false;for(const k of W.cores){k.gone=true;scene.remove(k.g);k.tether.hide()}W.cores=[];F.extra.length=0;for(const r of W.rocks||[])scene.remove(r.m);W.rocks=[];dark();P.full=null;P.cut=false;hero&&(hero.g.visible=false);if(fov){camera.fov=fov;fov=0}camera.updateProjectionMatrix();film.free();camera.far=4000;camera.updateProjectionMatrix();document.body.classList.remove('cut');if(wasCut)P.frozen=false}
 export const left=()=>W.step==='fall'?Math.max(0,TIME-W.t):0;

@@ -132,10 +132,10 @@ function flyMove(dt,I){ // the joystick flies where you look; a fist held out fl
   if(fists>1)a.multiplyScalar(.85);a.y+=mv.up*20;const load=P.hands.reduce((s,h)=>s+(h.held?.mass||0),0);a.multiplyScalar(1-Math.min(.45,load*.03));
   // about to hit a wall: bend along it, and up and over when it is dead ahead
   const w=a.length();if(w>14&&ray(P.head,b.copy(a).divideScalar(w),Math.max(9,w*.75),hitv)&&hitv.box!=='ground'&&Math.abs(hitv.n.y)<.5){const k=1-hitv.t/Math.max(9,w*.75),into=-a.dot(hitv.n);if(into>0&&!P.targets().some(t=>t.p.distanceTo(P.head)<hitv.t)){a.addScaledVector(hitv.n,into*k*1.05);a.y+=into*k*(into>w*.8?.9:.15);if(a.length()>.1)a.setLength(w*(1-.35*k))}}
-  P.vel.lerp(a,ease(a.lengthSq()>P.vel.lengthSq()?4.2:5,dt));if(!a.lengthSq())P.vel.y+=Math.sin(time.value*1.3)*.1*dt;
+  if(P.space)a.multiplyScalar(P.space.k);P.vel.lerp(a,ease(a.lengthSq()>P.vel.lengthSq()?P.space?2.2:4.2:P.space?2.6:5,dt));if(!a.lengthSq())P.vel.y+=Math.sin(time.value*1.3)*.1*dt;
   const s=P.vel.length();if(s>45){for(const h of P.hands)if(Math.random()<dt*50)fx.trail(h.p,HERO.sol.glow,.35,.5);if(!P.sonic){P.sonic=true;fx.ring(P.head,0xffe6cc,9,.5,b.copy(P.vel).normalize());play('leap',null,1)}}else if(s<35)P.sonic=false}
-function beam(dt){let on=0;for(const h of P.hands){const r=beams[h.i];if(!h.fire||h.held||P.light<=0||P.tired){r.hide();continue}on++;let end=ray(h.bo,h.bd,160,hitv)?hitv.t:160;const t=assist(h.bo,h.bd,inVR()?.13:.045,end);a.copy(h.bd);if(t){a.copy(t.p).sub(h.bo);const l=a.length();a.divideScalar(l);end=Math.max(.3,l-t.r*.8)}
-    b.copy(a).multiplyScalar(end).add(h.bo);c.copy(h.bo);r.set(c.clone(),b,.8+.3*Math.random());if(Math.random()<dt*26)fx.sparks(b,3,[1,.6,.25],7,.2);if(t)P.hit(t,dt*(inVR()?3.6:2.6),d.copy(a).multiplyScalar(.6),'beam');else if(end<160&&Math.random()<dt*6)fx.smoke(b,1,.6,.7,[.15,.14,.13,.4],1.1);if(Math.random()<dt*20)buzz(h.i,.2,20)}
+function beam(dt){let on=0;for(const h of P.hands){const r=beams[h.i];if(!h.fire||h.held||P.light<=0||P.tired){r.hide();continue}on++;const R_=P.space?.reach||160;let end=ray(h.bo,h.bd,R_,hitv)?hitv.t:R_;const t=assist(h.bo,h.bd,inVR()?.13:.045,end);a.copy(h.bd);if(t){a.copy(t.p).sub(h.bo);const l=a.length();a.divideScalar(l);end=Math.max(.3,l-t.r*.8)}
+    b.copy(a).multiplyScalar(end).add(h.bo);c.copy(h.bo);r.set(c.clone(),b,.8+.3*Math.random());if(Math.random()<dt*26)fx.sparks(b,3,[1,.6,.25],7,.2);if(t)P.hit(t,dt*(inVR()?3.6:2.6),d.copy(a).multiplyScalar(.6),'beam');else if(end<R_&&Math.random()<dt*6)fx.smoke(b,1,.6,.7,[.15,.14,.13,.4],1.1);if(Math.random()<dt*20)buzz(h.i,.2,20)}
   P.beam=on>0;P.light=cl(P.light+(on?-15*Math.sqrt(on):P.ground?16:22)*dt,0,100);if(P.light<=0){P.tired=true}if(P.light>30)P.tired=false}
 // an open hand in front of a shot drinks it
 function soak(){for(const s of P.shots()){if(s.gone||s.mine)continue;for(const h of P.hands)if(s.p.distanceTo(h.p)<.6){s.gone=true;P.nova=Math.min(100,P.nova+14);P.light=100;P.hp=Math.min(P.max,P.hp+4);fx.flash(s.p,0xffb070,2,.2);play('soak');buzz(h.i,.8,60);break}}}
@@ -316,18 +316,18 @@ export function tick(dt){look();
   if(!tet())P.slow=1;
   if(g){v.y-=(sol()?20:plu()?9:P.hands.some(h=>h.line&&!h.line.miss&&!h.line.foe)?21:P.easy&&tet()?14:17)*dt;const run=(I.boost?1.7:1)*(sol()?7:8.5);a.copy(flat).multiplyScalar(-mv.z*run).addScaledVector(rt,mv.x*run);
     if(P.ground){const k=ease(12,dt);v.x+=(a.x-v.x)*k;v.z+=(a.z-v.z)*k}else{const s=Math.hypot(v.x,v.z);v.x+=a.x*dt*1.4;v.z+=a.z*dt*1.4;const n=Math.hypot(v.x,v.z),m=Math.max(s,13);if(n>m){v.x*=m/n;v.z*=m/n}if(!P.hands.some(h=>h.line)){const k=Math.exp(-.22*dt);v.x*=k;v.z*=k}}}
-  v.clampLength(0,96);fallV=-v.y;
+  v.clampLength(0,P.space?.max||96);fallV=-v.y;
   // move in small steps so nothing is ever flown through
-  const l=v.length()*dt,n=Math.max(1,Math.ceil(l/.35)),hgt=Math.max(.6,P.head.y-rig.position.y),wasG=P.ground;let on=false,crash=0;
+  const l=v.length()*dt,n=Math.max(1,Math.ceil(l/(P.space?3:.35))),hgt=Math.max(.6,P.head.y-rig.position.y),wasG=P.ground;let on=false,crash=0;
   for(let i=0;i<n;i++){a.copy(v).multiplyScalar(dt/n);rig.position.add(a);P.head.add(a);for(const[y,r]of[[P.head.y,.34],[rig.position.y+.42,.4],[(P.head.y+rig.position.y)/2,.36]]){d.set(P.head.x,y,P.head.z);const x=d.x,yy=d.y,z=d.z,k=push(d,r);if(!k)continue;const N=k.clone();a.set(d.x-x,d.y-yy,d.z-z);rig.position.add(a);P.head.add(a);const s=v.dot(N);if(s<0){if(N.y<.5)crash=Math.max(crash,-s);v.addScaledVector(N,-s)}if(N.y>.6)on=true}
     const f=floorAt(b.set(P.head.x,rig.position.y+.9,P.head.z),hitv);if(rig.position.y<f+(wasG&&v.y<=0&&!P.fly?.25:.01)){const u=f-rig.position.y;rig.position.y+=u;P.head.y+=u;if(v.y<0)v.y=0;on=true}}
   if(on&&!wasG){const f=fallV;if(P.fly&&v.length()<34&&mv.up<=0){P.fly=false}if(rub()&&f>20&&!I.up){v.y=Math.min(24,f*.55);rig.position.y+=.05;play('twang');play('land',null,.6);P.sq=1;P.on('bounce',f)}else if(f>16){play('boom',null,.35);fx.ring(P.feet,HERO[P.kind].color,9,.5);fx.smoke(P.feet,8,7,1.2,[.55,.52,.48,.5],1.2);P.shake=.4;P.on('slam',f)}else if(f>4)play('land',null,cl(f/14,.2,.8))}
   if(crash>38){P.shake=.4;play('land',null,.8);fx.smoke(P.head,6,4,1,[.6,.57,.52,.5],1)}
   P.ground=on&&!P.fly&&v.y<.5;if(P.ground){stepD+=Math.hypot(v.x,v.z)*dt;if(stepD>2){stepD=0;play('step',null,.5)}}
   // never off the edge of the world
-  const m=EDGE+554,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>MAP.top){rig.position.y=MAP.top;v.y=Math.min(0,v.y)}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
+  P.up=v.y;if(P.space)P.space.bound();else{const m=EDGE+554,x=cl(rig.position.x,-m,m)-rig.position.x,z=cl(rig.position.z,-m,m)-rig.position.z;rig.position.x+=x;rig.position.z+=z;if(rig.position.y>MAP.top){rig.position.y=MAP.top;v.y=Math.min(0,v.y)}}if(rig.position.y<=WATER+.02&&!sol()&&P.ground)P.on('sea');
   look();bring();if(rub())drawArms(dt);else sail.visible=false;aimMarks();palmMarks();if(!spinning())punches(dt);carry(dt);P.hurtT=(P.hurtT||0)+dt;if(P.hurtT>4)P.hp=Math.min(P.max,P.hp+(sol()?14:10)*dt);
   shade.position.set(P.head.x,floorAt(a.set(P.head.x,rig.position.y+.5,P.head.z),hitv)+.03,P.head.z);shade.material.opacity=cl(.4-(rig.position.y-shade.position.y)*.03,0,.4);shade.scale.setScalar(1+(rig.position.y-shade.position.y)*.05);
-  hum(v.length(),P.beam);paint(dt)}
+  hum(P.space?0:v.length(),P.beam);paint(dt)}
 function paint(dt){const u=vig.material.uniforms;hurtK=Math.max(0,hurtK-dt*1.6);const speed=inVR()&&P.vign?Math.max(cl((P.vel.length()-14)/50,0,.62),P.flip&&P.flipView?.8*Math.min(1,Math.abs(P.flip.w)/5):0):0,p=P.ping>0?.5:0,k=Math.max(speed,hurtK*.8,p);u.k.value+=(k-u.k.value)*ease(9,dt);u.c.value.setRGB(...(hurtK*.8>=Math.max(speed,p)&&hurtK>.02?[.5,.03,.01]:p>speed?[.03,.42,.38]:[.01,.015,.03]));vig.visible=u.k.value>.01}
 export function hurt(n,from){if(P.dead||P.frozen)return;P.hp-=n;P.hurtT=0;red(1);P.shake=Math.max(P.shake,.35);play('hurt');buzz(0,.8,80);buzz(1,.8,80);if(P.hp<=0){P.hp=0;for(const h of P.hands){drop(h);cut(h);letGo(h)}P.on('down')}}

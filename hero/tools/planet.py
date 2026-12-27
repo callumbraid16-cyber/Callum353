@@ -1,8 +1,8 @@
-# Paints the two Earths. Run: python3 planet.py out_dir
+# Paints the two Earths. Run: python3 planet.py out_dir [4096]  (4096 makes orbit.jpg and orbit_d.jpg, the sharper pair you see from space)
 # planet.jpg: the colour of the ground and sea. planet_d.jpg: R = height, G = cloud, B = sea (255) or land (0)
 import sys,numpy as np
 from PIL import Image
-W,H=2048,1024;rs=np.random.RandomState(9);P=rs.permutation(256);P=np.r_[P,P,P];VAL=rs.rand(256).astype(np.float32)
+W=int(sys.argv[2]) if len(sys.argv)>2 else 2048;H=W//2;N='planet' if W==2048 else 'orbit';rs=np.random.RandomState(9);P=rs.permutation(256);P=np.r_[P,P,P];VAL=rs.rand(256).astype(np.float32)
 ph=(np.arange(W)+.5)/W*2*np.pi;th=(np.arange(H)+.5)/H*np.pi;TH,PH=np.meshgrid(th,ph,indexing='ij');X=(-np.cos(PH)*np.sin(TH)).astype(np.float32);Y=np.cos(TH).astype(np.float32);Z=(np.sin(PH)*np.sin(TH)).astype(np.float32)
 def n(x,y,z):
     i,j,k=(np.floor(v).astype(int) for v in(x,y,z));f=[v-np.floor(v) for v in(x,y,z)];u,v,w=(t*t*t*(t*(t*6-15)+10) for t in f)
@@ -24,5 +24,5 @@ O=mix(np.broadcast_to(C(5,17,42),(H,W,3)),C(10,48,82),S(h,-.09,-.012));O=mix(O,C
 A=mix(O,G,land)
 # weather: bands bent by slow swirls, with fine torn edges
 u=(fb(1.6,131,4)-.5);v=(fb(1.6,151,4)-.5);cl=fb(2.6,171,9,False,u*1.5,v*.5,u*-1.1)*.72+fb(9,181,6,False,u,v,u)*.28;band=.05*np.cos(np.arcsin(np.clip(Y,-1,1))*6);cl=S(cl+band,.47,.7)**1.15
-Image.fromarray(np.clip(A,0,255).astype(np.uint8)).save(sys.argv[1]+'/planet.jpg',quality=88)
-hh=np.clip(land*(.18+h*2.2+mt*.75),0,1);Image.fromarray((np.dstack([hh,cl,1-land])*255).astype(np.uint8)).save(sys.argv[1]+'/planet_d.jpg',quality=86,subsampling=0)
+Image.fromarray(np.clip(A,0,255).astype(np.uint8)).save(sys.argv[1]+'/%s.jpg'%N,quality=88 if W==2048 else 80)
+hh=np.clip(land*(.18+h*2.2+mt*.75),0,1);Image.fromarray((np.dstack([hh,cl,1-land])*255).astype(np.uint8)).save(sys.argv[1]+'/%s_d.jpg'%N,quality=86 if W==2048 else 78,subsampling=0)
