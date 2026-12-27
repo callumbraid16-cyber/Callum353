@@ -283,8 +283,8 @@ def shelf(x, y, a):
                 elif w < .75: put('wooden_crate_01', *p, a + R.uniform(-.1, .1), 1, tris=420, block=False)
                 else: put('industrial_pastic_container', *p, a + R.uniform(-.1, .1) + math.pi / 2, 1.1, tris=420, block=False)
     c = [M @ V((u, v, 0)) for u in (-1.5, 1.5) for v in (-.47, .47)]; solid(min(p.x for p in c), min(p.y for p in c), max(p.x for p in c), max(p.y for p in c))
-SPOT = {}; FUSE = []
-def fuse(x, y, z): FUSE.append((x, y, z))
+SPOT = {}; STASH = []
+def stash(x, y, z): STASH.append((x, y, z))
 
 # --- the lab: you start here, with the computer in front of you ---
 cx = X(7); dy = Y(12) - 1.35; SPOT['spawn'] = (cx, dy - 2, 0); SPOT['computer'] = (cx, dy, .79)
@@ -327,7 +327,7 @@ put('metal_trash_can', X(9) + 1.6, Y(9) - .5, want='metal_trash_can', drop='rust
 put('industrial_storage_cart', X(10) + .4, Y(5) - 3.1, 0, 0, tris=1200)
 for n, x, y, f in (('LAB', X(7) + 2, Y(10) + .15, 'n'), ('BOILERS', X(3) + 2, Y(9) - .15, 's'), ('TEST HALL', X(8) + 2, Y(9) - .15, 's'), ('OFFICE', X(2) + 2, Y(10) + .15, 'n'), ('EXIT LIFT', X(11) + 2, Y(10) + .15, 'n'), ('SPECIMENS', X(2) + 2, Y(4) - .15, 's'), ('STORAGE', X(8) + 2, Y(5) - .15, 's')):
     sign(n, (x, y, 3.05 if n in ('OFFICE', 'SPECIMENS') else 2.96), f, 1.1) if n in ('OFFICE', 'SPECIMENS') else sign(n, (x + (-2.0), y, 2.2), f, 1.1)
-lamp(X(0) + 2.2, Y(9) - 2, 3.3, 30); lamp(X(0) + 2, Y(6) - 2, 3.3, 26, math.pi / 2); lamp(X(3), Y(4) - 2, 3.3, 30); fuse(X(0) + 1, Y(5) - 2, .25); fuse(X(13) + 2.9, Y(6) - 1, .25)
+lamp(X(0) + 2.2, Y(9) - 2, 3.3, 30); lamp(X(0) + 2, Y(6) - 2, 3.3, 26, math.pi / 2); lamp(X(3), Y(4) - 2, 3.3, 30); stash(X(0) + 1, Y(5) - 2, .25); stash(X(13) + 2.9, Y(6) - 1, .25)
 
 # --- storage: racks, crates, a deck to climb on ---
 for x, y, a in ((X(7), Y(1) - 1.4, math.pi / 2), (X(7), Y(2) - .8, math.pi / 2), (X(9), Y(1) - 1.4, math.pi / 2), (X(9), Y(2) - .8, math.pi / 2), (X(8) + .2, Y(0) - .75, 0), (X(9) + .6, Y(0) - .75, 0), (X(11) + 1, Y(4) - 1.2, 0)): shelf(x, y, a)
@@ -342,7 +342,7 @@ crate(X(12), Y(0) - 1, 2.97, 0, 1.5); boxes(X(12) + 1.6, Y(0) - 1, 2.97, 2, 1.4)
 put('wooden_military_crate', X(9) + 2.6, Y(3) - 1.2, 0, .3, 1.2, tris=900); put('wooden_military_crate', X(9) + 2.6, Y(3) - 1.15, .5, .5, 1.2, tris=900); put('old_military_compressor', X(12) + 2.9, Y(4) - 1, 0, 0, 1, tris=1800); put('hand_truck', X(10) + .3, Y(0) - .6, 0, 3, 1, tris=800); put('propane_tank', X(9) + 3.8, Y(3) - 1, tris=400)
 for x, y, on in ((X(8), Y(1) - .8, 1), (X(8), Y(3), 1), (X(10), Y(1) - .8, 1), (X(10), Y(3), 1), (X(12), Y(3), 0), (X(12), Y(1), 1), (X(8), Y(4) - 2, 0), (X(11), Y(4) - 1, 1)): lamp(x, y, 6.2, 120, 0, on, .05)
 alarm(X(10), Y(0) - .13, 4.4, 's', 60); duct((X(6) + .6, Y(5) + .3, 5.4), (X(6) + .6, Y(0) - .3, 5.4)); sign('IT HEARS YOU RUN', (X(12), Y(5) + .15, 2.4), 'n', 1.8)
-fuse(X(12) + 2, Y(0) - 2.4, 3.2); fuse(X(7), Y(2) - .8, 1.85); fuse(X(6) + 2.3, Y(1), .25)
+stash(X(12) + 2, Y(0) - 2.4, 3.2); stash(X(7), Y(2) - .8, 1.85); stash(X(6) + 2.3, Y(1), .25)
 
 # --- boilers: black pillars, beams and old tanks ---
 def boiler(x, y, r=.85, h=2.7):
@@ -360,7 +360,7 @@ for sx in (-.55, .55):
 put('Television_01', mx - .5, my, 1.2, .2, 1, tris=700, block=False); barrels(X(4) + 3, Y(8) - 2.9, 3); crate(X(4) + 3, Y(6) - 3, 0, 0); crate(X(4) + 3, Y(6) - 3, .72, .1); put('small_lpg_tank', X(1) + .7, Y(7) - 2, tris=600); put('metal_tool_chest', mx + .6, my, 1.2, .4, 1, tris=800, block=False)
 for x, y, on in ((X(2), Y(5) - 2, 1), (X(4), Y(5) - 2, 1), (X(3), Y(7) - 1.2, 1), (X(2), Y(8) - 2, 0), (X(4), Y(8) - 2, 1)): lamp(x, y, 4.2, 58, 0, on, .1)
 alarm(X(1) + .13, Y(7) - .6, 3, 'e', 95); pipes((X(1) + .3, Y(5) - .2, 3.7), (X(1) + .3, Y(9) + .2, 3.7), 1.2); pipes((X(5) - .35, Y(5) - .2, 3.6), (X(5) - .35, Y(9) + .2, 3.6), 1.2)
-fuse(X(1) + 2.6, Y(5) - 2.5, .25); fuse(X(4) + 3, Y(6) - 3, 1.7); fuse(X(1) + .8, Y(9) + .7, .25)
+stash(X(1) + 2.6, Y(5) - 2.5, .25); stash(X(4) + 3, Y(6) - 3, 1.7); stash(X(1) + 1.1, Y(9) + .7, .6)
 
 # --- the test hall: white and nearly empty ---
 for x, y, on in ((X(7), Y(6) - 2.4, 1), (X(9), Y(6) - 2.4, 1), (X(7), Y(8) - 1.6, 0), (X(9), Y(8) - 1.6, 1), (X(10) + 2, Y(7) - 2, 1)): lamp(x, y, 5.2, 85, math.pi / 2, on, .5)
@@ -370,7 +370,7 @@ for y in (Y(6) - .4, Y(9) + .4): box('dark', (X(8) + 2, y, 4.95), (19.8, .3, .4)
 for x in (X(7) + 2, X(9) + 2):
     box('pillar', (x, Y(7) - 2, 2.6), (.9, .9, 5.2)); box('haz', (x, Y(7) - 2, .5), (.94, .94, .5), s=1); solid(x - .5, Y(7) - 2.5, x + .5, Y(7) - 1.5)
 crate(X(10) + 3, Y(6) - 1, 0, 0); crate(X(10) + 3, Y(6) - 1, .72, .15); put('utility_box_02', X(6) + 3.4, Y(6) - .45, tris=700); put('power_box_01', X(10), Y(6) - .18, 1.4, 0, 1.5, tris=500, block=False); put('SchoolDesk_01', X(8) + 2, Y(7) - 1.6, 0, .2, 1.1, tris=900); put('WetFloorSign_01', X(8), Y(8) - 2, 0, 1); sign('DO NOT LOOK AWAY', (X(8) + 2, Y(6) - .15, 3.4), 's', 2.4)
-fuse(X(8) + 2, Y(7) - 2.7, .25); fuse(X(10) + 3.3, Y(7) - 1, .25); fuse(X(11) + 2, Y(8) - 2, .25)
+stash(X(8) + 2, Y(7) - 2.7, .25); stash(X(10) + 3.3, Y(7) - 1, .25); stash(X(11) + 2, Y(8) - 2, .25)
 
 # --- specimens: glass tanks, two of them broken open ---
 TANKS = []
@@ -387,11 +387,11 @@ for x, y, b in ((X(1) + 1.6, Y(0) - 1.6, 0), (X(2) + 1.6, Y(0) - 1.6, 1), (X(3) 
 put('metal_office_desk', X(3), Y(2) - .2, 0, .1, tris=1100); put('Television_01', X(3) - .4, Y(2) - .2, .8, .3, 1, tris=700, block=False); put('industrial_microscope', X(3) + .5, Y(2) - .2, .8, .3, 1, tris=700, block=False); put('metal_stool_02', X(3) + .3, Y(2) + .9, tris=500); put('metal_stool_02', X(3) - 1.8, Y(2) + .7, .22, 1, rot=Matrix.Rotation(1.5, 4, 'X'), tris=500)
 put('drawer_cabinet', X(1) + 1, Y(3) - 3.5, 0, math.pi, tris=1100); put('worn_metal_rack', X(1) + .5, Y(3) - 1, 0, math.pi / 2, tris=700); boxes(X(1) + .5, Y(3) - 1, 1.0, 1); put('trashbag', X(4) + 3.4, Y(3) - .7, tris=400)
 for x, y, on in ((X(2) + 1, Y(1) - 2, 1), (X(4), Y(3) - 1.5, 1), (X(2), Y(3) - 1.5, 1)): lamp(x, y, 4.2, 58, 0, on, .1)
-alarm(X(5) - .13, Y(2) - 1.6, 3, 'w', 50); fuse(X(2) + 1.6, Y(0) - 1.6, .8); fuse(X(1) + .7, Y(1) - 1.2, .25)
+alarm(X(5) - .13, Y(2) - 1.6, 3, 'w', 50); stash(X(2) + 1.6, Y(0) - 1.6, .8); stash(X(1) + .7, Y(1) - 1.2, .25)
 
 # --- the office ---
 put('metal_office_desk', X(2), Y(11) - 1, 0, math.pi / 2, tris=1100); put('Television_01', X(2), Y(11) - .6, .8, 1.4, 1, tris=700, block=False); put('clipboard', X(2), Y(11) - 1.5, .8, 1, 1, tris=300, block=False); put('metal_office_desk', X(3) + 1.6, Y(11) + .4, 0, 0, tris=1100); put('drawer_cabinet', X(1) + .45, Y(10) - 2, 0, math.pi / 2, tris=1100); put('drawer_cabinet', X(1) + .45, Y(10) - 3.3, 0, math.pi / 2, tris=1100); put('worn_metal_rack', X(1) + 2.6, Y(13) + .5, tris=700); boxes(X(1) + 2.6, Y(13) + .5, 1, 2); put('metal_stool_02', X(2) + 1.1, Y(11) - 1, tris=500); put('metal_trash_can', X(4) - .6, Y(10) - .7, want='metal_trash_can', drop='rust', tris=600)
-lamp(X(2) + 1, Y(11), 3.4, 40, 0, True); lamp(X(3) + .6, Y(12) - 2, 3.4, 34, 0, True); alarm(X(2) + 2, Y(13) + .13, 2.6, 'n', 25); fuse(X(1) + .7, Y(12) - 2, .25); fuse(X(3) + 1.6, Y(11) + .4, 1.05)
+lamp(X(2) + 1, Y(11), 3.4, 40, 0, True); lamp(X(3) + .6, Y(12) - 2, 3.4, 34, 0, True); alarm(X(2) + 2, Y(13) + .13, 2.6, 'n', 25); stash(X(1) + .7, Y(12) - 2, .25); stash(X(3) + 1.6, Y(11) + .4, 1.05)
 
 # --- the vault: behind the hazard door off the outer corridor. The game draws the door and what is worth taking ---
 vx, vy = X(12), Y(7); SPOT['vaultdoor'] = (X(12) + 2, Y(6), 0); VAULT = []
@@ -445,9 +445,9 @@ for k in range(3): fairy((X(6) + k * 4 - .9, Y(10) - .3, 3.9), (X(6) + k * 4 + 3
 for k in range(4): fairy((X(5) + .3 if k % 2 else X(8) - .3, Y(9) - .5, 2.95), (X(5) + 4 + .3, Y(9) - .5, 2.95), .3, 10) if k == 0 else fairy((X(1 + k * 3), Y(5) + .4, 2.85), (X(2 + k * 3) + 2, Y(5) + .4, 2.85), .35, 13)
 fairy((X(1) + .3, Y(10) - 1, 3.2), (X(4) - .3, Y(12) - 1, 3.2), .5, 26); fairy((X(6) + .3, Y(6) - .3, 3.7), (X(11) - .3, Y(6) - .3, 3.7), .7, 40)
 
-# --- the way out: the lift and the fuse box ---
+# --- the way out: the lift and its power gauge ---
 for y in (Y(10) - 3, Y(12) - 1): lamp(X(11) + 2, y, 4.2, 55, 0, True, .3)
-fx, fy = X(10) + .13, Y(11) - 2; SPOT['panel'] = (fx + .16, fy, 1.45); box('dark', (fx + .06, fy, 1.45), (.14, 1.5, 1.1)); box('haz', (fx + .02, fy, 1.45), (.06, 1.75, 1.35), s=1); pipes((X(10) + .3, fy, 2), (X(10) + .3, fy, 4.2)); put('utility_box_02', X(10) + .45, Y(12) - 2, 0, math.pi / 2, tris=700); barrels(X(13) - 1, Y(12) - 2.8, 3); crate(X(13) - .9, Y(10) - 1.4, 0, 0); sign('EXIT LIFT', (X(11) + 2, Y(13) + .15, 3.55), 'n', 2.0); sign('POWER', (X(10) + .15, fy, 2.4), 'e', 1.1); alarm(X(13) - .13, Y(11) - 2, 3, 'w', 60)
+fx, fy = X(10) + .13, Y(11) - 2; SPOT['panel'] = (fx + .16, fy, 1.45); box('dark', (fx + .06, fy, 1.45), (.14, 1.5, 1.1)); box('haz', (fx + .02, fy, 1.45), (.06, 1.75, 1.35), s=1); pipes((X(10) + .3, fy, 2), (X(10) + .3, fy, 4.2)); put('utility_box_02', X(10) + .45, Y(12) - 2, 0, math.pi / 2, tris=700); barrels(X(13) - 1, Y(12) - 2.8, 3); crate(X(13) - .9, Y(10) - 1.4, 0, 0); sign('EXIT LIFT', (X(11) + 2, Y(13) + .15, 3.55), 'n', 2.0); sign('POWER', (X(10) + .15, fy + .85, 2.35), 'e', 1.1); alarm(X(13) - .13, Y(11) - 2, 3, 'w', 60)
 SPOT['lift'] = (X(11) + 2, Y(13) - 2, 0); SPOT['liftdoor'] = (X(11) + 2, Y(13), 0); point((X(11) + 2, Y(13) - 2, 2.6), 22, (1, .85, .6), .3)
 for x in (X(11) + .16, X(12) - .16): cyl('steel', (x, Y(13) - .3, 1), (x, Y(14) + .3, 1), .03, 6)
 area((X(5) - 2, Y(3) - 2, 1.2), 1.2, (1, .3, .2), .3, .3); area((X(12), Y(8) - 2, 1.2), 1.5, (1, .3, .2), .3, .3); area((X(4) + 2, Y(12) - 2, 1.2), 1.2, (1, .3, .2), .3, .3)
@@ -463,7 +463,7 @@ def decal(k, M, w, h=None, n=2):
         for b in range(n):
             c = [((a + i) / n, (b + j) / n) for i, j in ((0, 0), (1, 0), (1, 1), (0, 1))]; DECALS.setdefault('dec', []).append(([M @ V(((x - .5) * w, 0, (y - .5) * h)) for x, y in c], [(u + x * s, v - s + y * s) for x, y in c], (1, 1, 1)))
 LAY = [0]
-def onfloor(k, x, y, w, h=None, a=None, z=.004): LAY[0] = (LAY[0] + 1) % 9; decal(k, Matrix.Translation((x, y, z + LAY[0] * .0009)) @ Matrix.Rotation(R.random() * 6.3 if a is None else a, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'X'), w, h)
+def onfloor(k, x, y, w, h=None, a=None, z=.004): LAY[0] = (LAY[0] + 1) % 9; decal(k, Matrix.Translation((x, y, z + LAY[0] * .0009)) @ Matrix.Rotation(R.random() * 6.3 if a is None else a, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'X'), w, h, 1 if w < .5 else 2)
 def wire(m, pts, r=.012, n=5): 
     for a, b in zip(pts, pts[1:]): cyl(m, a, b, r, n, False)
 def droop(m, a, b, sag, r=.012, k=7): a, b = V(a), V(b); wire(m, [a.lerp(b, t / k) - V((0, 0, sag * 4 * (t / k) * (1 - t / k))) for t in range(k + 1)], r)
@@ -506,9 +506,10 @@ for a, d, n, c, H, kind, i, j, side in WALLS:
     if c in PAINT:
         for u0, u1 in spans: box('dark', 0, (u1 - u0, .02, .045), mx=at((u0 + u1) / 2, PAINT[c], .006), skip='ewn')
     # half pillars where two stretches of wall meet, tied to a beam across corridors
-    box('pillar', 0, (.34, .2, H), mx=at(0, H / 2, .02), skip='tbn'); box('dark', 0, (.4, .24, .22), mx=at(0, .11, .02), skip='bn'); box('pillar', 0, (.46, .28, .16), mx=at(0, H - .3, .03), skip='n')
-    for z in (.5, H - .55):
-        for s in (-.11, .11): box('steel', 0, (.035, .02, .035), mx=at(s, z, .125), skip='nb')
+    if not any((V((q.x, q.y, 0)) - V((a.x, a.y, 0))).length < s_ + .3 for q, s_ in SIGNED + [(V(SPOT['board']), 1.1)]):      # not across a sign
+        box('pillar', 0, (.34, .2, H), mx=at(0, H / 2, .02), skip='tbn'); box('dark', 0, (.4, .24, .22), mx=at(0, .11, .02), skip='bn'); box('pillar', 0, (.46, .28, .16), mx=at(0, H - .3, .03), skip='n')
+        for z in (.5, H - .55):
+            for s in (-.11, .11): box('steel', 0, (.035, .02, .035), mx=at(s, z, .125), skip='nb')
     # joints between wall panels
     for u in (1.33, 2.67):
         if not w or not g0 - .1 < u < g1 + .1: box('dark', 0, (.018, .006, H - .3), mx=at(u, H / 2, .001), skip='tbnew')
@@ -537,7 +538,7 @@ for a, d, n, c, H, kind, i, j, side in WALLS:
             elif t == 'gauges':
                 box('plate', 0, (.7, .04, .42), mx=at(u, z, .02)); [gauge(at(u + (q - 1) * .22, z + .04, .04), .085) for q in range(3)]; wire('brass', [at(u + (q - 1) * .22, z - .05, .05).translation for q in range(3)], .014); cyl('brass', at(u, z - .05, .05).translation, at(u, z - 1, .05).translation, .014, 6, False); wheel('redp', at(u, z - .72, .17).translation, n, .11)
             elif t == 'papers':
-                box('wood', 0, (1.0, .03, .72), mx=at(u, z + .05, .015)); box('chalk', 0, (.94, .01, .66), mx=at(u, z + .05, .032)); [decal(R.choice(['paper', 'missing']), at(u - .32 + .3 * (q % 3) + R.uniform(-.03, .03), z + .05 + (.15 if q < 3 else -.15) + R.uniform(-.03, .03), .044 + q * .004) @ Matrix.Rotation(R.uniform(-.2, .2), 4, 'Y'), .36, .36, 2) for q in range(R.randint(3, 6))]
+                box('wood', 0, (1.0, .03, .72), mx=at(u, z + .05, .015)); box('chalk', 0, (.94, .01, .66), mx=at(u, z + .05, .032)); [decal(R.choice(['paper', 'missing']), at(u - .32 + .3 * (q % 3) + R.uniform(-.03, .03), z + .05 + (.15 if q < 3 else -.15) + R.uniform(-.03, .03), .044 + q * .004) @ Matrix.Rotation(R.uniform(-.2, .2), 4, 'Y'), .36, .36, 1) for q in range(R.randint(3, 6))]
             elif t == 'extra': decal(R.choice(['claws', 'hand', 'blood', 'blooddrip'] if c in 'CBhP' else ['claws', 'scorch', 'missing']), at(u, z, .004), R.uniform(.5, 1.1))
             elif t == 'pipesdown':
                 for q in range(3): cyl(('rust', 'steel', 'redp')[q], at(u - .16 + q * .16, .15, .09).translation, at(u - .16 + q * .16, H, .09).translation, .045, 9, False); [cyl('dark', at(u - .16 + q * .16, zz, .09).translation, at(u - .16 + q * .16, zz + .06, .09).translation, .062, 9) for zz in (.6, H * .55, H - .5)]
@@ -660,11 +661,11 @@ def way(c, r, dc, dr):
     return DOORS.get(k) in ('haz', 'wide', 'door') and m in (1, 2)
 for r in range(H_): nav.append(''.join('%x' % (sum(b for b, d in ((1, (0, -1)), (2, (1, 0)), (4, (0, 1)), (8, (-1, 0))) if way(c, r, *d)) if G[r][c] else 0) for c in range(W)))
 g = lambda p: [round(p[0], 3), round(p[2], 3), round(-p[1], 3)]      # Blender's axes to the game's
-LOOT = []; spots_ = [(c, r) for r in range(H_) for c in range(W) if G[r][c] and cell(c // 4, r // 4) in 'WCBPOEh' and nav[r][c] not in 'f0' and not any(abs(c + .5 - f[0]) + abs(-(r + .5) - f[1]) < 2.5 for f in FUSE)]; R.shuffle(spots_)
+LOOT = list(STASH); spots_ = [(c, r) for r in range(H_) for c in range(W) if G[r][c] and cell(c // 4, r // 4) in 'WCBPOEh' and nav[r][c] not in 'f0' and not any(abs(c + .5 - f[0]) + abs(-(r + .5) - f[1]) < 2.5 for f in STASH)]; R.shuffle(spots_)
 for c, r in spots_:
-    if len(LOOT) < 30 and all(math.hypot(c + .5 - p[0], -(r + .5) - p[1]) > (6 if cell(c // 4, r // 4) != 'h' else 11) for p in LOOT): LOOT.append((c + .5, -(r + .5), .3))
+    if len(LOOT) < 30 + len(STASH) and all(math.hypot(c + .5 - p[0], -(r + .5) - p[1]) > (6 if cell(c // 4, r // 4) != 'h' else 11) for p in LOOT): LOOT.append((c + .5, -(r + .5), .3))
 print('loot', len(LOOT))
-json.dump({'loot': [g(p) for p in LOOT], 'vault': [g(p) for p in VAULT], 'cards': [g(p) for p in CARDS], 'nav': nav, 'rooms': PLAN, 'height': HGT, 'spots': {k: g(v) for k, v in SPOT.items()}, 'fuses': [g(f) for f in FUSE], 'glows': [g(q) + [q[3]] for q in GLOWS], 'tanks': [[x, -y, b] for x, y, b in TANKS]}, open(os.path.join(OUT, 'map.json'), 'w'))
+json.dump({'loot': [g(p) for p in LOOT], 'vault': [g(p) for p in VAULT], 'cards': [g(p) for p in CARDS], 'nav': nav, 'rooms': PLAN, 'height': HGT, 'spots': {k: g(v) for k, v in SPOT.items()}, 'glows': [g(q) + [q[3]] for q in GLOWS], 'tanks': [[x, -y, b] for x, y, b in TANKS]}, open(os.path.join(OUT, 'map.json'), 'w'))
 print('\n'.join(nav)); 
 if 'nav' in sys.argv: sys.exit()
 
@@ -784,5 +785,6 @@ def squeeze(p):
     while len(out) % 4: out.append(0)
     j['buffers'][0]['byteLength'] = len(out); js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); open(p, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(out)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out))
 squeeze(os.path.join(OUT, 'facility.glb'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import marks; marks.relight(OUT)
 print('tris', sum(len(p.vertices) - 2 for o in QUART + [shell, decs] for p in o.data.polygons))
 print('done', int(time.time() - t0), 's', os.path.getsize(os.path.join(OUT, 'facility.glb')) // 1024, 'KB')

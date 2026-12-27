@@ -1,13 +1,13 @@
 // The facility: loading it, what is solid, how bright it is, and where monsters can walk.
 import {T,V,cl,scene,load,lite,U,glowDot,camera} from './core.js';
 import {MeshBVH} from 'bvh';
-export const world={bvh:null,nav:null,spots:{},fuses:[],glows:[],rooms:[],extra:[]};
+export const world={bvh:null,nav:null,spots:{},glows:[],rooms:[],extra:[]};
 let uv1=null,shellTris=0,pix=null,PN=0;
 export async function enter(){
   const[g,map,light]=await Promise.all([load('./facility.glb?v=1'),fetch('./map.json?v=1').then(r=>r.json()),new T.TextureLoader().loadAsync('./light.webp?v=1')]);
   light.flipY=false;light.colorSpace=T.SRGBColorSpace;light.channel=1;light.anisotropy=2;
   {const c=document.createElement('canvas');PN=c.width=c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(light.image,0,0,PN,PN);pix=x.getImageData(0,0,PN,PN).data}
-  Object.assign(world,{spots:map.spots,fuses:map.fuses,loot:[...map.loot,...map.vault],inVault:map.loot.length,cards:map.cards,rooms:map.rooms,height:map.height,tanks:map.tanks});world.nav=makeNav(map.nav);
+  Object.assign(world,{spots:map.spots,loot:[...map.loot,...map.vault],inVault:map.loot.length,cards:map.cards,rooms:map.rooms,height:map.height,tanks:map.tanks});world.nav=makeNav(map.nav);
   g.scene.updateMatrixWorld(true);const S=[],P=[],uvs=[];
   g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,shell=!!o.geometry.attributes.uv1,geo=o.geometry,p=geo.attributes.position,I=geo.index,n=I?I.count:p.count,a=new Float32Array(n*3),q=V();
     for(let i=0;i<n;i++){const k=I?I.getX(i):i;q.fromBufferAttribute(p,k).applyMatrix4(o.matrixWorld).toArray(a,i*3);if(shell)uvs.push(geo.attributes.uv1.getX(k),geo.attributes.uv1.getY(k))}if(m.name!=='dec')(shell?S:P).push(a);

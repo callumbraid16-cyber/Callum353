@@ -4,7 +4,7 @@ import {T,V,scene,screen,lit,inVR} from './core.js';import {world} from './world
 import {mine,save,ui} from './state.js';import {party,join,leave,rename,me} from './party.js';import {paint} from './apes.js';
 export const pc={tab:'ROOM',on:false,text:{ROOM:'',NAME:'',COLOR:'',SHOP:''}};let S=null,msg='',dirty=true,K=[],caps=null,capP=null,base=null,pad=null,t=0,cur=0;
 // what coins buy. mine.own keeps the letters of what you have
-export const SHOP=[['L','BRIGHT LIGHT',60,'A STRONGER FLASHLIGHT'],['P','BIG POCKETS',120,'CARRY 3 FUSES AND 6 LOOT'],['T','FUSE TRACKER',200,'SHOWS HOW FAR THE NEXT FUSE IS']],owns=k=>(mine.own||'').includes(k);
+export const SHOP=[['L','BRIGHT LIGHT',60,'A STRONGER FLASHLIGHT'],['P','BIG POCKETS',120,'CARRY 6 LOOT INSTEAD OF 3']],owns=k=>(mine.own||'').includes(k);
 const ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'],PIT=.068,SZ=.06;
 export function build(){const[x,y,z]=world.spots.computer;S=screen(.84,.58,840);S.m.position.set(x,1.175,z-.115);scene.add(S.m);
   pad=new T.Group();pad.position.set(x,y+.035,z+.23);pad.rotation.x=.14;scene.add(pad);
@@ -23,7 +23,7 @@ const say=s=>{msg=s;dirty=true};party.changed=()=>{dirty=true;if(party.status)sa
 export async function press(c){const k=K.find(k=>k.c===c);if(k)k.down=.14;play('key',{p:pad.position,g:.5});const T_=pc.text,tab=pc.tab;dirty=true;
   if(c==='ROOM'||c==='NAME'||c==='COLOR'||c==='SHOP'){pc.tab=c;msg=c==='ROOM'&&party.on?'YOU ARE IN ROOM '+party.code:'';return}
   if(c==='LEAVE'){if(party.code){leave();say('YOU LEFT THE ROOM')}return}
-  if(tab==='SHOP'){const q=SHOP[+c-1];if(!q)return say('PRESS 1, 2 OR 3 TO BUY');if(owns(q[0]))return say('YOU HAVE THAT');if((mine.coins||0)<q[2])return say('YOU NEED '+(q[2]-(mine.coins||0))+' MORE COINS');mine.coins-=q[2];mine.own=(mine.own||'')+q[0];save();play('coins',{g:.5});return say(q[1]+' IS YOURS')}
+  if(tab==='SHOP'){const q=SHOP[+c-1];if(!q)return say('PRESS 1 OR 2 TO BUY');if(owns(q[0]))return say('YOU HAVE THAT');if((mine.coins||0)<q[2])return say('YOU NEED '+(q[2]-(mine.coins||0))+' MORE COINS');mine.coins-=q[2];mine.own=(mine.own||'')+q[0];save();play('coins',{g:.5});return say(q[1]+' IS YOURS')}
   if(c==='DEL'){T_[tab]=T_[tab].slice(0,-1);return}
   if(c==='ENTER'){const v=T_[tab];
     if(tab==='ROOM'){if(party.code===v&&v)return say('YOU ARE ALREADY IN '+v);say('CONNECTING...');const e=await join(v);if(e)say(e)}

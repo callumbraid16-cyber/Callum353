@@ -131,10 +131,10 @@ Pick a hero, then answer the alarms: robot attacks, a ticking bomb, a rooftop fi
 ## Sublevel 9 (`lab/`)
 A Gorilla Tag style horror game set in an abandoned lab, for VR, computer and phone. Open `lab/` over `https://`.
 
-- **The game:** you wake up in the lab with a computer in front of you. Find four of the six fuses, put them in the box by the lift, and ride it out. Every floor after that is harder. The lab, the lift, the vault and the vents are safe.
-- **Loot:** gold bars and gems lie around the floor. Carry them to the recycler by the lab's door for coins, and spend the coins in the computer's SHOP tab (`SHOP` in `lab/js/pc.js`). A red keycard on one of the desks opens the vault off the east corridor. Get caught and you drop everything.
+- **The game:** you wake up in the lab with a computer in front of you. Find gold bars and gems, carry them to the recycler by the lab's door, and when it has eaten enough the lift opens. Every floor after that is harder and wants more (`goal` in `lab/js/main.js`). The lab, the lift, the vault and the vents are safe.
+- **Loot:** a bar is worth 10 and a gem 25. You also keep that much in coins, to spend in the computer's SHOP tab (`SHOP` in `lab/js/pc.js`). A red keycard on one of the desks opens the vault off the east corridor. Get caught and you drop everything.
 - **Playing with friends:** everyone types the same room code on the computer. Its NAME and COLOR tabs change what friends see. The first player in the room runs the monsters, and the next one takes over if they leave. Rooms use `ravine/net.js`.
-- **The monsters:** Longneck hunts by sight and hears you run. With the mic on it also hears you talk. Smiley wakes up after the first fuse and only moves while nobody is looking at it.
+- **The monsters:** Longneck hunts by sight and hears you run. With the mic on it also hears you talk. Smiley wakes up the first time you recycle and only moves while nobody is looking at it.
 - **The map:** built and lit in Blender by `lab/tools/map.py`. `PLAN` at the top is the floor plan, one letter for each 4 m square. It writes `facility.glb`, `light.webp` (the baked light on walls, floors and ceilings) and `map.json` (where things are and where monsters can walk). The monsters come from `lab/tools/monsters.py`.
 - **Rebuild it:** `pip install bpy pillow scipy`, then in `lab/tools` run `python fetch.py KITS` and `python map.py KITS OUT`, and copy what is in `OUT` to `lab/`. Add `quick` for a rough one-minute version.
 - **Credits:** props and textures are CC0 from [Poly Haven](https://polyhaven.com). The movement follows the rules of Another Axiom's GorillaLocomotion (MIT).

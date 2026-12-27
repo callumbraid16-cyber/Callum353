@@ -1,44 +1,40 @@
-// The flow of the game: fuses, the lift, getting caught, the menu and the main loop.
+// The flow of the game: loot, the lift, getting caught, the menu and the main loop.
 import {T,V,cl,lerp,$,scene,camera,renderer,rig,inVR,touch,lite,quest,screen,lit,glowDot,U,rnd} from './core.js';
 import {world,enter,door,vault,roomAt,lightAt,tick as worldTick} from './world.js';import {P,VR,keys,joy,spawn,tick as walk,buzz} from './player.js';
 import {loadApes,paint} from './apes.js';import {mates,party,players,tick as partyTick,newMic} from './party.js';import {mine,save,net,both,ui} from './state.js';
 import * as snd from './audio.js';import * as mon from './monsters.js';import * as pc from './pc.js';
-const NEED=4,SPARE=2;
 /* ---------- the round. Only the leader changes it; everyone gets the same copy ---------- */
-// f: one entry per fuse, [spot, who carries it or '', 1 when it is in the box]. l: the same for loot (1 when it is recycled).
+// l: one entry per piece of loot, [spot, who carries it or '', 1 when it is recycled]. Recycled loot powers the lift.
 // k: the keycard, [spot, who carries it, 1 when it is used], which opens the vault
-let G={n:0,lv:1,f:[],l:[],k:[0,'',0],open:false,ride:0},fuses=[],slots=[],lift=[],loot=[],card=null,board=null,alarm=null,flick=1,ft=0;
-const lead=()=>net.lead(),placed=()=>G.f.filter(q=>q[2]).length,carrying=u=>G.f.filter(q=>q[1]===u&&!q[2]).length;
-const LOOT=14,worth=i=>i>=world.inVault?(i%2?25:10):i%4===3?25:10,held=(u,L=G.l)=>L.filter(q=>q[1]===u&&!q[2]),maxF=()=>pc.owns('P')?3:2,maxL=()=>pc.owns('P')?6:3;
+let G={n:0,lv:1,l:[],k:[0,'',0],open:false,ride:0},gauge=null,lift=[],loot=[],card=null,board=null,alarm=null,flick=1,ft=0;
+const lead=()=>net.lead(),goal=()=>Math.min(180,60+20*G.lv),banked=()=>G.l.reduce((n,q)=>n+(q[2]?worth(q[0]):0),0);
+const LOOT=14,worth=i=>i>=world.inVault?(i%2?25:10):i%4===3?25:10,held=(u,L=G.l)=>L.filter(q=>q[1]===u&&!q[2]),maxL=()=>pc.owns('P')?6:3;
 function freshLoot(){const A=world.loot.map((_,i)=>i),V=A.splice(world.inVault);for(let i=A.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[A[i],A[j]]=[A[j],A[i]]}return[...A.slice(0,LOOT),...V].map(i=>[i,'',0])}
-function fresh(lv=1){const L=world.fuses.map((_,i)=>i);for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}G={n:G.n+1,lv,f:L.slice(0,NEED+SPARE).map(i=>[i,'',0]),l:freshLoot(),k:[Math.random()*world.cards.length|0,'',0],open:false,ride:0};mon.reset();mon.tune.calm=lv>1?14:22}
+function fresh(lv=1){G={n:G.n+1,lv,l:freshLoot(),k:[Math.random()*world.cards.length|0,'',0],open:false,ride:0};mon.reset();mon.tune.calm=lv>1?14:22}
 const tell=()=>{net.send({t:'st',g:G});apply()};
-net.on.st=d=>{const g=d.g;if(lead()||!g||!Array.isArray(g.f))return;G={n:g.n|0,lv:cl(g.lv|0,1,99),open:!!g.open,ride:+g.ride||0,f:g.f.slice(0,8).filter(q=>Array.isArray(q)&&world.fuses[q[0]]).map(q=>[q[0]|0,String(q[1]).slice(0,12),q[2]?1:0]),l:(Array.isArray(g.l)?g.l:[]).slice(0,40).filter(q=>Array.isArray(q)&&world.loot[q[0]]).map(q=>[q[0]|0,String(q[1]).slice(0,12),q[2]?1:0]),k:Array.isArray(g.k)&&world.cards[g.k[0]]?[g.k[0]|0,String(g.k[1]).slice(0,12),g.k[2]?1:0]:[0,'',0]};apply()};
+net.on.st=d=>{const g=d.g;if(lead()||!g||!Array.isArray(g.l))return;G={n:g.n|0,lv:cl(g.lv|0,1,99),open:!!g.open,ride:+g.ride||0,l:(Array.isArray(g.l)?g.l:[]).slice(0,40).filter(q=>Array.isArray(q)&&world.loot[q[0]]).map(q=>[q[0]|0,String(q[1]).slice(0,12),q[2]?1:0]),k:Array.isArray(g.k)&&world.cards[g.k[0]]?[g.k[0]|0,String(g.k[1]).slice(0,12),g.k[2]?1:0]:[0,'',0]};apply()};
 net.on.want=()=>lead()&&tell();
-net.on.take=(d,u)=>{if(!lead())return;const q=G.f[d.i|0];if(q&&!q[1]&&!q[2]){q[1]=u;tell()}};
-net.on.put=(d,u)=>{if(!lead())return;let n=0;for(const q of G.f)if(q[1]===u&&!q[2]&&placed()<NEED){q[1]='';q[2]=1;n++}if(n){if(placed()>=NEED)G.open=true;tell()}};
 net.on.lt=(d,u)=>{if(!lead())return;const q=G.l[d.i|0];if(q&&!q[1]&&!q[2]){q[1]=u;tell()}};
-net.on.lp=(d,u)=>{if(!lead())return;const L=held(u);if(!L.length)return;let c=0;for(const q of L){q[2]=1;c+=worth(q[0])}both({t:'pay',u,c});tell()};
+net.on.lp=(d,u)=>{if(!lead())return;const L=held(u);if(!L.length)return;let c=0;for(const q of L){q[2]=1;c+=worth(q[0])}if(banked()>=goal())G.open=true;both({t:'pay',u,c});tell()};
 net.on.pay=d=>{snd.play('coins',{p:V(...world.spots.recycler),g:.8,ref:4});if(d.u===net.id()){const c=cl(d.c|0,0,600);mine.coins=(mine.coins||0)+c;save();ui.say('+'+c+' coins. You have '+mine.coins+'.',4);pc.redraw()}};
 net.on.kt=(d,u)=>{if(lead()&&!G.k[1]&&!G.k[2]){G.k[1]=u;tell()}};
 net.on.kv=(d,u)=>{if(lead()&&G.k[1]===u&&!G.k[2]){G.k[1]='';G.k[2]=1;tell()}};
-const drop=u=>{for(const q of[...G.f,...G.l,G.k])if(q[1]===u&&!q[2])q[1]=''};
+const drop=u=>{for(const q of[...G.l,G.k])if(q[1]===u&&!q[2])q[1]=''};
 net.on.got=(d,f)=>{if(net.lead()){drop(d.u);tell()}if(d.u===net.id())die(d.k?1:0);else{const a=mates.get(d.u);if(a){snd.play('scream',{p:a.p,g:.7,ref:5});ui.say(a.name+' was caught')}}};
 net.on.win=d=>{if(!Array.isArray(d.who))return;if(d.who.includes(net.id())){mine.wins++;save();home();ui.say('You escaped. Floor '+(G.lv)+' is harder.',6);snd.play('plug',{g:.8})}else{if(!mon.safe(P.head)||roomAt(P.head)!=='S')home();ui.say('The lift left. New night, floor '+G.lv+'.',5)}};
 let seenN=0,seenF=0,seenOpen=false;
-function apply(){const me=net.id(),p=placed();if(G.n!==seenN){seenN=G.n;seenF=0;seenOpen=false}
-  if(p>seenF)snd.play('plug',{p:V(...world.spots.panel),g:.9,ref:5});if(p>seenF&&p<NEED)ui.say((NEED-p)+(NEED-p===1?' more fuse':' more fuses')+(p===1?'. Something else just woke up.':''),4);seenF=p;
+function apply(){const me=net.id(),p=banked();if(G.n!==seenN){seenN=G.n;seenF=0;seenOpen=false}
+  if(p>seenF){snd.play('plug',{p:V(...world.spots.panel),g:.9,ref:5});if(!seenF&&p<goal())ui.say('Something else just woke up.',4)}seenF=p;
   if(G.open&&!seenOpen){seenOpen=true;ui.say('The lift is open. RUN!',6);alarm??=snd.play('siren',{p:V(...world.spots.liftdoor),g:.5,ref:7,loop:true})}if(!G.open&&alarm){alarm.stop();alarm=null}
-  mon.tune.smiley=p>=1;mon.tune.rage=G.open?1:p/NEED*.5;mon.tune.level=G.lv;door.shut=!G.open;if(G.k[2]&&vault.shut&&vault.x1){ui.say('The vault is open.');snd.play('plug',{p:V(...world.spots.vaultdoor),g:.8,ref:5})}vault.shut=!G.k[2];hud()}
+  mon.tune.smiley=p>0;mon.tune.rage=G.open?1:Math.min(1,p/goal())*.5;mon.tune.level=G.lv;door.shut=!G.open;if(G.k[2]&&vault.shut&&vault.x1){ui.say('The vault is open.');snd.play('plug',{p:V(...world.spots.vaultdoor),g:.8,ref:5})}vault.shut=!G.k[2];hud()}
 party.joined=first=>{if(first)tell();else net.send({t:'want'})};
-party.left=()=>{for(const q of[...G.f,...G.l,G.k])if(q[1]&&q[1]!=='me')q[1]='';apply()};party.gone=u=>{if(lead()){drop(u);tell()}};
+party.left=()=>{for(const q of[...G.l,G.k])if(q[1]&&q[1]!=='me')q[1]='';apply()};party.gone=u=>{if(lead()){drop(u);tell()}};
 /* ---------- caught ---------- */
 let dead=0;function die(k){if(P.held)return;P.held=true;dead=1.3;mon.caughtBy(k);snd.play('beat',{g:.9})}
 function home(){P.held=false;dead=0;spawn(world.spots.spawn,0,(party.list.findIndex(q=>q.u===net.id())%4+1||1)*.7*(Math.random()<.5?-1:1)*(party.on?1:0))}
-/* ---------- things the game adds to the map: fuses, the fuse box, the lift door, the notice board ---------- */
-function things(){const glass=lit(new T.MeshStandardMaterial({color:0xffb347,emissive:0xff8a1e,emissiveIntensity:1.6,roughness:.3})),cap=lit(new T.MeshStandardMaterial({color:0xb9bec4,roughness:.35,metalness:.4})),cy=(r,h)=>new T.CylinderGeometry(r,r,h,14),make=()=>{const g=new T.Group(),a=new T.Mesh(cy(.055,.2),glass);g.add(a);for(const y of[-.13,.13]){const c=new T.Mesh(cy(.066,.075),cap);c.position.y=y;g.add(c)}return g};
-  for(let i=0;i<NEED+SPARE;i++){const g=make();const h=glowDot(0xff9a3c,.9,.5);g.add(h);g.halo=h;scene.add(g);fuses.push(g)}
-  const[x,y,z]=world.spots.panel;for(let i=0;i<NEED;i++){const g=make();g.position.set(x+.05,y,z+(i-1.5)*.32);g.visible=false;scene.add(g);slots.push(g);const e=new T.Mesh(new T.BoxGeometry(.02,.5,.2),new T.MeshBasicMaterial({color:0x0b0c0d}));e.position.set(x-.02,y,z+(i-1.5)*.32);scene.add(e)}
+/* ---------- things the game adds to the map: loot, the power gauge, the lift door, the notice board ---------- */
+function things(){
+  {const[x,y,z]=world.spots.panel;gauge=screen(1.3,.86,650);gauge.m.position.set(x-.005,y,z);gauge.m.rotation.y=Math.PI/2;scene.add(gauge.m)}
   const[lx,,lz]=world.spots.liftdoor;Object.assign(door,{x0:lx-1.2,x1:lx+1.2,z:lz});const m=lit(new T.MeshStandardMaterial({color:0x7d858c,roughness:.38,metalness:.5}));for(const s of[-1,1]){const d=new T.Mesh(new T.BoxGeometry(1.2,2.6,.07),m);d.position.set(lx+s*.6,1.3,lz);d.s=s;scene.add(d);lift.push(d)}lift.x=lx;lift.m=m;lightAt(V(lx,1,lz-1.2),m.userData.amb.value);
   // the vault: one heavy door that slides aside, and a card reader that is red until it opens
   {const[x,,z]=world.spots.vaultdoor;Object.assign(vault,{x0:x-1.3,x1:x+1.3,z,shut:true});const g=new T.Group(),m=lit(new T.MeshStandardMaterial({color:0x8b959c,roughness:.42,metalness:.5})),y=lit(new T.MeshStandardMaterial({color:0xb07a18,roughness:.55})),k=lit(new T.MeshStandardMaterial({color:0x14161a,roughness:.6})),B=(w,h,d,M,X,Y,Z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),M);o.position.set(X,Y,Z);g.add(o);return o};B(2.6,2.7,.09,m,0,1.35,0);
@@ -51,34 +47,31 @@ function things(){const glass=lit(new T.MeshStandardMaterial({color:0xffb347,emi
     card=new T.Group();const c=new T.Mesh(new T.BoxGeometry(.15,.006,.095),new T.MeshStandardMaterial({color:0xe8463a,emissive:0xb01c12,emissiveIntensity:.9,roughness:.4})),s=new T.Mesh(new T.BoxGeometry(.15,.007,.02),new T.MeshBasicMaterial({color:0x0c0c0c}));s.position.z=-.025;card.add(c,s,card.halo=glowDot(0xff5040,.7,.4));scene.add(card)}
   const[bx,by,bz]=world.spots.board;board=screen(2.1,1.26,840);board.m.position.set(bx,by,bz+.022);board.m.material=new T.MeshBasicMaterial({map:board.t,color:0x8f938f});scene.add(board.m)}
 function notice(){board.draw((g,W,H)=>{g.fillStyle='#e9e5d8';g.fillRect(0,0,W,H);g.fillStyle='#8e1b16';g.fillRect(0,0,W,76);g.fillStyle='#fff';g.font='54px "Saira Stencil One","Share Tech Mono",sans-serif';g.textBaseline='middle';g.fillText('HOW TO GET OUT',28,41);g.fillStyle='#1c1b18';g.font='600 31px "Share Tech Mono",monospace';
-  ['1. Find '+NEED+' glowing fuses.','2. Put them in the box by the exit lift.','3. Get in the lift and hold on.','Gold and gems: feed them to the recycler.','Coins buy gear: SHOP on the computer.','The red keycard opens the vault.','LONGNECK hears you run and talk.','SMILEY moves when you look away.'].forEach((s,i)=>g.fillText(s,28,112+i*40,W-56));g.fillStyle='#8e1b16';g.fillText('FLOOR '+G.lv+'   FUSES '+placed()+'/'+NEED+'   ESCAPES '+mine.wins,28,H-40,W-56)})}
-let hudK='';function hud(){const c=carrying(net.id()),l=held(net.id()).length,kc=G.k[1]===net.id(),k=[G.lv,placed(),c,G.open,mine.wins,l,kc].join();if(k===hudK)return;hudK=k;notice();$('fz').textContent=placed()+' / '+NEED;$('cy').textContent=[c?(c>1?c+' fuses':'1 fuse'):'',l?l+' loot':'',kc?'keycard':''].filter(Boolean).join(', ');wristDraw()}
+  ['1. Find gold and gems.','2. Feed them to the recycler in here.','3. At '+goal()+' the lift opens. Get in!','','You keep the coins. SHOP on the computer.','The red keycard opens the vault.','LONGNECK hears you run and talk.','SMILEY moves when you look away.'].forEach((s,i)=>g.fillText(s,28,112+i*40,W-56));g.fillStyle='#8e1b16';g.fillText('FLOOR '+G.lv+'   POWER '+banked()+'/'+goal()+'   ESCAPES '+mine.wins,28,H-40,W-56)})}
+function meter(){gauge.draw((g,W,H)=>{const n=banked(),t=goal(),k=cl(n/t,0,1),c=G.open?'#58ff9a':'#ffb347';g.fillStyle='#0b0a07';g.fillRect(0,0,W,H);g.fillStyle=c;g.textBaseline='middle';g.textAlign='left';g.font='46px "Share Tech Mono",monospace';g.fillText('LIFT POWER',40,56);g.textAlign='right';g.fillText('FLOOR '+G.lv,W-40,56);for(let i=0;i<16;i++){g.globalAlpha=i<Math.floor(k*16+.001)?1:.14;g.fillRect(40+i*36,104,28,120)}g.globalAlpha=1;g.textAlign='center';g.font='108px "Share Tech Mono",monospace';g.fillText(G.open?'GO!':n+' / '+t,W/2,304);g.font='32px "Share Tech Mono",monospace';g.fillText(G.open?'THE LIFT IS OPEN':'FEED THE RECYCLER IN THE LAB',W/2,H-38,W-60)})}
+let hudK='';function hud(){const l=held(net.id()).length,kc=G.k[1]===net.id(),k=[G.lv,banked(),G.open,mine.wins,l,kc].join();if(k===hudK)return;hudK=k;notice();meter();$('fz').textContent=banked()+' / '+goal();$('cy').textContent=[l?l+' loot':'',kc?'keycard':''].filter(Boolean).join(', ');wristDraw()}
 /* ---------- messages: on the screen, and on a small panel that floats in front of you in VR ---------- */
 const note=screen(.9,.16,900);note.m.material.transparent=true;note.m.material.depthTest=false;note.m.renderOrder=9;note.m.position.set(0,-.22,-1);note.m.visible=false;camera.add(note.m);let sayT=0;
 ui.say=(s,t=3.4)=>{sayT=t;$('msg').textContent=s;$('msg').className='on';note.draw((g,W,H)=>{g.clearRect(0,0,W,H);g.font='600 50px "Share Tech Mono",monospace';g.textAlign='center';g.textBaseline='middle';g.lineWidth=12;g.lineJoin='round';g.strokeStyle='#000c';g.strokeText(s,W/2,H/2,W-30);g.fillStyle='#fff';g.fillText(s,W/2,H/2,W-30)})};
-// your left wrist shows how many fuses are in
-const wrist=screen(.09,.045,256);wrist.m.visible=false;scene.add(wrist.m);function wristDraw(){wrist.draw((g,W,H)=>{g.fillStyle='#120d06';g.fillRect(0,0,W,H);g.fillStyle='#ffb347';g.font='700 62px "Share Tech Mono",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(placed()+'/'+NEED+(carrying(net.id())?' +'+carrying(net.id()):''),W/2,H/2+4)})}
+// your left wrist shows how much power the lift has
+const wrist=screen(.09,.045,256);wrist.m.visible=false;scene.add(wrist.m);function wristDraw(){wrist.draw((g,W,H)=>{g.fillStyle='#120d06';g.fillRect(0,0,W,H);g.fillStyle='#ffb347';g.font='700 62px "Share Tech Mono",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(banked()+'/'+goal(),W/2,H/2+4,W-16)})}
 /* a black ball round your head: fades when you are caught and stops you looking through walls */
 const veil=new T.Mesh(new T.SphereGeometry(.3,12,8),new T.MeshBasicMaterial({color:0,side:T.BackSide,transparent:true,opacity:1,depthTest:false,fog:false}));veil.renderOrder=20;camera.add(veil);let dark=1,wantDark=0;
 const torch=new T.SpotLight(0xfff0d6,0,22,.5,.65,1.3);scene.add(torch,torch.target);P.torch=false;
 const flip=()=>{P.torch=!P.torch;snd.play('key',{g:.5})};
-/* ---------- picking up fuses, the lift ---------- */
-let sent=0,told=false,trackT=0;const _v=V();
-function rules(dt){const me=net.id();sent-=dt;G.f.forEach((q,i)=>{const o=fuses[i];o.visible=!q[2];if(q[2])return;if(q[1]){let h=null;if(q[1]===me){const n=G.f.filter((w,j)=>j<i&&w[1]===me&&!w[2]).length;h=P.hands[n%2?0:1];o.position.set(0,.03+(n>1?.12:0),-.1).applyQuaternion(h.q).add(h.p);o.quaternion.copy(h.q)}else{const a=mates.get(q[1]);if(a){o.position.copy(a.h[1].p);o.quaternion.copy(a.h[1].q)}else o.visible=false}o.scale.setScalar(.55);o.halo.material.opacity=.12}
-      else{const s=world.fuses[q[0]];o.position.set(s[0],s[1]+.08+Math.sin(performance.now()*.002+i)*.03,s[2]);o.rotation.set(.25,performance.now()*.0012,0);o.scale.setScalar(1);o.halo.material.opacity=.42+.14*Math.sin(performance.now()*.004);
-        if(sent<0&&!P.held&&carrying(me)<maxF()&&(o.position.distanceTo(P.head)<1.25||P.hands.some(h=>h.p.distanceTo(o.position)<.24))&&playing){sent=.3;snd.play('pick',{g:.6});buzz(.7,60);both({t:'take',i});ui.say(carrying(me)>=maxF()?'Your hands are full. Take them to the lift.':'Got a fuse. Take it to the exit lift.')}}});
-  const pn=_v.set(...world.spots.panel);if(sent<0&&carrying(me)&&(P.head.distanceTo(pn)<1.7||P.hands.some(h=>h.p.distanceTo(pn)<.5))){sent=.4;buzz(1,120);both({t:'put'})}
+/* ---------- picking up loot, the lift ---------- */
+let sent=0,told=false;const _v=V();
+function rules(dt){const me=net.id();sent-=dt;
   // loot, the recycler, the keycard and the vault
   const near=(p,far=1.2,hand=.24)=>P.head.distanceTo(p)<far||P.hands.some(h=>h.p.distanceTo(p)<hand),T0=performance.now(),mineL=held(me);
   G.l.forEach((q,i)=>{const o=loot[i];if(!o)return;const big=worth(q[0])>20;o.children[0].visible=!big;o.children[1].visible=big;o.visible=!q[2]&&(!q[1]||q[1]===me);if(!o.visible)return;if(q[1]){const n=mineL.indexOf(q);const h=P.hands[n%2];o.position.set((h===P.hands[0]?-1:1)*.05,.05+Math.floor(n/2)*.07,.02).applyQuaternion(h.q).add(h.p);o.quaternion.copy(h.q);o.scale.setScalar(.6);o.halo.visible=false;return}
     const s=world.loot[q[0]];o.halo.visible=true;o.scale.setScalar(1);o.position.set(s[0],s[1]+Math.sin(T0*.002+i)*.025,s[2]);o.rotation.set(0,T0*.0009+i,0);o.halo.material.opacity=.2+.1*Math.sin(T0*.005+i);
-    if(sent<0&&!P.held&&playing&&mineL.length<maxL()&&near(o.position,1.3)&&(q[0]<world.inVault||!vault.shut)){sent=.25;snd.play('pick',{g:.45,r:1.3});buzz(.5,40);both({t:'lt',i});if(mineL.length+1>=maxL())ui.say('Your pockets are full. Find the recycler in the lab.');else if(!told){told=true;ui.say('Loot. Feed it to the recycler in the lab for coins.')}}});
+    if(sent<0&&!P.held&&playing&&mineL.length<maxL()&&near(o.position,1.3)&&(q[0]<world.inVault||!vault.shut)){sent=.25;snd.play('pick',{g:.45,r:1.3});buzz(.5,40);both({t:'lt',i});if(mineL.length+1>=maxL())ui.say('Your pockets are full. Find the recycler in the lab.');else if(!told){told=true;ui.say('Loot. Feed it to the recycler in the lab to power the lift.')}}});
   if(sent<0&&mineL.length&&near(_v.set(...world.spots.recycler),1.5,.5)){sent=.6;buzz(1,120);both({t:'lp'})}
   {const k=G.k;card.visible=!k[2]&&(!k[1]||k[1]===me);if(k[1]===me){const h=P.hands[1];card.position.set(0,.05,-.07).applyQuaternion(h.q).add(h.p);card.quaternion.copy(h.q);card.halo.material.opacity=.1;if(sent<0&&near(_v.set(...world.spots.vaultdoor).setY(1.2),2.1,.6)){sent=.6;buzz(1,120);both({t:'kv'})}}
     else if(card.visible){const s=world.cards[k[0]];card.position.set(s[0],s[1]+.05,s[2]);card.rotation.set(.3,T0*.001,0);card.halo.material.opacity=.3+.12*Math.sin(T0*.004);if(sent<0&&!P.held&&playing&&!k[1]&&near(card.position,1.3)){sent=.3;snd.play('pick',{g:.6,r:.8});buzz(.7,60);both({t:'kt'});ui.say('A keycard. It opens the vault by the east corridor.',5)}}
     const v=things.vault;v.position.x+=(v.x+(k[2]?-2.45:0)-v.position.x)*Math.min(1,dt*1.8);things.lamp.material.color.set(k[2]?0x35ff7a:0xff2a18)}
-  if((trackT-=dt)<0){trackT=.4;let d=1e9;if(pc.owns('T'))for(const q of G.f)if(!q[1]&&!q[2])d=Math.min(d,Math.hypot(world.fuses[q[0]][0]-P.head.x,world.fuses[q[0]][2]-P.head.z));$('tr').textContent=d<1e9&&!G.open?'Next fuse '+Math.round(d)+' m':''}
-  const n=placed();slots.forEach((s,i)=>s.visible=i<n);const o=G.open?1.13:0;for(const d of lift)d.position.x+=(lift.x+d.s*(.6+o)-d.position.x)*Math.min(1,dt*2.4);
+  const o=G.open?1.13:0;for(const d of lift)d.position.x+=(lift.x+d.s*(.6+o)-d.position.x)*Math.min(1,dt*2.4);
   if(lead()&&G.open){const L=players(),I=L.filter(q=>roomAt(q.p)==='X'&&!q.held);if(I.length){const k=Math.ceil(5-G.ride);G.ride+=dt;if(Math.ceil(5-G.ride)!==k)both({t:'rd',s:Math.max(0,k-1)});if(G.ride>=5||I.length===L.length&&G.ride>2.5){const who=I.map(q=>q.u);fresh(G.lv+1);tell();both({t:'win',who})}}else G.ride=0}}
 net.on.rd=d=>roomAt(P.head)==='X'&&ui.say(d.s?'Lift leaves in '+(d.s|0):'Going up');
 /* ---------- controls ---------- */
@@ -124,4 +117,4 @@ let started=false;
   renderer.setAnimationLoop(now=>{const dt=cl((now-prev)/1000,.001,.05);if(!window.HOLD)step(dt);
     // if the picture stutters, draw fewer pixels
     if(prev&&playing&&!low&&!inVR()){fps.push(now-prev);if(fps.length>120){fps.sort((a,b)=>a-b);if(fps[60]>24&&++slow>1){low=true;renderer.setPixelRatio(Math.min(devicePixelRatio,1)*.8)}fps.length=0}}prev=now;renderer.render(scene,camera)});
-  window.GAME={get G(){return G},set G(v){G=v},P,mon,world,party,pc,net,both,spawn,step,menu,mates,players,mine,keys,fresh,tell,die,vault,worth,camera,rig,renderer,scene,VR,U,get dead(){return dead}}})();
+  window.GAME={get G(){return G},set G(v){G=v},P,mon,world,party,pc,net,both,spawn,step,menu,mates,players,mine,keys,fresh,tell,die,vault,worth,goal,banked,camera,rig,renderer,scene,VR,U,get dead(){return dead}}})();
