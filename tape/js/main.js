@@ -37,7 +37,7 @@ async function lever(){if(moving)return;play('door',{p:V(...world.spots.lever.p)
   if(!lead()){net.send({t:'lev'});return}
   if(G.stage==='hub'){if(![...items.values()].some(i=>i.type==='cam'&&(i.st===ST.LEFT||i.st===ST.RIGHT||i.st===ST.STOWED||Mo.safe(i.p)))){ui.say('You forgot the camera! Take one off the gear wall.',4);return}
     // what is left on the wall stays at home; the rest is out of the stock until it comes back
-    const s=G.crew.stock;for(const it of items.values())if(it.st!==ST.LOOSE&&it.st!==ST.STUCK&&it.st!==ST.MOUNT||Mo.safe(it.p))s[it.type]=Math.max(0,(s[it.type]||0)-1);save();both({t:'go',m:Hub.choice,s:Math.floor(Math.random()*1e9),c:G.crew});return}
+    const s=G.crew.stock;for(const it of items.values())if(it.st!==ST.LOOSE&&it.st!==ST.STUCK&&it.st!==ST.MOUNT||Mo.safe(it.p))s[it.type]=Math.max(0,(s[it.type]||0)-1);G.crew.mon=Mo.lineup(G.crew);save();both({t:'go',m:Hub.choice,s:Math.floor(Math.random()*1e9),c:G.crew});return}
   if(G.leaving){both({t:'bye',s:0});return}
   const out=[{p:P.head,ghost:P.ghost},...net.mates()].filter(q=>!q.ghost&&!Mo.safe(q.p));if(out.length)both({t:'bye',s:15});else home(false)}
 net.on.lev=()=>{if(lead())lever()};
@@ -77,7 +77,7 @@ net.on.revive=d=>{const f=fallen.get(d.u);if(!f)return;const p=f.p.clone();forge
 function fall(){const c=world.nav?.near(P.head.x,P.head.z,5),p=c?world.nav.at(...c):P.head.clone();both({t:'fell',p:p.toArray().map(v=>+v.toFixed(2))});const k=I.carried().find(i=>i.type==='medkit');if(k&&!net.mates().some(m=>!m.ghost)){I.vanish(k);setTimeout(()=>{if(P.ghost&&!moving)both({t:'revive',u:net.id()})},3000)}}
 function struggle(dt){const g=P.grab,m=Mo.foes[g.i];if(!m){P.grab=null;return}g.t+=dt;if(!lead()&&g.t>12){P.grab=null;return}
   // held up in front of its face. Near the end it leans in
-  const end=cl((m.t-6.5)/1.1,0,1),f=_a.set(-Math.sin(m.yaw),0,-Math.cos(m.yaw)),r=({lurker:.62,mimic:.78,stalker:.68}[m.kind]||.7)-.22*end,at=m.mug(V()).addScaledVector(f,r);at.y-=m.kind==='lurker'?.02:.1;
+  const end=cl((m.t-6.5)/1.1,0,1),f=_a.set(-Math.sin(m.yaw),0,-Math.cos(m.yaw)),r=(m.reach||{lurker:.62,mimic:.78,stalker:.68}[m.kind]||.7)*(m.size||1)-.22*end,at=m.mug(V()).addScaledVector(f,r);at.y-=m.kind==='lurker'?.02:.1;
   if(!inVR()&&(g.t<2.4||end>0)){const e=m.mug(V()).sub(P.head),k=Math.min(1,dt*13);P.yaw+=Math.atan2(Math.sin(Math.atan2(-e.x,-e.z)-P.yaw),Math.cos(Math.atan2(-e.x,-e.z)-P.yaw))*k;P.pitch+=(cl(Math.atan2(e.y,Math.hypot(e.x,e.z)),-1.3,1.3)-P.pitch)*k}
   if(end>0&&!g.end){g.end=true;play('shriek',{g:1.2,r:.8});play('tear',{g:1})}if(end>0)Gore.lens(dt*.7);Pl.hold(at,.02+.04*end,inVR()?1-Math.exp(-dt*9):1-Math.exp(-dt*(g.t<.5?14:45)));if(inVR())shake+=(P.hands[0].v.length()+P.hands[1].v.length()>5?dt*1.1:-dt*.3);shake=Math.max(0,shake-dt*.12);if(shake>1.5&&!G.struck&&g.t>1.2){G.struck=true;net.on.brk({i:g.i});net.send({t:'brk',i:g.i})}}
 
