@@ -20,15 +20,21 @@ hhhhhhhhhhhhhh
 .OOO.SSSS.EEE.
 .OOO.SSSS.EEE.
 .OOOvSSSS.EEE.
-.....SSSS..X..""".split()
+.....SSSS..X..
+......MMM.....
+......MMM.....
+....GGGGGG....
+....GGGGGG....
+....GGGGGG....
+....GGGGGG....""".split()
 NY, NX = len(PLAN), len(PLAN[0])
 cell = lambda i, j: PLAN[j][i] if 0 <= i < NX and 0 <= j < NY else '.'
-HGT = dict(S=4.6, h=3.3, W=6.2, C=4.2, B=4.4, P=5.2, O=3.4, E=4.2, X=3.0, v=1.35, K=3.3)
-WALLT = dict(S=1, h=.86, W=.9, C=(.82, .95, .9), B=.92, P=1.02, O=(1, .95, .85), E=.95, X=.7, v=.6, K=(.95, .92, .82))
+HGT = dict(S=4.6, h=3.3, W=6.2, C=4.2, B=4.4, P=5.2, O=3.4, E=4.2, X=3.0, v=1.35, K=3.3, M=4.0, G=5.4)
+WALLT = dict(S=1, h=.86, W=.9, C=(.82, .95, .9), B=.92, P=1.02, O=(1, .95, .85), E=.95, X=.7, v=.6, K=(.95, .92, .82), M=.95, G=(1.05, 1, .92))
 # doors: the square, the side ('s' south or 'e' east), the kind
 DOORS = {(7, 9, 's'): 'haz', (2, 3, 's'): 'wide', (4, 3, 's'): 'door', (8, 4, 's'): 'haz', (11, 4, 's'): 'wide', (5, 4, 'e'): 'wide', (2, 4, 's'): 'wide',
          (4, 7, 'e'): 'haz', (3, 8, 's'): 'wide', (0, 6, 'e'): 'door', (5, 6, 'e'): 'haz', (9, 5, 's'): 'wide', (8, 8, 's'): 'haz', (2, 9, 's'): 'door',
-         (11, 9, 's'): 'haz', (11, 12, 's'): 'lift', (4, 3, 'e'): 'vent', (5, 3, 'e'): 'vent', (10, 8, 'e'): 'vent', (12, 8, 'e'): 'vent', (3, 12, 'e'): 'vent', (4, 12, 'e'): 'vent', (12, 5, 's'): 'haz'}
+         (11, 9, 's'): 'haz', (11, 12, 's'): 'lift', (4, 3, 'e'): 'vent', (5, 3, 'e'): 'vent', (10, 8, 'e'): 'vent', (12, 8, 'e'): 'vent', (3, 12, 'e'): 'vent', (4, 12, 'e'): 'vent', (12, 5, 's'): 'haz', (7, 13, 's'): 'haz', (7, 15, 's'): 'wide'}
 SIZE = dict(haz=(2.6, 2.7), wide=(2.8, 2.75), door=(2.0, 2.6), lift=(2.4, 2.6), vent=(1.3, 1.15))
 X = lambda i: i * 4.; Y = lambda j: -j * 4.
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
@@ -47,10 +53,10 @@ im = Image.new('RGB', (512, 128), (24, 23, 22)); d = ImageDraw.Draw(im)
 for k in range(-2, 10): d.polygon([(k * 128, 128), (k * 128 + 64, 128), (k * 128 + 192, 0), (k * 128 + 128, 0)], fill=(196, 150, 22))
 n = np.asarray(Image.open(os.path.join(KITS, 't', 'concrete_floor_02_d.jpg')).convert('L').resize((512, 128)), float) / 255
 Image.fromarray((np.asarray(im) * (.45 + .9 * n)[..., None]).clip(0, 255).astype('uint8')).save(os.path.join(TMP, 'haz.png'))
-SIGNS = ['LAB', 'STORAGE', 'BOILERS', 'TEST HALL', 'SPECIMENS', 'OFFICE', 'EXIT LIFT', 'KEEP OUT', 'SUBLEVEL 9', 'DO NOT LOOK AWAY', 'IT HEARS YOU RUN', 'POWER', 'VAULT', 'RECYCLER']
-im = Image.new('RGB', (1024, 896), (214, 214, 206)); d = ImageDraw.Draw(im)
+SIGNS = ['LAB', 'STORAGE', 'BOILERS', 'TEST HALL', 'SPECIMENS', 'OFFICE', 'EXIT LIFT', 'KEEP OUT', 'SUBLEVEL 9', 'DO NOT LOOK AWAY', 'IT HEARS YOU RUN', 'POWER', 'VAULT', 'RECYCLER', 'SANDBOX', 'BE THE MONSTER', 'SHOP', 'HATS', 'GEAR', 'MONSTERS']
+im = Image.new('RGB', (1024, 1280), (214, 214, 206)); d = ImageDraw.Draw(im)
 for k, s in enumerate(SIGNS):
-    x, y = (k % 2) * 512, (k // 2) * 128; red = k in (7, 9, 10)
+    x, y = (k % 2) * 512, (k // 2) * 128; red = k in (7, 9, 10, 15)
     d.rectangle([x, y, x + 511, y + 127], fill=(150, 24, 20) if red else (206, 206, 198)); d.rectangle([x + 8, y + 8, x + 503, y + 119], outline=(235, 232, 225) if red else (30, 32, 34), width=5)
     fs = 72
     while d.textlength(s, font=font(fs)) > 460: fs -= 3
@@ -113,7 +119,7 @@ same = lambda a: a
 MAT = {
     'wall': mat('wall', pic=tex('white_plaster_02_d.jpg', 'wall.jpg', grey(.44, .74, (.97, 1, 1.02))), nor=tex('white_plaster_02_n.jpg', 'wall_n.jpg'), rough=.85),
     'paint': mat('paint', pic=tex('painted_concrete_d.jpg', 'paint.jpg', lambda a: (a.mean(2, keepdims=True) ** 1.1 * .95 + .02) * np.where(a[..., 1:2] > a[..., 0:1] * 1.15, 1, 0) * [.5, .66, .7] + np.where(a[..., 1:2] > a[..., 0:1] * 1.15, 0, 1) * a.mean(2, keepdims=True) * [.86, .84, .8]), nor=tex('painted_concrete_n.jpg', 'paint_n.jpg'), rough=.55),
-    'plate': mat('plate', pic=tex('metal_plate_d.jpg', 'plate.jpg', grey(.1, .34, (1, .97, .92)), 512), nor=tex('metal_plate_n.jpg', 'plate_n.jpg', size=512), rough=.45, metal=.6), 'wood': mat('wood', (.24, .15, .08), .85), 'glass': mat('glass', (.02, .03, .035), .06, .2), 'flesh': mat('flesh', (.12, .07, .06), .5), 'rubber': mat('rubber', (.012, .012, .013), .7), 'brass': mat('brass', (.45, .3, .1), .35, .8), 'redp': mat('redp', (.38, .03, .02), .45), 'white': mat('white', (.6, .62, .6), .6), 'gold': mat('gold', (.85, .52, .1), .25, .7), 'glow_bulb': mat('glow_bulb', (.03, .015, 0), emit=(1, .5, .1), k=1.6), 'glow_blueb': mat('glow_blueb', (0, 0, .03), emit=(.1, .3, 1), k=1.6), 'chalk': mat('chalk', (.62, .55, .36), .9),
+    'plate': mat('plate', pic=tex('metal_plate_d.jpg', 'plate.jpg', grey(.1, .34, (1, .97, .92)), 512), nor=tex('metal_plate_n.jpg', 'plate_n.jpg', size=512), rough=.45, metal=.6), 'wood': mat('wood', (.24, .15, .08), .85), 'glass': mat('glass', (.02, .03, .035), .06, .2), 'flesh': mat('flesh', (.12, .07, .06), .5), 'rubber': mat('rubber', (.012, .012, .013), .7), 'brass': mat('brass', (.45, .3, .1), .35, .8), 'redp': mat('redp', (.38, .03, .02), .45), 'white': mat('white', (.6, .62, .6), .6), 'green': mat('green', (.06, .36, .05), .45), 'glow_pink': mat('glow_pink', (.03, 0, .01), emit=(1, .1, .35), k=1.5), 'glow_warm': mat('glow_warm', (.03, .02, .01), emit=(1, .62, .28), k=1.3), 'gold': mat('gold', (.85, .52, .1), .25, .7), 'glow_bulb': mat('glow_bulb', (.03, .015, 0), emit=(1, .5, .1), k=1.6), 'glow_blueb': mat('glow_blueb', (0, 0, .03), emit=(.1, .3, 1), k=1.6), 'chalk': mat('chalk', (.62, .55, .36), .9),
     'dec': mat('dec', pic=os.path.join(TMP, 'dec.png'), rough=.75, alpha=True),
     'pillar': mat('pillar', pic=tex('white_plaster_02_d.jpg', 'pillar.jpg', grey(.26, .52, (.98, 1, 1.02)), 512), nor=os.path.join(TMP, 'wall_n.jpg'), rough=.85),
     'floor': mat('floor', pic=tex('large_floor_tiles_02_d.jpg', 'floor.jpg', grey(.2, .56, (.97, 1, 1.03))), nor=tex('large_floor_tiles_02_n.jpg', 'floor_n.jpg'), rough=.42),
@@ -162,8 +168,8 @@ def ell(m, c, r, sq, n=7):
         for j in range(n * 2): quad(m, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], [(0, 0), (1, 0), (1, 1), (0, 1)])
 def sign_(name, p, face, w):
     """a sign hung on a wall. face: which way it looks, 'n' 's' 'e' 'w'"""
-    k = SIGNS.index(name); u, v = (k % 2) / 2, 1 - (k // 2) / 7; h = w / 4; a = {'s': 0, 'e': math.pi / 2, 'n': math.pi, 'w': -math.pi / 2}[face]; M = Matrix.Translation(V(p)) @ Matrix.Rotation(a, 4, 'Z')
-    box('dark', 0, (w + .06, .03, h + .06), mx=M); quad('signs', [M @ V(q) for q in ((-w / 2, -.02, -h / 2), (w / 2, -.02, -h / 2), (w / 2, -.02, h / 2), (-w / 2, -.02, h / 2))], [(u, v - 1 / 7), (u + .5, v - 1 / 7), (u + .5, v), (u, v)])
+    k = SIGNS.index(name); u, v = (k % 2) / 2, 1 - (k // 2) / 10; h = w / 4; a = {'s': 0, 'e': math.pi / 2, 'n': math.pi, 'w': -math.pi / 2}[face]; M = Matrix.Translation(V(p)) @ Matrix.Rotation(a, 4, 'Z')
+    box('dark', 0, (w + .06, .03, h + .06), mx=M); quad('signs', [M @ V(q) for q in ((-w / 2, -.02, -h / 2), (w / 2, -.02, -h / 2), (w / 2, -.02, h / 2), (-w / 2, -.02, h / 2))], [(u, v - 1 / 10), (u + .5, v - 1 / 10), (u + .5, v), (u, v)])
 GLOWS = []; 
 def area(p, power, col, sx=1.2, sy=.3, rot=(0, 0, 0)):
     l = bpy.data.lights.new('L', 'AREA'); l.shape = 'RECTANGLE'; l.size = sx; l.size_y = sy; l.energy = power; l.color = col; o = bpy.data.objects.new('L', l); o.location = p; o.rotation_euler = rot; S.collection.objects.link(o)
@@ -181,7 +187,7 @@ def alarm(x, y, z, face, power=70):
     d = V({'s': (0, -1, 0), 'n': (0, 1, 0), 'e': (1, 0, 0), 'w': (-1, 0, 0)}[face]); p = V((x, y, z)); box('dark', p + d * .03, (.26, .26, .34)); cyl('glow_red', p + d * .1, p + d * .24, .09, 12); point(p + d * .42, power, (1, .06, .035)); GLOWS.append((*(p + d * .26), 1))
 
 # ---------- floors, ceilings, walls ----------
-T = .12; WALLS = []; PAINT = dict(K=1.1, h=1.15, W=1.4, B=1.15, C=1.3, E=1.15, O=1.0)
+T = .12; WALLS = []; PAINT = dict(M=1.15, G=1.2, K=1.1, h=1.15, W=1.4, B=1.15, C=1.3, E=1.15, O=1.0)
 for j in range(NY):
     for i in range(NX):
         c = cell(i, j)
@@ -433,6 +439,11 @@ for gx_, gz in gauge_at: cyl('brass', (gx_, ry - .155, gz), (gx_, ry - .2, gz), 
 for k in range(5): box(('glow_ledr', 'glow_ledg', 'glow_bulb')[k % 3], (rx + .1 + k * .1, ry - .16, 1.4), (.045, .02, .045))
 cyl('dark', (rx + .6, ry + .2, 1.9), (rx + .6, ry + .2, 4.6), .11, 12); sign('RECYCLER', (rx - .25, Y(10) - .15, 2.35), 's', 1.35); solid(rx - .8, ry - .6, rx + .8, ry + .5)
 
+# --- the mode lobby and the shop: room is kept here, the things themselves come after the wall details ---
+lx, ly = X(7) + 2, Y(15); SPOT['sandbox'] = (X(6) + .34, ly, 0); SPOT['beast'] = (X(9) - .34, ly, 0); SHOPS = {}
+solid(X(4), Y(16) - 1, X(4) + 2.2, Y(20) + .6); solid(X(5) + 1, Y(20), X(9) - 1, Y(20) + 1.3); solid(X(10) - 2.6, Y(16) - 1, X(10), Y(20) + .6); solid(X(6), ly - 2.4, X(6) + .5, ly + 2.4); solid(X(9) - .5, ly - 2.4, X(9), ly + 2.4)
+sign('SHOP', (lx, Y(16) + .16, 3.38), 'n', 2.2);
+
 # --- strings of coloured lights somebody hung up when people still worked here ---
 def fairy(a, b, sag, n):
     a, b = V(a), V(b); P = [a.lerp(b, t / n) - V((0, 0, sag * 4 * (t / n) * (1 - t / n))) for t in range(n + 1)]
@@ -559,11 +570,11 @@ for j in range(NY):
         c = cell(i, j)
         if c in '.X': continue
         BIG.setdefault(c, []).append((i, j)); x, y = mid(i, j); H = HGT[c]
-        for _ in range(3): onfloor(R.choice(['stain', 'grime', 'damp', 'stain', 'crack', 'crack2', 'scorch']), x + R.uniform(-1.5, 1.5), y + R.uniform(-1.5, 1.5), R.uniform(.8, 2.4))
+        for _ in range(1 if c == 'G' else 3): onfloor(R.choice(['stain', 'grime', 'damp', 'stain', 'crack', 'crack2', 'scorch']), x + R.uniform(-1.5, 1.5), y + R.uniform(-1.5, 1.5), R.uniform(.8, 2.4))
         if c == 'v': rubble(x, y, 4, 1.2, big=.07); continue
         # stains on the ceiling
         decal(R.choice(['damp', 'stain', 'rustst']), Matrix.Translation((x + R.uniform(-1, 1), y + R.uniform(-1, 1), H - .004 - R.random() * .003)) @ Matrix.Rotation(math.pi / 2, 4, 'X'), R.uniform(1.2, 2.6))
-        if R.random() < .45: rubble(x + R.choice((-1.5, 1.5)), y + R.choice((-1.5, 1.5)), 7, .5)
+        if R.random() < .45 and c != 'G': rubble(x + R.choice((-1.5, 1.5)), y + R.choice((-1.5, 1.5)), 7, .5)
         if R.random() < .5: [onfloor('paper', x + R.uniform(-1.6, 1.6), y + R.uniform(-1.6, 1.6), .34, z=.012) for _ in range(R.randint(1, 4))]
         if R.random() < .16: drain(x + .8, y - .5)
         if c == 'h':
@@ -579,10 +590,90 @@ for j in range(NY):
             if R.random() < .35: onfloor('arrow', x, y, .9, a=(0 if ew else math.pi / 2) - math.pi / 2, z=.006)
         else:
             # beams and loose cables overhead
-            if c in 'SPEC': box('pillar', (X(i), y, H - .12), (.26, 4, .26), skip='tns')
+            if c in 'SPECMG': box('pillar', (X(i), y, H - .12), (.26, 4, .26), skip='tns')
             if c == 'O':
                 for q in range(4): box('steel', (X(i) + q, y, H - .012), (.03, 4, .02), skip='t'); box('steel', (x, Y(j) - q, H - .012), (4, .03, .02), skip='t')
             if R.random() < .55: droop('rubber', (X(i) + .3, y + R.uniform(-1.5, 1.5), H - .03), (X(i) + 3.7, y + R.uniform(-1.5, 1.5), H - .03), R.uniform(.25, .7), .014)
+
+# ---------- the mode lobby: a door to the sandbox on one side, a cage you should not open on the other, the shop ahead ----------
+lamp(X(6) + 2.2, ly, 4.0, 46, math.pi / 2, True, .3); lamp(X(8) + 1.8, ly, 4.0, 46, math.pi / 2, True, .3)
+def portal(x, f, m, light):       # f: which way it looks, 1 east, -1 west
+    for s in (-1, 1): box(m, (x + f * .2, ly + s * 1.72, 1.6), (.4, .34, 3.2)); box('dark', (x + f * .22, ly + s * 1.72, .15), (.52, .46, .3)); box('steel', (x + f * .42, ly + s * 1.72, 1.7), (.03, .1, 2.4))
+    box(m, (x + f * .2, ly, 3.16), (.42, 3.78, .36)); box('dark', (x + f * .03, ly, 1.5), (.06, 3.1, 3)); box('steel', (x + f * .3, ly, .03), (.6, 3.2, .06)); box('haz', (x + f * .66, ly, .004), (.12, 3.2, .006), s=1, skip='bnsew')
+    for s in (-1, 1):
+        for z in (.6, 1.4, 2.2, 3.0): box('dark', (x + f * .41, ly + s * 1.72, z), (.05, .2, .08))
+    area((x + f * .75, ly, 1.6), 34, light, 2.4, 2.2, (0, -f * math.pi / 2, 0))
+portal(X(6) + T, 1, 'blue', (.2, .75, 1)); portal(X(9) - T, -1, 'rust', (1, .08, .04))
+sign_('SANDBOX', (X(6) + T + .45, ly, 3.17), 'e', 1.3); sign_('BE THE MONSTER', (X(9) - T - .45, ly, 3.17), 'w', 1.3)
+# toy blocks by the sandbox
+for u, z, a, c in ((2.3, .3, .1, 'redp'), (2.95, .3, -.15, 'orange'), (2.6, .9, .3, 'blue'), (-2.4, .3, .2, 'green'), (-3.0, .3, -.1, 'white'), (-2.75, .9, .05, 'orange'), (-2.7, 1.5, .4, 'redp')): box(c, (X(6) + .62, ly + u, z), (.6, .6, .6), rz=a); box('dark', (X(6) + .62, ly + u, z), (.62, .3, .3), rz=a) if z < 1 else None
+solid(X(6), ly + 1.95, X(6) + 1, ly + 3.4); solid(X(6), ly - 3.4, X(6) + 1, ly - 2)
+# bars that something bent on its way out, and what it left behind
+for k in range(9):
+    y = ly - 1.45 + k * .3625; o_ = math.exp(-((k - 4) / 1.5) ** 2) * (1 if k % 2 else -1) * .3; wire('steel', [(X(9) - .5, y, .06), (X(9) - .5 - abs(o_) * .8, y + o_ * .5, .9), (X(9) - .5 - abs(o_) * 1.5, y + o_, 1.5), (X(9) - .5 - abs(o_) * .6, y + o_ * .4, 2.3), (X(9) - .5, y, 3)], .026, 7) if k not in (3, 4, 5) else wire('steel', [(X(9) - .5, y, .06), (X(9) - .72, y + (k - 4) * .22, .45), (X(9) - 1.05, y + (k - 4) * .3, .62)], .026, 7)
+onfloor('blood', X(9) - 1.7, ly + .2, 1.9, z=.007); onfloor('smear', X(9) - 2.9, ly + .5, .9, 2.2, math.pi / 2, z=.007); decal('claws', Matrix.Translation((X(9) - T - .005, ly - 2.75, 1.7)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'), 1.2); decal('hand', Matrix.Translation((X(9) - T - .006, ly + 2.7, 1.5)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'), .45); rubble(X(9) - 1.2, ly - 1, 9, .8)
+for k in (-1, 1): onfloor('arrow', lx, ly + k * 2.2, .9, a=math.pi, z=.006)
+fairy((X(6) + .3, Y(14) - .5, 3.6), (X(9) - .3, Y(14) - .5, 3.6), .4, 26); fairy((X(6) + .3, Y(16) + .5, 3.75), (X(9) - .3, Y(16) + .5, 3.75), .25, 26)
+
+# ---------- the shop ----------
+gx0, gx1, gy0, gy1 = X(4), X(10), Y(16), Y(20); WARM = (1, .78, .5)
+box('redp', (lx, (gy0 + gy1) / 2 + .6, .006), (3.2, 12.6, .012), skip='b'); [box('gold', (lx + s * 1.5, (gy0 + gy1) / 2 + .6, .0065), (.07, 12.6, .014), skip='b') for s in (-1, 1)]
+# red neon letters, five squares high
+FONT = dict(S=('111', '100', '111', '001', '111'), H=('101', '101', '111', '101', '101'), O=('111', '101', '101', '101', '111'), P=('111', '101', '111', '100', '100'))
+box('dark', (lx, gy1 + .32, 4.1), (6.6, .1, 1.7))
+for k, ch in enumerate('SHOP'):
+    for q, row in enumerate(FONT[ch]):
+        for p, on in enumerate(row):
+            if on == '1': box('glow_pink', (lx + 2.3 - k * 1.5 - p * .27 + .2, gy1 + .41, 4.64 - q * .27), (.2, .05, .2), skip='s')
+area((lx, gy1 + .8, 4.1), 90, (1, .15, .4), 5, 1.2, (math.pi / 2, 0, 0))
+for x in (gx0 + 4.5, lx - 3.4, lx + 3.4, gx1 - 4.5):
+    for y in (gy0 - 4, gy0 - 8, gy0 - 12): put('hanging_industrial_lamp', x, y, 3.55, 0, 1.3, tris=500, block=False); wire('rubber', [(x, y, 3.95), (x, y, 5.4)], .014); area((x, y, 3.5), 95, WARM, .4, .4); GLOWS.append((x, y, 3.55, 0))
+for k in range(4): fairy((gx0 + .4, gy0 - 1.5 - k * 4.2, 4.6), (gx1 - .4, gy0 - 3 - k * 4, 4.6), .8, 44)
+# hats: a wall of shelves with two steps
+sx = gx0 + T; box('wood', (sx + .85, gy0 - 8.2, .5), (1.1, 13.2, 1.0)); box('plate', (sx + .85, gy0 - 8.2, 1.02), (1.2, 13.3, .05), s=1); box('wood', (sx + .3, gy0 - 8.2, 1.62), (.56, 13.2, .06)); box('redp', (sx + .04, gy0 - 8.2, 2.1), (.05, 13.2, 1.9)); box('gold', (sx + .06, gy0 - 8.2, 3.07), (.09, 13.3, .06))
+for k in range(7): box('gold', (sx + 1.41, gy0 - 1.7 - k * 2.17, .5), (.03, .08, .94))
+for k in range(12):
+    row, q = k // 6, k % 6; x, y, z = ((sx + 1.05, gy0 - 2.6 - q * 2.2, 1.05), (sx + .32, gy0 - 3.7 - q * 2.0, 1.65))[row]; cyl('dark', (x, y, z), (x, y, z + .04), .15, 16); cyl('brass', (x, y, z + .04), (x, y, z + .16), .03, 8); ell('dark', (x, y, z + .27), .135, (.95, 1, 1.08), 7); SHOPS['hat%d' % k] = (x, y, z + .27)
+    if row: point((sx + 1.0, y, 2.75), 7, WARM, .1)
+sign_('HATS', (sx + .1, gy0 - 8.2, 3.45), 'e', 2.2)
+# gear along the back
+gy = gy1 + .8; box('dark', (lx, gy, .48), (11.4, 1.0, .96)); box('plate', (lx, gy, .985), (11.6, 1.1, .05), s=1); [box('haz', (lx, gy + .51, .3), (11.4, .015, .2), s=1)]
+GX = [lx + 4.6 - k * 2.3 for k in range(5)]
+for k, x in enumerate(GX): cyl('steel', (x, gy, 1.01), (x, gy, 1.09), .34, 22); cyl('glow_warm', (x, gy, 1.03), (x, gy, 1.05), .35, 22, False); SHOPS['gear%d' % k] = (x, gy, 1.36); point((x, gy + .5, 2.2), 9, WARM, .1)
+z = 1.12
+cyl('orange', (GX[0] - .28, gy, z + .1), (GX[0] + .1, gy, z + .16), .06, 14); cyl('dark', (GX[0] + .1, gy, z + .16), (GX[0] + .26, gy, z + .185), .065, 14, r2=.1); cyl('glow_warm', (GX[0] + .26, gy, z + .185), (GX[0] + .265, gy, z + .186), .09, 14); box('redp', (GX[0] - .06, gy, z + .2), (.07, .03, .03))
+ell('green', (GX[1], gy, z + .24), .25, (.9, .6, 1), 8); ell('green', (GX[1], gy + .14, z + .16), .15, (1, .6, .8), 7); box('wood', (GX[1], gy + .12, z + .36), (.36, .1, .03)); [cyl('wood', (GX[1] + s * .13, gy - .13, z + .04), (GX[1] + s * .1, gy - .15, z + .45), .02, 6) for s in (-1, 1)]; box('brass', (GX[1], gy + .235, z + .2), (.05, .02, .05))
+for s in (-1, 1): ell('blue', (GX[2] + s * .14, gy + .02, z + .07), .1, (.9, 1.9, .75), 8); ell('white', (GX[2] + s * .14, gy - .08, z + .13), .075, (1, 1.1, .6), 7); ell('redp', (GX[2] + s * .14, gy + .19, z + .1), .025, (1, 1, 1), 5)
+for s in (-1, 1): wire('steel', [(GX[3] + s * .16 + .085 * math.cos(t * .8), gy + .085 * math.sin(t * .8), z + t * .0085) for t in range(48)], .012, 5); cyl('redp', (GX[3] + s * .16, gy, z + .41), (GX[3] + s * .16, gy, z + .45), .12, 14)
+wire('redp', [(GX[4] - .16, gy, z + .02), (GX[4] - .16, gy, z + .2)] + [(GX[4] + .16 * math.cos(t), gy, z + .2 + .16 * math.sin(t)) for t in [math.pi - k / 9 * math.pi for k in range(10)]] + [(GX[4] + .16, gy, z + .02)], .05, 10); [cyl('white', (GX[4] + s * .16, gy, z - .02), (GX[4] + s * .16, gy, z + .06), .052, 12) for s in (-1, 1)]
+sign_('GEAR', (lx, gy1 + .15, 2.65), 'n', 2.2)
+# monsters: statues of what you can be
+def statue(rig, m, x, y, z, a, s):
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'monsters.glb')); new = [o for o in bpy.data.objects if o not in old]; L = []
+    for o in new:
+        if o.type == 'MESH' and o.find_armature() and o.find_armature().name.startswith(rig):
+            me = o.data.copy(); me.transform(o.matrix_world); q = bpy.data.objects.new('st', me); S.collection.objects.link(q); n = len(me.polygons)
+            if n > 2600: d_ = q.modifiers.new('d', 'DECIMATE'); d_.ratio = 2600 / n; bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier='d')
+            eye = o.name.startswith('eye'); me = q.data; me.materials.clear(); me.materials.append(MAT['glow_warm' if eye else 'white' if o.name in ('teeth', 'tth', 'claw') and m != 'gold' else m]); L.append(q)
+    for o in new: bpy.data.objects.remove(o)
+    v = np.array([p.co for q in L for p in q.data.vertices]); lo, hi = v.min(0), v.max(0); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(s, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
+    for q in L: q.data.transform(M); q.data.polygons.foreach_set('material_index', np.zeros(len(q.data.polygons), 'i')); PROPS.append(q)
+    print('statue', rig, np.round(hi - lo, 2))
+for k, (rig, m) in enumerate((('Longneck', 'flesh'), ('Smiley', 'dark'), ('Longneck', 'redp'), ('Smiley', 'green'), ('Longneck', 'gold'))):
+    x, y = gx1 - 1.35, gy0 - 2.6 - k * 2.7; box('dark', (x, y, .22), (1.9, 1.9, .44)); box('haz', (x - .955, y, .22), (.015, 1.7, .16), s=1); box('steel', (x, y, .46), (1.7, 1.7, .05)); statue(rig, m, x + .1, y, .485, -math.pi / 2, .92 if rig == 'Longneck' else 1.1)
+    for sx_ in (-.86,):
+        for sy_ in (-.86, .86): cyl('brass', (x + sx_, y + sy_, .48), (x + sx_, y + sy_, 1.15), .025, 8); ell('brass', (x + sx_, y + sy_, 1.17), .045, (1, 1, 1), 5)
+    droop('redp', (x - .86, y - .86, 1.1), (x - .86, y + .86, 1.1), .16, .02, 8); SHOPS['mon%d' % k] = (x - 1.0, y, 1.3); area((x - .9, y, 4.6), 60, ((1, .85, .7), (.9, .95, 1), (1, .3, .2), (.4, 1, .4), (1, .8, .35))[k], .4, .4, (0, .25, 0))
+sign_('MONSTERS', (gx1 - T - .03, gy0 - 8, 3.9), 'w', 2.4)
+# a turntable that shows you as others see you, in front of a tall mirror frame
+mx_, my_ = lx, gy0 - 8.2; cyl('dark', (mx_, my_, 0), (mx_, my_, .16), 1.15, 32); cyl('steel', (mx_, my_, .16), (mx_, my_, .22), 1.0, 32); cyl('glow_warm', (mx_, my_, .1), (mx_, my_, .13), 1.165, 32, False); SHOPS['me'] = (mx_, my_, .22); solid(mx_ - 1.1, my_ - 1.1, mx_ + 1.1, my_ + 1.1); area((mx_, my_ + .6, 4.4), 90, (1, .95, .88), .8, .8)
+# the counter by the door, and who stands behind it
+kx, ky = lx + 5.4, gy0 - 1.7; box('wood', (kx, ky, .5), (2.8, .8, 1.0)); box('plate', (kx, ky, 1.02), (3.0, .95, .05), s=1); [box('gold', (kx - 1.2 + q * .6, ky - .41, .5), (.05, .02, .9)) for q in range(5)]
+box('cream', (kx + .8, ky, 1.2), (.5, .45, .3)); box('dark', (kx + .8, ky - .1, 1.42), (.44, .2, .16)); box('glow_ledg', (kx + .8, ky - .205, 1.43), (.3, .01, .08)); put('boombox', kx - .9, ky, 1.045, .2, .9, tris=700, block=False); [bar(kx - .1 + q * .13, ky + .05, 1.047, 1.4) for q in range(3)]
+qy = ky + .85; ell('rubber', (kx, qy, .8), .4, (1, .75, 1.9), 10); ell('rubber', (kx, qy, 1.45), .3, (1.1, .75, .8), 9); [wire('rubber', [(kx + s * .28, qy, 1.5), (kx + s * .5, qy - .25, 1.2), (kx + s * .32, qy - .62, 1.1)], .07, 8) for s in (-1, 1)]; ell('flesh', (kx, qy - .02, 1.86), .19, (.85, .95, 1.1), 9); put('old_gas_mask', kx, qy - .17, 1.7, 0, 1.15, tris=1300, block=False); cyl('dark', (kx, qy, 1.98), (kx, qy, 2.0), .3, 20); cyl('dark', (kx, qy, 2.0), (kx, qy, 2.18), .17, 20); [box('brass', (kx, qy - .29 + q * .02, 1.45 - q * .17), (.04, .03, .04)) for q in range(4)]
+solid(kx - 1.6, ky - .6, kx + 1.6, gy0)
+for x, y, a in ((gx0 + 5.2, gy0 - .55, 0), (gx0 + 7.4, gy0 - .55, 0)): put('steel_frame_shelves_01', x, y, 0, a, 1, tris=900); boxes(x, y, .98, 2, .9)
+crate(gx0 + 3.4, gy0 - 1.0, 0, .1); crate(gx0 + 3.4, gy0 - 1.0, .72, .3); put('plastic_crate_03', gx1 - 3.6, gy1 + .8, 0, .3, 1, tris=900); put('metal_tool_chest', gx0 + 4.2, gy1 + .75, 0, math.pi, 1, tris=1100)
 
 # a trail of blood from a broken tank to the boilers
 for (x, y), a, k in (((X(2) + 1.8, Y(0) - 2.9), .1, 'blood'), ((X(2) + 1.9, Y(1) - 1.6), .15, 'smear'), ((X(2) + 1.9, Y(2) - .6), 0, 'smear'), ((X(2) + 1.9, Y(2) - 2.4), 0, 'smear'), ((X(2) + 2, Y(3) - .2), 0, 'smear'), ((X(2) + 2, Y(3) - 2), 0, 'smear'), ((X(2) + 2, Y(4) - .4), 0, 'smear'), ((X(2) + 2, Y(4) - 2.6), .4, 'blood'), ((X(9) + 1, Y(9) - 2), 1, 'blood'), ((X(7) + 1, Y(3) - 1), 2, 'blood'), ((X(1) + 2, Y(12) - 2.4), 1, 'blood')): onfloor(k, x, y, 1.5 if k == 'blood' else .9, 1.5 if k == 'blood' else 2.1, a, z=.007)
@@ -649,7 +740,7 @@ put('metal_toolbox', X(10) + 1.0, Y(11) - 3.4, 0, .7, 1, tris=700); [droop('rubb
 
 # ---------- where monsters can walk: one square metre at a time, and which sides are open (1 north, 2 east, 4 south, 8 west) ---------
 W, H_ = NX * 4, NY * 4; nav = []
-ok = lambda c, r: cell(c // 4, r // 4) not in '.vSXK' and not any(x0 - .34 < c + .5 < x1 + .34 and y0 - .34 < -(r + .5) < y1 + .34 for x0, y0, x1, y1 in BLOCK)
+ok = lambda c, r: cell(c // 4, r // 4) not in '.vSXKMG' and not any(x0 - .34 < c + .5 < x1 + .34 and y0 - .34 < -(r + .5) < y1 + .34 for x0, y0, x1, y1 in BLOCK)
 G = [[ok(c, r) for c in range(W)] for r in range(H_)]
 def way(c, r, dc, dr):
     c2, r2 = c + dc, r + dr
@@ -665,7 +756,7 @@ LOOT = list(STASH); spots_ = [(c, r) for r in range(H_) for c in range(W) if G[r
 for c, r in spots_:
     if len(LOOT) < 30 + len(STASH) and all(math.hypot(c + .5 - p[0], -(r + .5) - p[1]) > (6 if cell(c // 4, r // 4) != 'h' else 11) for p in LOOT): LOOT.append((c + .5, -(r + .5), .3))
 print('loot', len(LOOT))
-json.dump({'loot': [g(p) for p in LOOT], 'vault': [g(p) for p in VAULT], 'cards': [g(p) for p in CARDS], 'nav': nav, 'rooms': PLAN, 'height': HGT, 'spots': {k: g(v) for k, v in SPOT.items()}, 'glows': [g(q) + [q[3]] for q in GLOWS], 'tanks': [[x, -y, b] for x, y, b in TANKS]}, open(os.path.join(OUT, 'map.json'), 'w'))
+json.dump({'loot': [g(p) for p in LOOT], 'vault': [g(p) for p in VAULT], 'shop': {k: g(v) for k, v in SHOPS.items()}, 'cards': [g(p) for p in CARDS], 'nav': nav, 'rooms': PLAN, 'height': HGT, 'spots': {k: g(v) for k, v in SPOT.items()}, 'glows': [g(q) + [q[3]] for q in GLOWS], 'tanks': [[x, -y, b] for x, y, b in TANKS]}, open(os.path.join(OUT, 'map.json'), 'w'))
 print('\n'.join(nav)); 
 if 'nav' in sys.argv: sys.exit()
 
@@ -696,7 +787,7 @@ shell.data.uv_layers.new(name='Light'); shell.data.uv_layers.active_index = 1; b
 # ---------- bake ----------
 S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.max_bounces = 5; S.cycles.diffuse_bounces = 4; S.cycles.sample_clamp_indirect = 3
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; bg = next((n for n in w.node_tree.nodes if n.type == 'BACKGROUND'), None) or w.node_tree.nodes.new('ShaderNodeBackground'); bg.inputs[0].default_value = (0, 0, 0, 1)
-N = 512 if QUICK else 1536; li = bpy.data.images.new('light', N, N, float_buffer=True, alpha=False)
+N = 640 if QUICK else 1792; li = bpy.data.images.new('light', N, N, float_buffer=True, alpha=False)
 for m in shell.data.materials: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = li; t.name = 'LM'; u = m.node_tree.nodes.new('ShaderNodeUVMap'); u.uv_map = 'Light'; u.name = 'LMU'; m.node_tree.links.new(u.outputs[0], t.inputs[0]); m.node_tree.nodes.active = t
 B = S.render.bake; B.use_pass_direct = B.use_pass_indirect = True; B.use_pass_color = False; B.margin = 6
 import time; t0 = time.time(); S.cycles.samples = 16 if QUICK else 48
@@ -762,8 +853,8 @@ me.polygons.foreach_set('material_index', new[mi].astype('i')); me.update()
 # cut it in quarters: the game skips the ones behind you
 QUART = []
 for qx in (0, 1):
-    for qy in (0, 1):
-        o = parts.copy(); o.data = parts.data.copy(); S.collection.objects.link(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.calc_center_median().x > 28) != bool(qx) or (f.calc_center_median().y < -28) != bool(qy)], context='FACES'); bm.to_mesh(o.data); bm.free(); o.name = 'parts%d%d' % (qx, qy); QUART.append(o)
+    for qy in (0, 1, 2):
+        o = parts.copy(); o.data = parts.data.copy(); S.collection.objects.link(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.calc_center_median().x > 28) != bool(qx) or (0 if f.calc_center_median().y > -28 else 1 if f.calc_center_median().y > -56 else 2) != qy], context='FACES'); bm.to_mesh(o.data); bm.free(); o.name = 'parts%d%d' % (qx, qy); QUART.append(o)
 for i in bpy.data.images:
     if i.name != 'light' and i.size[0] > 512 and not any(k in i.filepath for k in ('/made/', 'made')): i.scale(512, 512)
     elif 'signs' in i.filepath: pass
