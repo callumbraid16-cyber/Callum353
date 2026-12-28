@@ -48,29 +48,29 @@ export const reset=()=>M.forEach(m=>m.reset());
 function sees(m,q,far,cos){m.eye(_w);const d=_w.distanceTo(q.p);if(d>far)return false;_v.copy(q.p).sub(_w).setY(0).normalize();if(d>2.5&&_v.x*Math.sin(m.yaw)+_v.z*Math.cos(m.yaw)<cos)return false;return!blocked(_w,q.p)}
 function grab(m,L){const K=KIND[m.k];for(const q of L)if(Math.hypot(q.p.x-m.p.x,q.p.z-m.p.z)<K.reach&&q.p.y<K.up&&!blocked(m.eye(_w),q.p)){both({t:'got',u:q.u,k:m.k});m.st='wait';m.t=m.k===1?6:4;m.target='';m.goal=null;m.path=[];return true}return false}
 function longneck(m,L,dt){const fast=1+.05*(tune.level-1)+tune.rage*.14;if(m.st==='wait'){m.sp*=.9;if((m.t-=dt)<0)m.st='roam';return}
-  let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),heard=q.s>4.7&&d<10||q.talk&&d<13;if((d<bd)&&(sees(m,q,m.st==='chase'?26:17,m.st==='chase'?-.4:.25)||(heard&&m.st!=='chase'&&world.nav.path(m.p,q.p).length<16)||tune.rage>=1&&d<40)){bd=d;best=q}}
+  let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),heard=q.s>5.7&&d<10||q.talk&&d<13;if((d<bd)&&(sees(m,q,m.st==='chase'?26:17,m.st==='chase'?-.4:.25)||(heard&&m.st!=='chase'&&world.nav.path(m.p,q.p).length<16)||tune.rage>=1&&d<40)){bd=d;best=q}}
   if(best){if(m.st!=='chase'){m.st='chase';m.path=[]}m.target=best.u;m.last=best.p.clone().setY(0);m.lost=0}
-  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&m.lost<1.4)m.last.copy(q.p).setY(0);const there=m.go(m.last,5.5*fast,dt);if(m.lost>1.4&&(there||m.lost>7)||!q){m.st='look';m.t=4;m.target=''}else grab(m,L)}
+  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&m.lost<1.4)m.last.copy(q.p).setY(0);const there=m.go(m.last,6.1*fast,dt);if(m.lost>1.4&&(there||m.lost>7)||!q){m.st='look';m.t=4;m.target=''}else grab(m,L)}
   else if(m.st==='look'){m.sp*=.9;m.yaw+=Math.sin(m.t*2.2)*dt*1.7;if((m.t-=dt)<0){m.st='roam';m.goal=null}}
   else m.roam(1.7*fast,dt)}
 export const watched=(m,q)=>{_w.copy(m.p).setY(1.35);const d=_w.distanceTo(q.p);if(d>30)return false;_v.copy(_w).sub(q.p).divideScalar(d||1);return _v.dot(q.d)>(d<2.5?.35:.62)&&!blocked(q.p,_w)};
 function smiley(m,L,all,dt){m.watch=all.some(q=>!q.held&&watched(m,q));if(!tune.smiley){m.st='sleep';m.sp=0;return}if(m.st==='sleep'||m.st==='wait'){m.sp=0;if((m.t-=dt)<0)m.st='roam';return}
   if(m.watch){m.sp=0;m.st='stare';m.seenT+=dt;return}if(m.seenT>14){m.seenT=0;m.rest=9;m.goal=null}
   if((m.rest-=dt)>0){m.st='roam';m.roam(4,dt);return}let best=null,bd=26;for(const q of L){const d=q.p.distanceTo(m.p);if(d<bd){bd=d;best=q}}
-  if(best){m.st='chase';m.target=best.u;m.go(_v.copy(best.p).setY(0).clone(),(5.8+.25*tune.level+tune.rage*.6),dt);grab(m,L)}else{m.st='roam';m.seenT=0;m.roam(2,dt)}}
+  if(best){m.st='chase';m.target=best.u;m.go(_v.copy(best.p).setY(0).clone(),(6.3+.25*tune.level+tune.rage*.6),dt);grab(m,L)}else{m.st='roam';m.seenT=0;m.roam(2,dt)}}
 /* the three from the Monster Room */
 const waiting=(m,dt)=>{if(m.st!=='wait')return false;m.sp*=.9;if((m.t-=dt)<0)m.st='roam';return true};
 // a scream before the chase gives you a second to run
 const roar=(m,then,dt,t=.95)=>{if(m.st!=='scream')return false;m.sp=0;m.t-=dt;if(m.t<0)m.st=then;return true};
 // Gutcrawler: walking close by or running further off gives you away. Stand still and it loses you
-function gutcrawler(m,L,dt){if(waiting(m,dt)||roar(m,'chase',dt))return;const fast=1+.05*(tune.level-1)+tune.rage*.1;let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),r=q.s>5?18:q.s>2.4?9:q.talk?13:0;if(d<r&&d<bd&&world.nav.path(m.p,q.p).length<r*1.7){bd=d;best=q}}
+function gutcrawler(m,L,dt){if(waiting(m,dt)||roar(m,'chase',dt))return;const fast=1+.05*(tune.level-1)+tune.rage*.1;let best=null,bd=1e9;for(const q of L){const d=q.p.distanceTo(m.p),r=q.s>5.7?18:q.s>2.4?9:q.talk?13:0;if(d<r&&d<bd&&world.nav.path(m.p,q.p).length<r*1.7){bd=d;best=q}}
   if(best){m.last=best.p.clone().setY(0);m.lost=0;if(m.st!=='chase'){m.st='scream';m.t=.7;m.path=[];return}}
   if(grab(m,L))return;
-  if(m.st==='chase'){m.lost+=dt;if(m.go(m.last,5*fast,dt)&&m.lost>.6||m.lost>5){m.st='look';m.t=3.5;m.goal=null}}
+  if(m.st==='chase'){m.lost+=dt;if(m.go(m.last,5.6*fast,dt)&&m.lost>.6||m.lost>5){m.st='look';m.t=3.5;m.goal=null}}
   else if(m.st==='look'){m.sp*=.9;m.yaw+=Math.sin(m.t*3)*dt*2;if((m.t-=dt)<0)m.st='roam'}else m.roam(1.5*fast,dt)}
 // Ribmaw: waits like a statue, then one short charge. After that it is worn out for a while
 function ribmaw(m,L,dt){if(waiting(m,dt)||roar(m,'chase',dt))return;m.tired=(m.tired||0)-dt;
-  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&!blocked(m.eye(_w),q.p))m.last.copy(q.p).setY(0);const there=m.go(m.last,6.1+.15*tune.level+tune.rage*.5,dt);if(grab(m,L))return;if(!q||there||m.lost>5){m.st='look';m.t=4;m.tired=9;m.target='';m.goal=null}return}
+  if(m.st==='chase'){m.lost+=dt;const q=L.find(q=>q.u===m.target);if(q&&!blocked(m.eye(_w),q.p))m.last.copy(q.p).setY(0);const there=m.go(m.last,6.9+.15*tune.level+tune.rage*.5,dt);if(grab(m,L))return;if(!q||there||m.lost>5){m.st='look';m.t=4;m.tired=9;m.target='';m.goal=null}return}
   if(m.tired<0)for(const q of L)if(sees(m,q,9.5,-.3)){m.st='scream';m.t=.95;m.target=q.u;m.last=q.p.clone().setY(0);m.lost=0;m.path=[];m.yaw=Math.atan2(q.p.x-m.p.x,q.p.z-m.p.z);return}
   if(m.st==='look'){m.sp*=.9;if((m.t-=dt)<0){m.st='roam';m.goal=null}return}
   // move to a new room, then stand there
