@@ -50,7 +50,7 @@ inn.ell((-.045, -.04, 1.56), (.085, .06, .05), 'liver', 'chest', .01, rot=(0, .3
 path = [(.06, -.03, 1.5), (-.05, -.08, 1.47), (.05, -.1, 1.44), (-.06, -.06, 1.41), (.04, -.12, 1.38), (-.05, -.13, 1.35), (.05, -.08, 1.31), (-.03, -.15, 1.29)]
 inn.seg([(p, .024 + .003 * math.sin(i * 7)) for i, p in enumerate(path)], 'gut', 'hips', .006, n=5)
 GB = ['hips', 'gut1', 'gut2', 'gut2', 'gut1', 'hips']
-for x, low, r, sd in ((-.13, .74, .022, 0), (.1, .92, .021, 1), (-.02, 1.06, .024, 2), (.15, 1.1, .02, 4)):
+for x, low, r, sd in ((-.14, .74, .022, 0), (-.09, .93, .022, 3), (.13, .86, .021, 1), (.16, 1.1, .02, 4)):
     top = 1.36; P = []; bn = []
     for i in range(13): t = i / 12; z = top - (top - low) * math.sin(math.pi * t); P.append((((x + (t - .5) * (.2 - x) + .02 * math.sin(i * 2.3 + sd)) * (.22 + .78 * math.sin(math.pi * t) ** .8), -.12 - .13 * math.sin(math.pi * t) ** .6 - .015 * math.cos(i * 1.9), z), r * (1 + .16 * math.sin(i * 2.9))))
     zc = [p[0][2] for p in P]; bn = ['gut1' if z > 1.1 else 'gut2' if z > .82 else 'gut3' for z in zc[:-1]]; inn.seg(P, 'gut', bn, .006, n=5)

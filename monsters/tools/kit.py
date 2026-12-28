@@ -94,7 +94,7 @@ class Hard:
         for a in J:
             for i in range(n): b = i / n * math.tau; s.v.append(c + (look * math.cos(a) + (x * math.cos(b) + y * math.sin(b)) * math.sin(a)) * r); s.c.append(iris if a < .27 else white if a < 1 else (.012, .002, .001)); s.b.append(bone)
         for j in range(len(J) - 1):
-            for i in range(n): s.f.append([o + j * n + i, o + j * n + (i + 1) % n, o + j * n + n + (i + 1) % n, o + j * n + n + i])
+            for i in range(n): s.f.append([o + j * n + n + i, o + j * n + n + (i + 1) % n, o + j * n + (i + 1) % n, o + j * n + i])
 # ---------- a rotten head. units: a real skull, face to -y; X puts it where it goes ----------
 def head(P, H, E, X, hb='head', jb='jaw', gape=.6, seed=1, half=1, mat='skin', long=1., eyes=True, teeth=1., tongue=True, iris=(1., .1, .02), skull=True):
     """half: which side still has its face (1, -1 or 0 for none, 2 for both). P: Part, H: teeth, E: eyes"""
@@ -276,7 +276,7 @@ class Rig:
             e = hb + box['b'] @ v; return (e - ha).rotation_difference(g - ha).to_matrix().to_4x4()
         D[a] = A; D[b] = lambda up, X: box['b'].to_matrix().to_4x4()
         if c: D[c] = lambda up, X: up.to_quaternion().inverted().to_matrix().to_4x4() @ (turn or M())
-def export(A, body, name, out, lite=9000):
+def export(A, body, name, out, lite=16000):
     def go(f, q):
         bpy.ops.object.select_all(action='DESELECT'); A.select_set(True); [c.select_set(True) for c in A.children]; bpy.context.view_layer.objects.active = A
         bpy.ops.export_scene.gltf(filepath=os.path.join(out, f), export_format='GLB', use_selection=True, export_image_format='JPEG', export_image_quality=q, export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True, export_vertex_color='NONE', export_def_bones=False); log(f, os.path.getsize(os.path.join(out, f)) // 1024, 'KB')

@@ -151,7 +151,7 @@ Three gory monsters made in Blender, ready to drop into any of the games. Open `
 - **Ribmaw** (2.7 m): its chest has split open. The ribs bite, the heart beats and the guts swing.
 - **Gutcrawler** (1.4 m high, over 2 m long): a body snapped over backwards. It runs on six hands with its head upside down and drags its insides.
 - **The Choir** (2.3 m): people melted into one body, with four screaming heads, a mouth in the belly and a hammer of bones for an arm.
-- **Files:** `ribmaw.glb`, `gutcrawler.glb` and `choir.glb` for computers (about 25,000 to 35,000 triangles), and `_lite.glb` ones for Quest and phones (about 10,000). Metres, feet at 0, facing +z. The eyes are a separate glowing material (`..._eyes`).
+- **Files:** `ribmaw.glb`, `gutcrawler.glb` and `choir.glb` for computers (about 25,000 to 35,000 triangles), and `_lite.glb` ones for Quest and phones (about 16,000 to 20,000). Metres, feet at 0, facing +z. The eyes are a separate glowing material (`..._eyes`).
 - **Animations in every file:** `idle`, `walk`, `run` (these loop), `attack` and `scream` (play once). They walk on the spot, so the game moves them.
 - **Controls in VR:** left stick walks, right stick turns, trigger changes the animation, grip or A picks the next monster.
 - **Rebuild:** `pip install bpy==5.3.1 scikit-image`, then `python3 monsters/tools/ribmaw.py monsters` (also `gutcrawler.py` and `choir.py`), about five minutes each. Add `quick look` for rough pictures only. `kit.py` has the shapes, the flesh, bone and blood surfaces, the skeleton and the animation tools.

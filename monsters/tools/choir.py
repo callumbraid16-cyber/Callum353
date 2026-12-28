@@ -96,4 +96,4 @@ def scream(u, t, D):   # every mouth at once, the belly last and widest
     D['armL'] = rot(-.2 * g, -.3 * g); D['foreL'] = rot(-.35 * g); D['armR'] = rot(-.3 * g, .55 * g); D['foreR'] = rot(-.7 * g); D['fingR'] = rot(.4 * g + .06 * j); feet(D)
 rig.clip('idle', 4, idle); rig.clip('walk', 1.8, gait(.19, .1, .08, 1.8, .7)); rig.clip('run', 1., gait(.29, .16, .24, 1., 1.3)); rig.clip('attack', 2.2, attack, loop=False); rig.clip('scream', 2.6, scream, loop=False); log('clips')
 if 'look' in sys.argv: look(A, OUT, NAME, [('front', 14, 1.4, 4.6, 1.12, 'idle', .5), ('back', 150, 1.7, 4.8, 1.12, 'walk', .4), ('close', -8, 1.75, 2.2, 1.55, 'idle', 1), ('attack', 48, 1.3, 5.6, 1.35, 'attack', .85), ('scream', -25, 1., 4.8, 1.15, 'scream', 1.2)][:3 if quick else 9], samples=16 if quick else 48)
-if not quick: export(A, BO, NAME, OUT)
+if not quick: export(A, BO, NAME, OUT, 19000)
