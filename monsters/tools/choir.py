@@ -65,7 +65,7 @@ for i, (nm, hb, jb, X, kw) in enumerate((('head', 'head', 'jaw', M.Translation((
     h = Part(nm, .0042, 4200 if i == 0 else 2600, lambda p, i=i: fbm(p, 12, 40 + i) - .1, 1.45 if i == 0 else 1.2, .55); head(h, teeth, eyes, X, hb=hb, jb=jb, long=1.15, **kw); hs.append(h)
     if i: # skin stretched from the big body up round the stolen head
         for j in range(8): a = j / 8 * TAU; p = X @ V((c_(a) * .075, .045 + s_(a) * .03, -.03 + .1 * s_(a))); o = X @ V((c_(a) * .1, .12, -.05 + .12 * s_(a))); h.seg([(p, .012), (o, .026)], (K, 'meat')[j % 3 == 0], hb, .03)
-A, BO = build(NAME, [body, inn] + hs, [teeth], eyes, B, OUT, -.02, quick=quick); rig = Rig(A, B)
+A, BO = build(NAME, [body, inn] + hs, [teeth], eyes, B, OUT, .05, quick=quick); rig = Rig(A, B)
 FT = {s: V((q * .33, .1, .12)) for s, q in S2}
 def common(D, t, open_=0., wild=1., sing=.3):
     h = max(0, s_(t * TAU)) ** 6 + .5 * max(0, s_(t * TAU - .9)) ** 6; D['heart'] = M.Scale(1 + .2 * h, 4); D['belly'] = rot(open_); D['gut1'] = rot(.07 * s_(t * TAU / 2) * wild - open_ * .7, .09 * s_(t * TAU / 4) * wild); D['gut2'] = rot(.1 * s_(t * TAU / 2 - .8) * wild, .13 * s_(t * TAU / 4 - .7) * wild); D['tongue'] = rot(.12 * s_(t * TAU / 2))

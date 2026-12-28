@@ -57,7 +57,7 @@ hd = Part('head', .0036, 5200, lambda p: fbm(p, 13, 14) - .02, 1.5, .55); HX = M
 hd.seg([((0, -.84, .87), .022), ((.01, -.93, .9), .022), ((.02, -.99, .85), .018), ((.03, -1.0, .74), .014), ((.02, -1.0, .62), .009), ((.03, -1.02, .53), .004)], 'tongue', ['jaw', 'tongue', 'tongue'], .008, n=4)
 for j in range(46):   # long wet hair, hanging because the head is upside down
     a = R.uniform(-.2, math.pi + .2); r = R.uniform(.5, 1); x, y = c_(a) * .1 * r, -.81 + s_(a) * .12 * r; L = R.uniform(.16, .34); hd.seg([((x, y, .6), .006), ((x * 1.15 + R.normal(0, .012), y + .01, .55 - L * .35), .0048), ((x * 1.0 + R.normal(0, .025), y + R.normal(0, .02), .56 - L), .0022)], 'pit', 'head', .005, n=2)
-A, BO = build(NAME, [body, inn, rb, hd], [teeth], eyes, B, OUT, -.02, quick=quick); rig = Rig(A, B)
+A, BO = build(NAME, [body, inn, rb, hd], [teeth], eyes, B, OUT, .05, quick=quick); rig = Rig(A, B)
 def common(D, t, op=0., drag=1.):
     h = max(0, s_(t * TAU * 1.5)) ** 6; D['heart'] = M.Scale(1 + .2 * h, 4); D['lungs'] = M.Scale(1 + .05 * s_(t * TAU), 4); D['tongue'] = rot(.2 * s_(t * TAU + 1), .25 * s_(t * TAU / 2))
     for i, g in enumerate(('gut1', 'gut2', 'gut3', 'gut4')): D[g] = rot(0, 0, (.05 + .07 * i) * drag * s_(t * TAU / 2 - i * .9))

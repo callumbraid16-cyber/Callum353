@@ -19,8 +19,8 @@ def fbm(p, k, s=0, o=4): return sum(noise(p, k * 2 ** j, s + j) * .5 ** j for j 
 def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 # ---------- what things are made of: colour (linear), muscle strings, bone, slime, skin, roughness, blood ----------
-MAT = {'skin': ((.33, .235, .19), 0, 0, 0, 1, .5, .12), 'dead': ((.25, .235, .2), 0, 0, 0, 1, .52, .1), 'pale': ((.42, .32, .28), 0, 0, 0, 1, .46, .12), 'meat': ((.27, .022, .016), 1, 0, 0, 0, .33, .35),
-       'raw': ((.16, .009, .008), .5, 0, .4, 0, .25, .6), 'bone': ((.52, .43, .28), 0, 1, 0, 0, .5, .3), 'gut': ((.42, .15, .115), 0, 0, 1, 0, .2, .2), 'heart': ((.3, .018, .02), .35, 0, 1, 0, .2, .2),
+MAT = {'skin': ((.25, .17, .135), 0, 0, 0, 1, .5, .12), 'dead': ((.19, .175, .145), 0, 0, 0, 1, .52, .1), 'pale': ((.3, .22, .19), 0, 0, 0, 1, .46, .12), 'meat': ((.27, .022, .016), 1, 0, 0, 0, .33, .35),
+       'raw': ((.16, .009, .008), .5, 0, .4, 0, .25, .6), 'bone': ((.38, .3, .18), 0, 1, 0, 0, .5, .3), 'gut': ((.42, .15, .115), 0, 0, 1, 0, .2, .2), 'heart': ((.3, .018, .02), .35, 0, 1, 0, .2, .2),
        'lung': ((.4, .13, .125), 0, 0, 1, 0, .28, .22), 'liver': ((.13, .016, .012), 0, 0, 1, 0, .16, .1), 'fat': ((.5, .34, .13), 0, 0, 1, 0, .3, .3), 'tongue': ((.3, .035, .04), .2, 0, 1, 0, .2, .2), 'vein': ((.13, .012, .03), 0, 0, 1, 0, .2, .1), 'pit': ((.02, .002, .002), 0, 0, 0, 0, .5, .3)}
 class Prim:
     def __init__(s, mat, bone, k, cut): s.mat, s.bone, s.k, s.cut = mat, bone, k, cut
@@ -61,7 +61,7 @@ class Part:
             g = np.stack(np.meshgrid(*[lo[i] + h * np.arange(a[i], b[i]) for i in range(3)], indexing='ij'), -1); e = p.d(g); z = (slice(a[0], b[0]), slice(a[1], b[1]), slice(a[2], b[2])); d = D[z]; k = max(p.k, 1e-5)
             if p.cut: q = np.maximum(k - np.abs(d + e), 0) / k; D[z] = np.maximum(d, -e) + q * q * k / 4
             else: q = np.maximum(k - np.abs(d - e), 0) / k; D[z] = np.minimum(d, e) - q * q * k / 4
-        v, f, _, _ = marching_cubes(D, 0., spacing=(h,) * 3); return v + lo, f[:, ::-1]
+        v, f, _, _ = marching_cubes(D, 0., spacing=(h,) * 3); return v + lo, f
     def attrs(s, p, bones=None):
         """what is at each point: material mix, muscle direction, bone weights"""
         n = len(p); best = np.full(n, 1e3); near = []
@@ -182,7 +182,7 @@ def flesh(blood):
     # blood pools in the creases and runs down
     st = N.new('ShaderNodeMapping'); st.inputs['Scale'].default_value = (1, 1, .16); L(pos, st.inputs['Vector']); run = noi(34, st.outputs[0], 3, .2); spl = noi(11, det=7)
     b = ma('ADD', ma('MULTIPLY', blo, .75), ma('ADD', ma('MULTIPLY', ma('SUBTRACT', 1., ao), .3), ma('ADD', ma('MULTIPLY', run, .55), ma('MULTIPLY', spl, .75)))); b = rng(b, 1.16 - blood, 1.23 - blood)
-    c = mix(ma('MULTIPLY', b, .9), c, mix(rng(n2, .35, .65), (.075, .002, .002), (.17, .004, .003))); c = mix(1., c, ma('MULTIPLY_ADD', ao, .8, .2), 'MULTIPLY')
+    c = mix(ma('MULTIPLY', b, .9), c, mix(rng(n2, .35, .65), (.075, .002, .002), (.17, .004, .003))); c = mix(1., c, ma('MULTIPLY_ADD', ao, .9, .1), 'MULTIPLY')
     ro = ma('ADD', rough, ma('MULTIPLY', ma('SUBTRACT', n2, .5), .35)); ro = ma('ADD', ma('MULTIPLY', ro, ma('SUBTRACT', 1., b)), ma('MULTIPLY', b, .22), cl=True)
     H = [(skin, pores, .35), (skin, rng(wr, 0, .12), .35), (skin, vein, .7), (skin, n2, .5), (fib, fn, 1.7), (fib, fn2, 1.1), (slick, vein2, .7), (slick, n2, .8), (bone, n3, .35), (bone, n2, .8)]; h = None
     for k, x, g in H: e = ma('MULTIPLY', ma('MULTIPLY', k, x), g); h = e if h is None else ma('ADD', h, e)

@@ -72,7 +72,7 @@ hd = Part('head', .0036, 5200, lambda p: fbm(p, 14, 4) + .05, 1.5, .55); head(hd
 # strings of hair left on the scalp are thin, wet rags
 for j in range(9): a = R.uniform(-2.2, .4); x, y = math.cos(a) * .1, -.27 - math.sin(a) * .11; hd.seg([((x * .8, y, 2.52), .006), ((x * 1.25, y + .02, 2.42), .005), ((x * 1.3, y + .03, 2.3 - .1 * R.random()), .002)], 'pit', 'head', .006, n=3)
 
-A, BO = build(NAME, [body, inn, rb, hd], [teeth], eyes, B, OUT, -.02, quick=quick); rig = Rig(A, B); s_, c_ = math.sin, math.cos; TAU = math.tau
+A, BO = build(NAME, [body, inn, rb, hd], [teeth], eyes, B, OUT, .05, quick=quick); rig = Rig(A, B); s_, c_ = math.sin, math.cos; TAU = math.tau
 def common(D, t, beat=8, open_=0., w=1.):
     h = max(0, s_(t * beat)) ** 6 + .5 * max(0, s_(t * beat - .9)) ** 6; D['heart'] = M.Scale(1 + .2 * h, 4); D['gut1'] = rot(.06 * s_(t * TAU / 2) * w, .1 * s_(t * TAU / 4) * w); D['gut2'] = rot(.09 * s_(t * TAU / 2 - .8) * w, .12 * s_(t * TAU / 4 - .7) * w); D['gut3'] = rot(.12 * s_(t * TAU / 2 - 1.6) * w, .16 * s_(t * TAU / 4 - 1.4) * w); D['tongue'] = rot(.15 * s_(t * TAU / 2 + 1), .2 * s_(t * TAU / 4 + 2))
     for s, q in S2: D['rib' + s] = rot(z=q * open_)
