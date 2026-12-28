@@ -139,14 +139,14 @@ A Gorilla Tag style horror game set in an abandoned lab, for VR, computer and ph
 - **Be the Monster:** the red door. Whoever walks in hunts everyone else for two minutes, and apes run by the game fill in when there are few players. Both modes are in `lab/js/modes.js`.
 - **Playing with friends:** everyone types the same room code on the computer. Its NAME and COLOR tabs change what friends see. The first player in the room runs the monsters, and the next one takes over if they leave. Rooms use `ravine/net.js`.
 - **Moving:** in VR the left stick walks and A jumps, and you can still push off everything with your hands. On a computer: WASD, Shift to run, and hold Space against a wall to climb it. Speeds are in `lab/js/player.js`.
-- **The monsters:** Longneck hunts by sight and hears you run. With the mic on it also hears you talk. Smiley wakes up the first time you recycle and only moves while nobody is looking at it.
+- **The monsters:** Longneck hunts by sight and hears you run. With the mic on it also hears you talk. Smiley wakes up the first time you recycle and only moves while nobody is looking at it. Gutcrawler is blind and goes by noise, so stand still. Ribmaw joins on floor 2: it waits in a room, screams and makes one short charge. The Choir joins on floor 3: slow, but it always knows where you are, and its scream calls Longneck. Those three come from `monsters/`, load after the game has started, and are set up in `KIND` in `lab/js/monsters.js`. In the sandbox all five come out when you let the monsters out.
 - **The map:** built and lit in Blender by `lab/tools/map.py`. `PLAN` at the top is the floor plan, one letter for each 4 m square. It writes `facility.glb`, `light.webp` (the baked light on walls, floors and ceilings) and `map.json` (where things are and where monsters can walk). The monsters come from `lab/tools/monsters.py`.
 - **Rebuild it:** `pip install bpy pillow scipy`, then in `lab/tools` run `python fetch.py KITS` and `python map.py KITS OUT`, and copy what is in `OUT` to `lab/`. Add `quick` for a rough one-minute version.
 - **Credits:** props and textures are CC0 from [Poly Haven](https://polyhaven.com). The movement follows the rules of Another Axiom's GorillaLocomotion (MIT).
 
 # Monster Room
 
-Three gory monsters made in Blender, ready to drop into any of the games. Open `monsters/` over `https://` to look at them on a screen or in VR.
+Three gory monsters made in Blender, used in Sublevel 9 and ready to drop into the other games. Open `monsters/` over `https://` to look at them on a screen or in VR.
 
 - **Ribmaw** (2.7 m): its chest has split open. The ribs bite, the heart beats and the guts swing.
 - **Gutcrawler** (1.4 m high, over 2 m long): a body snapped over backwards. It runs on six hands with its head upside down and drags its insides.
