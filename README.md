@@ -143,3 +143,15 @@ A Gorilla Tag style horror game set in an abandoned lab, for VR, computer and ph
 - **The map:** built and lit in Blender by `lab/tools/map.py`. `PLAN` at the top is the floor plan, one letter for each 4 m square. It writes `facility.glb`, `light.webp` (the baked light on walls, floors and ceilings) and `map.json` (where things are and where monsters can walk). The monsters come from `lab/tools/monsters.py`.
 - **Rebuild it:** `pip install bpy pillow scipy`, then in `lab/tools` run `python fetch.py KITS` and `python map.py KITS OUT`, and copy what is in `OUT` to `lab/`. Add `quick` for a rough one-minute version.
 - **Credits:** props and textures are CC0 from [Poly Haven](https://polyhaven.com). The movement follows the rules of Another Axiom's GorillaLocomotion (MIT).
+
+# Monster Room
+
+Three gory monsters made in Blender, ready to drop into any of the games. Open `monsters/` over `https://` to look at them on a screen or in VR.
+
+- **Ribmaw** (2.7 m): its chest has split open. The ribs bite, the heart beats and the guts swing.
+- **Gutcrawler** (1.4 m high, over 2 m long): a body snapped over backwards. It runs on six hands with its head upside down and drags its insides.
+- **The Choir** (2.3 m): people melted into one body, with four screaming heads, a mouth in the belly and a hammer of bones for an arm.
+- **Files:** `ribmaw.glb`, `gutcrawler.glb` and `choir.glb` for computers (about 25,000 to 35,000 triangles), and `_lite.glb` ones for Quest and phones (about 10,000). Metres, feet at 0, facing +z. The eyes are a separate glowing material (`..._eyes`).
+- **Animations in every file:** `idle`, `walk`, `run` (these loop), `attack` and `scream` (play once). They walk on the spot, so the game moves them.
+- **Controls in VR:** left stick walks, right stick turns, trigger changes the animation, grip or A picks the next monster.
+- **Rebuild:** `pip install bpy==5.3.1 scikit-image`, then `python3 monsters/tools/ribmaw.py monsters` (also `gutcrawler.py` and `choir.py`), about five minutes each. Add `quick look` for rough pictures only. `kit.py` has the shapes, the flesh, bone and blood surfaces, the skeleton and the animation tools.

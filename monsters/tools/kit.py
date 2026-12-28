@@ -87,12 +87,12 @@ class Hard:
         for j in range(seg - 1):
             for i in range(n): s.f.append([o + j * n + i, o + j * n + (i + 1) % n, o + j * n + n + (i + 1) % n, o + j * n + n + i])
         for i in range(n): s.f.append([o + (seg - 1) * n + i, o + (seg - 1) * n + (i + 1) % n, o + seg * n])
-    def ball(s, c, r, bone, look=(0, -1, 0), iris=(.5, .02, .01), white=(.022, .006, .005), n=10):
+    def ball(s, c, r, bone, look=(0, -1, 0), iris=(.5, .02, .01), white=(.004, .0012, .001), n=10):
         c, look = V(c), V(look).normalized()
         if s.X is not None: c = s.X @ c; look = s.X.to_quaternion() @ look; r *= s.X.to_scale().x
         x = look.orthogonal().normalized(); y = look.cross(x); o = len(s.v); J = [0, .12, .24, .3, .5, .62, .9, 1.3, 2., 2.6]
         for a in J:
-            for i in range(n): b = i / n * math.tau; s.v.append(c + (look * math.cos(a) + (x * math.cos(b) + y * math.sin(b)) * math.sin(a)) * r); s.c.append(iris if a < .27 else white if a < 1 else (.05, .004, .003)); s.b.append(bone)
+            for i in range(n): b = i / n * math.tau; s.v.append(c + (look * math.cos(a) + (x * math.cos(b) + y * math.sin(b)) * math.sin(a)) * r); s.c.append(iris if a < .27 else white if a < 1 else (.012, .002, .001)); s.b.append(bone)
         for j in range(len(J) - 1):
             for i in range(n): s.f.append([o + j * n + i, o + j * n + (i + 1) % n, o + j * n + n + (i + 1) % n, o + j * n + n + i])
 # ---------- a rotten head. units: a real skull, face to -y; X puts it where it goes ----------
