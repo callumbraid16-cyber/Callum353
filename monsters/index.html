@@ -19,10 +19,10 @@ const S=new T.Scene();S.background=new T.Color(0x07080a);S.fog=new T.FogExp2(0x0
 const size=()=>{if(R.xr.isPresenting)return;R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
 // a small lit room in a box, so wet flesh has something to reflect
 {const e=new T.Scene(),b=(c,k,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k)}));m.position.set(x,y,z);e.add(m)};
- const r=new T.Mesh(new T.BoxGeometry(12,6,12),new T.MeshBasicMaterial({color:0x101317,side:T.BackSide}));e.add(r);b(0xfff0d8,9,-3,2.8,3,2,.1,2);b(0x9fc0ff,7,3,2.4,-4,3,1,.1);b(0xff3a20,3,5.5,0,1,.1,2,2);const p=new T.PMREMGenerator(R);S.environment=p.fromScene(e,.03).texture;S.environmentIntensity=.55}
-const floor=new T.Mesh(new T.CircleGeometry(16,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x24201d,roughness:.7}));floor.receiveShadow=true;S.add(floor);
+ const r=new T.Mesh(new T.BoxGeometry(12,6,12),new T.MeshBasicMaterial({color:0x101317,side:T.BackSide}));e.add(r);b(0xfff0d8,9,-3,2.8,3,2,.1,2);b(0x9fc0ff,7,3,2.4,-4,3,1,.1);b(0xff3a20,3,5.5,0,1,.1,2,2);const p=new T.PMREMGenerator(R);S.environment=p.fromScene(e,.03).texture;S.environmentIntensity=.28}
+const floor=new T.Mesh(new T.CircleGeometry(16,48).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x1a1715,roughness:.7}));floor.receiveShadow=true;S.add(floor);
 const lamp=(c,i,x,y,z,sh)=>{const l=new T.SpotLight(c,i,16,.75,.6,1.6);l.position.set(x,y,z);l.target.position.set(x*.3,1,0);if(sh&&!lite){l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0004;l.shadow.normalBias=.02}S.add(l,l.target)};
-lamp(0xfff0dc,260,-2.5,4.6,6.5,1);lamp(0xfff0dc,90,5,3.5,6);lamp(0x9db8ff,60,1,5,-5.5);lamp(0xff5a3a,14,-6,1.2,-2);
+lamp(0xffe2bd,75,-2.5,4.6,6.5,1);lamp(0xffe2bd,12,5,3.5,6);lamp(0x8fb0ff,75,1,5,-5.5);lamp(0xff3a1c,16,-6,1.2,-2);
 const M=[];let sel=0,act='idle';
 const play=(m,n)=>{const a=m.clips[n];if(m.now===a){a.reset();return}a.reset().fadeIn(.2).play();m.now?.fadeOut(.2);m.now=a};
 function set(n){act=n;M.forEach((m,i)=>i===sel||n==='idle'?play(m,n):0);paint()}
