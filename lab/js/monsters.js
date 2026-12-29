@@ -1,7 +1,7 @@
 // The things that live down here. The first player in a room moves them and everyone else follows.
 // Rawback sees you or hears you run, beats its chest and runs you down. Hush only moves when nobody is looking at it.
 // Gutcrawler is blind and goes by the noise you make. Ribmaw stands in a room and charges if you come close. The Choir is slow but always knows where you are.
-import {T,V,cl,lerp,scene,camera,renderer,load,lit,lite,wrap,rnd,pick,U} from './core.js';import {world,blocked,lightAt,roomAt,far} from './world.js';
+import {T,V,cl,lerp,glowDot,scene,camera,renderer,load,lit,lite,wrap,rnd,pick,U} from './core.js';import {world,blocked,lightAt,roomAt,far} from './world.js';
 import {play} from './audio.js';import {net,both} from './state.js';import {P,buzz} from './player.js';import {players} from './party.js';
 const _c=new T.Color(),_v=V(),_w=V();
 export const tune={rage:0,awake:false,calm:0,level:1,all:false};       // set by main.js
@@ -13,8 +13,11 @@ export const KIND=[
   {f:'gutcrawler',size:.85,reach:1.3,up:2.2,eye:.8,floor:1,walk:.45,run:1.8,far:1.28,high:.6,step:'scrape',voice:'rattle'},
   {f:'ribmaw',size:1,reach:1.15,up:3.4,eye:2.3,floor:2,walk:.75,run:2,far:.72,high:2.24,step:'stomp',voice:'gurgle'},
   {f:'choir',size:.95,reach:1.45,up:3.2,eye:1.7,floor:3,walk:.35,run:.9,far:1.25,high:1.72,step:'stomp',voice:'wail'}];
+// a glow over every eye, so that in the dark the eyes are what you see first
+const spots=(A,n)=>{const L=[],p=V();for(let i=0;i<n;i++){p.fromBufferAttribute(A,i);let c=L.find(c=>c.o.distanceTo(p)<.075);if(!c)L.push(c={o:p.clone(),s:V(),n:0,i});c.s.add(p);c.n++}return L.filter(c=>c.n>9).map(c=>({p:c.s.divideScalar(c.n),i:c.i}))};
+const shine=k=>{const s=glowDot(k===1?0xcfe0ff:0xff5a1c,.17,.75);s.material.fog=false;return s};
 class GoreRig{
-  constructor(g,K){this.K=K;this.b={};this.mats=[];this.g=new T.Group();this.g.visible=false;const root=g.scene;root.scale.setScalar(K.size);this.g.add(root);root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;m.metalness=0;m.color.setScalar(/_eyes$/.test(m.name)?1:.6);if(/_eyes$/.test(m.name))return;if(lite)m.normalMap=null;lit(m);this.mats.push(m)});
+  constructor(g,K){this.K=K;this.b={};this.mats=[];this.g=new T.Group();this.g.visible=false;const root=g.scene;root.scale.setScalar(K.size);this.g.add(root);root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;m.metalness=0;m.color.setScalar(/_eyes$/.test(m.name)?1:.6);if(/_eyes$/.test(m.name)){const g=o.geometry.attributes;for(const e of spots(g.position,g.position.count)){const j=g.skinIndex.getX(e.i),s=shine(KIND.indexOf(K));s.position.copy(e.p.applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[j]));o.skeleton.bones[j].add(s)}return}if(lite)m.normalMap=null;lit(m);this.mats.push(m)});
     this.mix=new T.AnimationMixer(root);this.a={};for(const c of g.animations){const a=this.a[c.name]=this.mix.clipAction(c);if(/attack|scream/.test(c.name)){a.setLoop(T.LoopOnce);a.clampWhenFinished=true}}this.now=this.a.idle.play();this.busy=0;this.mix.update(Math.random()*3);scene.add(this.g)}
   play(n,sp=1){const a=this.a[n];if(!a)return;a.timeScale=sp;if(this.now===a)return;a.reset();a.timeScale=sp;a.fadeIn(.18).play();this.now?.fadeOut(.18);this.now=a}
   once(n,sp=1){const a=this.a[n];if(!a)return;if(this.now===a)a.reset();else this.play(n,sp);this.busy=a.getClip().duration/sp-.15}
@@ -40,10 +43,10 @@ export async function build(){M=KIND.map((_,k)=>new Monster(k,null,world.spots[k
   // they arrive a little later, so the game can start without waiting for them
   for(const m of M)load(`../monsters/${KIND[m.k].f}${lite?'_lite':''}.glb?v=1`).then(async g=>{const K=KIND[m.k],r=new GoreRig(g,K),st=await statue(r,K.stand);zoo[m.k].add(st);await renderer.compileAsync?.(r.g,camera,scene).catch(()=>{});m.rig=r}).catch(e=>console.warn('A monster did not load',e))}
 // a copy that is frozen in one pose, for the shop. No bones, so it costs next to nothing
-export const zoo=KIND.map(()=>new T.Group());
+export {shine};export const zoo=KIND.map(()=>new T.Group());
 async function statue(r,[clip,at]=['idle',.5]){const a=r.a[clip],G=new T.Group(),p=V(),q=V(),n=V();r.mix.stopAllAction();a.reset().play();const L=[];r.g.traverse(o=>{if(o.isSkinnedMesh)L.push(o)});a.time=at;r.mix.update(0);r.g.updateMatrixWorld(true);
   for(const o of L){const g=o.geometry,A=g.attributes,N=A.position.count,P_=new Float32Array(N*3),Q=new Float32Array(N*3);for(let i=0;i<N;i++){if(i%3000===2999)await new Promise(f=>setTimeout(f));p.fromBufferAttribute(A.position,i);n.fromBufferAttribute(A.normal,i);q.copy(p).addScaledVector(n,.01);o.applyBoneTransform(i,p);o.applyBoneTransform(i,q);p.applyMatrix4(o.matrixWorld);q.applyMatrix4(o.matrixWorld).sub(p).normalize();p.toArray(P_,i*3);q.toArray(Q,i*3)}
-    const h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(P_,3));h.setAttribute('normal',new T.BufferAttribute(Q,3));h.setAttribute('uv',A.uv);h.setIndex(g.index);const m=o.material.clone();if(!/_eyes$/.test(m.name)){m.userData={amb:{value:new T.Color(.62,.58,.54)}};lit(m,{glow:.04})}G.add(new T.Mesh(h,m))}
+    const h=new T.BufferGeometry();h.setAttribute('position',new T.BufferAttribute(P_,3));h.setAttribute('normal',new T.BufferAttribute(Q,3));h.setAttribute('uv',A.uv);h.setIndex(g.index);const m=o.material.clone();if(!/_eyes$/.test(m.name)){m.userData={amb:{value:new T.Color(.62,.58,.54)}};lit(m,{glow:.04})}G.add(new T.Mesh(h,m));if(/_eyes$/.test(m.name))G.eyes=spots(h.attributes.position,N).map(e=>e.p)}
   r.mix.stopAllAction();r.now=r.a.idle.reset().play();r.mix.update(Math.random()*3);return G}
 export const reset=()=>M.forEach(m=>m.reset());
 /* ---------- thinking (only on the leader's device) ---------- */
@@ -89,13 +92,15 @@ net.on.ms=d=>{if(net.lead()||!Array.isArray(d.m))return;d.m.slice(0,5).forEach((
 /* ---------- how they look and sound (on everybody's device) ---------- */
 // off: nothing walks about. pup: a player is the monster, {k: which model, c: its colour, q: where they are, me: it is you}
 export const mode={off:false,pup:null};let scare=null,drone=null,old=[];
-export const caughtBy=k=>{scare={k,t:0};play('scream',{g:k?.75:1,r:k===1?1.25:k===4?.6:k?1:.8});play(KIND[k].voice||'rattle',{g:1});const R=M[k].rig;if(R){R.busy=0;if(k!==2)R.once('scream',1.5)}buzz(1,400)};
+export const caughtBy=k=>{scare={k,t:-LEAD};buzz(.3,150)};
+// the lights go, there is a moment of nothing, and then it is in your face
+const LEAD=.24;const hit=k=>{play('sting',{g:1});play('scream',{g:k?.75:1,r:k===1?1.25:k===4?.6:k?1:.8});play(KIND[k].voice||'rattle',{g:1});const R=M[k].rig;if(R){R.busy=0;if(k!==2)R.once('scream',1.5)}buzz(1,400)};
 // everyone sees it bite when somebody else is caught
 export const strike=k=>M[k]?.rig?.once('attack');
 export function tick(dt){const U_=mode.pup;if(U_){const m=M[U_.k],q=U_.q;if(q){m.p.set(q.p.x,Math.max(0,q.p.y-1.25),q.p.z);const s=q.s??0;m.yaw=Math.atan2(q.d.x,q.d.z);m.st=s>3?'chase':'roam'}}else if(net.lead()&&!mode.off)think(dt);let near=99,hunt=false;
   M.forEach((m,i)=>{const R=m.rig;if(!R)return;const K=KIND[i],mv=scare?.k===i,shy=mode.off||(U_?U_.k!==i||U_.me:!active(m));R.g.visible=mv||!shy;for(const q of R.mats)q.color.copy(q.userData.own??=q.color.clone()).multiply(_c.set(U_&&U_.k===i?U_.c:0xffffff));if(shy&&!mv){m.show.copy(m.p);return}if(m.show.distanceTo(m.p)>5)m.show.copy(m.p);const ox=m.show.x,oz=m.show.z;m.show.lerp(m.p,net.lead()&&!U_?1:Math.min(1,dt*10));m.syaw+=wrap(m.yaw-m.syaw)*Math.min(1,dt*10);
     const sp=Math.hypot(m.show.x-ox,m.show.z-oz)/Math.max(dt,.004);m.vs=lerp(m.vs||0,Math.min(sp,8),Math.min(1,dt*8));
-    if(mv){scare.t+=dt;const t=scare.t,yaw=Math.atan2(P.dir.x,P.dir.z),D=lerp(1.5,K.far,cl(t*7,0,1)),J=Math.sin(t*73)*.022;R.g.position.set(P.head.x+P.dir.x*D+J,P.head.y-K.high+Math.sin(t*61)*.015,P.head.z+P.dir.z*D);const l=Math.hypot(P.dir.x,P.dir.z)||1;R.g.position.x=P.head.x+P.dir.x/l*D+J;R.g.position.z=P.head.z+P.dir.z/l*D;R.g.rotation.y=yaw+Math.PI;for(const q of R.mats)q.userData.amb.value.setRGB(.95,.72,.66)}
+    if(mv){if((scare.t+=dt)>=0&&!scare.hit){scare.hit=true;hit(i)}R.g.visible=scare.t>=0;const t=Math.max(0,scare.t),yaw=Math.atan2(P.dir.x,P.dir.z),D=lerp(2.6,K.far,cl(t*8,0,1)**.6)-.16*cl((t-.9)*9,0,1),J=Math.sin(t*73)*.03;R.g.position.set(P.head.x+P.dir.x*D+J,P.head.y-K.high+Math.sin(t*61)*.015,P.head.z+P.dir.z*D);const l=Math.hypot(P.dir.x,P.dir.z)||1;R.g.position.x=P.head.x+P.dir.x/l*D+J;R.g.position.z=P.head.z+P.dir.z/l*D;R.g.rotation.y=yaw+Math.PI;for(const q of R.mats)q.userData.amb.value.setRGB(1.05,.6,.5)}
     else{R.g.position.copy(m.show);R.g.rotation.y=m.syaw;if((m.lt-=dt)<0){m.lt=.12;R.light(_w.copy(m.show).setY(1))}}
     const d=m.show.distanceTo(P.head);if(m.st!=='sleep')near=Math.min(near,d);if(m.st==='chase')hunt||=d<(U_||i===4?12:22);
     const freeze=i===1&&(m.st==='stare'||m.st==='sleep'||m.st==='wait')&&!mv&&R.busy<=0;if(!freeze){m.ph+=dt*m.vs*(i?2.1:1.75);R.tick(dt,mv?0:m.vs,m.st==='chase')}
@@ -103,5 +108,5 @@ export function tick(dt){const U_=mode.pup;if(U_){const m=M[U_.k],q=U_.q;if(q){m
     const f=Math.floor(m.ph/Math.PI);if(f!==m.step){m.step=f;if(m.vs>.4&&!mv)play(K.step,{p:m.show,g:i===4?.9:i===1?.5:i===2?.3:m.st==='chase'?.8:.4,r:i===4?.6:i===2?1.7:1,ref:i===4?6:3.5})}
     if(old[i]!==m.st){if(m.st==='scream'){R.once('scream',i===4?1.15:2.2);if(d<34)play(K.voice,{p:m.show,g:1,ref:7});if(d<34&&i!==4)play('scream',{p:m.show,g:.7,r:i===2?1.35:i?.75:.6,ref:5})}else if(i===1&&m.st==='chase'&&old[i]!=='stare'&&d<20)play('rattle',{p:m.show,g:.45,r:.6,ref:4});old[i]=m.st}
     if((m.snd-=dt)<0){m.snd=i===3?rnd(2.5,5):rnd(4,8);if(K.voice&&d<24&&m.st!=='scream')play(K.voice,{p:m.show,g:.5,r:.9,ref:3.5})}});
-  if(scare&&scare.t>1.25)scare=null;tick.near=near;tick.hunt=hunt;drone??=play('drone',{g:.0001,loop:true});drone?.gain(hunt?.2:near<9?.07:.0001)}
+  if(scare&&scare.t>1.8)scare=null;tick.near=near;tick.hunt=hunt;drone??=play('drone',{g:.0001,loop:true});drone?.gain(hunt?.2:near<9?.07:.0001)}
 export const scaring=()=>!!scare;

@@ -22,8 +22,8 @@ function solidify(Z,root,light){Z.pix=picture(light.image);root.updateMatrixWorl
     if(/^glow|liquid/.test(m.name)){m.vertexColors=false;if(Z===sand)return;m.userData.glow=m.emissiveIntensity;world.glowMats??=[];world.glowMats.push(m);return}
     if(m.name==='water'){m.transparent=true;m.opacity=.82}if(/^leaf[bf]/.test(m.name))m.side=T.DoubleSide;
     if(shell){m.lightMap=light;m.lightMapIntensity=U.range*Math.PI;m.vertexColors=true}else m.vertexColors=true;
-    m.onBeforeCompile=s=>{s.uniforms.uTint=U.tint;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;')
-      .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n'+(shell?'irradiance=irradiance*uTint+vec3(.05,.056,.065);':`irradiance+=vec3(.05,.056,.065)+vColor.rgb*uTint*${(U.range*Math.PI).toFixed(4)};`))
+    m.onBeforeCompile=s=>{s.uniforms.uTint=U.tint;s.uniforms.uPool=U.pool;s.uniforms.uHall=U.hall;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFW;').replace('#include <project_vertex>','#include <project_vertex>\nvFW=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform vec4 uPool[2];uniform float uHall;varying vec3 vFW;\nfloat gloomK(){if(vFW.x>500.)return 1.;vec2 a=abs(vFW.xz-vec2(28.,48.))-8.,b=abs(vFW.xz-vec2(46.,54.))-2.;float s=max(1.-smoothstep(-.2,1.6,min(max(a.x,a.y),max(b.x,b.y))),smoothstep(55.,56.5,vFW.z)),k=mix(uHall,1.,s);for(int i=0;i<2;i++)k*=1.-uPool[i].w*(1.-smoothstep(uPool[i].z*.4,uPool[i].z,distance(vFW.xz,uPool[i].xy)));return k;}')
+      .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\n'+(shell?'irradiance=(irradiance*uTint+vec3(.05,.056,.065))*gloomK();':`irradiance+=(vec3(.05,.056,.065)+vColor.rgb*uTint*${(U.range*Math.PI).toFixed(4)})*gloomK();`))
       // a little of the room's light bounces off shiny things
       .replace('#include <opaque_fragment>','{float fr=.04+.5*pow(1.-max(0.,dot(normal,normalize(vViewPosition))),4.);outgoingLight+=irradiance*.32*fr*(1.-roughnessFactor)*mix(vec3(1.),diffuseColor.rgb,metalnessFactor)+irradiance*.16*metalnessFactor*diffuseColor.rgb;}\n#include <opaque_fragment>');
       if(!shell)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','')};m.customProgramCacheKey=()=>'room'+shell});
@@ -61,9 +61,12 @@ export function blocked(a,b){_b.copy(b).sub(a);const L=_b.length();if(L<1e-4)ret
 export const roomAt=p=>world.rooms[Math.floor(p.z/4)]?.[Math.floor(p.x/4)]??'.';
 /* the light on the floor under p, read from the baked picture */
 const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+// how much of the lamps' light is left at p: the halls are dim, and it is darkest round the monsters (the same sums as gloomK above)
+const sm=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+export function gloom(p){if(far(p))return 1;const s=Math.max(1-sm(-.2,1.6,Math.min(Math.max(Math.abs(p.x-28),Math.abs(p.z-48))-8,Math.max(Math.abs(p.x-46),Math.abs(p.z-54))-2)),sm(55,56.5,p.z));let k=U.hall.value+(1-U.hall.value)*s;for(const q of U.pool.value)k*=1-q.w*(1-sm(q.z*.4,q.z,Math.hypot(p.x-q.x,p.z-q.y)));return k}
 export function lightAt(p,out){const Z=of(p),h=wall(p,D,Z===sand?40:8);let u=-1,v=0;if(h&&h.faceIndex<Z.tris){const i=h.faceIndex*6,a=Z.uv;u=(a[i]+a[i+2]+a[i+4])/3;v=(a[i+1]+a[i+3]+a[i+5])/3;
     const pa=Z.bvh.geometry.attributes.position,A=V().fromBufferAttribute(pa,h.faceIndex*3),B=V().fromBufferAttribute(pa,h.faceIndex*3+1),E=V().fromBufferAttribute(pa,h.faceIndex*3+2),w=T.Triangle.getBarycoord(h.point,A,B,E,V());if(w){u=a[i]*w.x+a[i+2]*w.y+a[i+4]*w.z;v=a[i+1]*w.x+a[i+3]*w.y+a[i+5]*w.z}}
-  if(u<0)return Z===sand?out.lerp(_c.setRGB(1.25,1.3,1.35),.25):out;const pix=Z.pix,k=((cl(v,0,.999)*PN|0)*PN+(cl(u,0,.999)*PN|0))*4,s=U.range*(Z===sand?.8:1.5),t=U.tint.value;return out.lerp(_c.setRGB(lin(pix[k])*s*t.r+.02,lin(pix[k+1])*s*t.g+.022,lin(pix[k+2])*s*t.b+.026),.25)}
+  if(u<0)return Z===sand?out.lerp(_c.setRGB(1.25,1.3,1.35),.25):out;const pix=Z.pix,k=((cl(v,0,.999)*PN|0)*PN+(cl(u,0,.999)*PN|0))*4,s=U.range*(Z===sand?.8:1.5),t=U.tint.value,K=gloom(p);return out.lerp(_c.setRGB(lin(pix[k])*s*t.r+.02,lin(pix[k+1])*s*t.g+.022,lin(pix[k+2])*s*t.b+.026).multiplyScalar(K),.25)}
 const _c=new T.Color();
 
 /* ---------- where monsters can walk. Each square metre says which sides are open: 1 north, 2 east, 4 south, 8 west ---------- */
@@ -78,4 +81,4 @@ function makeNav(R,ox,oz,seed){const W=R[0].length,H=R.length,c=new Uint8Array(W
   // can something walk straight from a to b?
   N.clear=(a,b)=>{const L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(L/.2);for(const s of[-.24,.24]){const sx=-(b.z-a.z)/(L||1)*s-ox,sz=(b.x-a.x)/(L||1)*s-oz;let k=-1;for(let i=0;i<=n;i++){const x=Math.floor(a.x+sx+(b.x-a.x)*i/n),z=Math.floor(a.z+sz+(b.z-a.z)*i/n),m=z*W+x;if(!c[m])return false;if(k>=0&&m!==k){const dx=x-k%W,dz=z-Math.floor(k/W),bx=dx>0?2:8,bz=dz>0?4:1;if(dx&&dz){if(!(c[k]&bx&&c[k]&bz&&c[k+dx]&bz&&c[k+dz*W]&bx))return false}else if(!(c[k]&(dx?bx:bz)))return false}k=m}}return true};
   return N}
-export function tick(){for(const s of world.glows){const t=U.tint.value;s.material.opacity=s.o*(s.red?.75+.25*Math.sin(performance.now()*.004+s.position.x):t.g)}for(const m of world.glowMats)m.emissiveIntensity=m.userData.glow*(/tube/.test(m.name)?.1+.9*U.tint.value.g:1)}
+export function tick(){for(const s of world.glows){const t=U.tint.value;s.material.opacity=s.o*(s.red?.75+.25*Math.sin(performance.now()*.004+s.position.x):t.g)*gloom(s.position)}for(const m of world.glowMats)m.emissiveIntensity=m.userData.glow*(/tube/.test(m.name)?.1+.9*U.tint.value.g:1)}

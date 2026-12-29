@@ -2,7 +2,7 @@
 import {T,V,cl,lerp,$,scene,camera,renderer,rig,inVR,touch,lite,quest,screen,lit,glowDot,U,rnd} from './core.js';
 import {world,enter,door,vault,roomAt,far,lightAt,tick as worldTick} from './world.js';import {P,VR,keys,joy,spawn,tick as walk,buzz} from './player.js';
 import {loadApes,paint} from './apes.js';import {mates,party,players,tick as partyTick,newMic} from './party.js';import {mine,save,net,both,ui} from './state.js';
-import * as snd from './audio.js';import * as mon from './monsters.js';import * as pc from './pc.js';import * as shop from './shop.js';import * as modes from './modes.js';
+import * as snd from './audio.js';import * as mon from './monsters.js';import * as pc from './pc.js';import * as shop from './shop.js';import * as modes from './modes.js';import * as fear from './fear.js';
 /* ---------- the round. Only the leader changes it; everyone gets the same copy ---------- */
 // l: one entry per piece of loot, [spot, who carries it or '', 1 when it is recycled]. Recycled loot powers the lift.
 // k: the keycard, [spot, who carries it, 1 when it is used], which opens the vault
@@ -14,7 +14,7 @@ function fresh(lv=1){G={n:G.n+1,lv,l:freshLoot(),k:[Math.random()*world.cards.le
 const tell=()=>{net.send({t:'st',g:G});apply()};
 net.on.st=d=>{const g=d.g;if(lead()||!g||!Array.isArray(g.l))return;G={n:g.n|0,lv:cl(g.lv|0,1,99),open:!!g.open,ride:+g.ride||0,l:(Array.isArray(g.l)?g.l:[]).slice(0,40).filter(q=>Array.isArray(q)&&world.loot[q[0]]).map(q=>[q[0]|0,String(q[1]).slice(0,12),q[2]?1:0]),k:Array.isArray(g.k)&&world.cards[g.k[0]]?[g.k[0]|0,String(g.k[1]).slice(0,12),g.k[2]?1:0]:[0,'',0],...modes.clean(g)};apply()};
 net.on.want=()=>{if(lead()){tell();modes.late()}};
-modes.wire({G:()=>G,tell:()=>tell(),fresh:lv=>fresh(lv),home:()=>home(),caught:k=>die(k)});
+fear.wire(()=>G);modes.wire({G:()=>G,tell:()=>tell(),fresh:lv=>fresh(lv),home:()=>home(),caught:k=>die(k)});
 net.on.lt=(d,u)=>{if(!lead())return;const q=G.l[d.i|0];if(q&&!q[1]&&!q[2]){q[1]=u;tell()}};
 net.on.lp=(d,u)=>{if(!lead())return;const L=held(u);if(!L.length)return;let c=0;for(const q of L){q[2]=1;c+=worth(q[0])}if(banked()>=goal())G.open=true;both({t:'pay',u,c});tell()};
 net.on.pay=d=>{snd.play('coins',{p:V(...world.spots.recycler),g:.8,ref:4});if(d.u===net.id()){const c=cl(d.c|0,0,600);mine.coins=(mine.coins||0)+c;save();ui.say('+'+c+' coins. You have '+mine.coins+'.',4);pc.redraw()}};
@@ -32,7 +32,7 @@ function apply(){const me=net.id(),p=banked();if(G.n!==seenN){seenN=G.n;seenF=0;
 party.joined=first=>{if(first)tell();else net.send({t:'want'})};
 party.left=()=>{for(const q of[...G.l,G.k])if(q[1]&&q[1]!=='me')q[1]='';apply()};party.gone=u=>{if(lead()){drop(u);tell()}};
 /* ---------- caught ---------- */
-let dead=0;function die(k){if(P.held)return;P.held=true;dead=1.3;mon.caughtBy(k);snd.play('beat',{g:.9})}
+let dead=0;function die(k){if(P.held)return;P.held=true;dead=2.1;mon.caughtBy(k);snd.play('beat',{g:.9})}
 function home(){P.held=false;dead=0;spawn(world.start,0,(party.list.findIndex(q=>q.u===net.id())%4+1||1)*.7*(Math.random()<.5?-1:1)*(party.on?1:0))}
 /* ---------- things the game adds to the map: loot, the power gauge, the lift door, the notice board ---------- */
 function things(){
@@ -97,17 +97,17 @@ function menu(on){playing=!on;document.body.classList.toggle('play',!on);if(on){
 const micOn=async()=>{if($('oM').checked){const ok=await snd.mic();if(ok)newMic();else{$('oM').checked=false;ui.say('Mic blocked. Friends cannot hear you.',5)}}};
 $('go').onclick=async()=>{snd.start();menu(false);if(!touch)el.requestPointerLock?.()?.catch?.(()=>{});await micOn()};
 $('vr').onclick=async()=>{snd.start();await micOn();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(s);menu(false);s.addEventListener('end',()=>{menu(true);spawn([P.head.x,far(P.head)?P.head.y-.5:0,P.head.z],0)});setTimeout(home,350)}catch(e){$('novr').textContent='VR did not start: '+e.message}};
-$('oM').checked=!!mine.mic;$('oM').onchange=()=>{mine.mic=$('oM').checked;save();if(snd.A.mic)snd.mute(!mine.mic)};$('oS').checked=mine.smooth;$('oS').onchange=()=>{mine.smooth=$('oS').checked;save()};
+$('oF').checked=!!mine.calm;$('oF').onchange=()=>{mine.calm=$('oF').checked;save()};$('oM').checked=!!mine.mic;$('oM').onchange=()=>{mine.mic=$('oM').checked;save();if(snd.A.mic)snd.mute(!mine.mic)};$('oS').checked=mine.smooth;$('oS').onchange=()=>{mine.smooth=$('oS').checked;save()};
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok;$('novr').hidden=ok;if(ok&&quest)$('go').classList.add('second')}).catch(()=>{});
 /* ---------- go ---------- */
-let prev=0,beat=0,slow=0,low=false;const fps=[];
-export function step(dt){walk(dt);P.talk=playing&&snd.talk(dt)>.045;if(inVR())vrButtons();mon.tune.calm-=playing?dt:0;partyTick(dt);if(started)mon.tick(playing||party.on?dt:0);if(started&&playing){modes.tick(dt);shop.tick(dt,P.dir);rules(dt);if(G.m)hud()}pc.tick(dt);snd.tick();
+let sputter=1,fov=78,prev=0,beat=0,slow=0,low=false;const fps=[];
+export function step(dt){walk(dt);P.talk=playing&&snd.talk(dt)>.045;if(inVR())vrButtons();mon.tune.calm-=playing?dt:0;partyTick(dt);if(started)mon.tick(playing||party.on?dt:0);if(started&&playing)fear.tick(dt);if(started&&playing){modes.tick(dt);shop.tick(dt,P.dir);rules(dt);if(G.m)hud()}pc.tick(dt);snd.tick();
   // lamps flicker when something is close, and pulse red when the lift is open
-  const near=mon.tick.near??99,h=mon.tick.hunt;if((ft-=dt)<0){ft=rnd(.03,.16);flick=!world.out&&near<13&&Math.random()<(h?.4:.22)?rnd(.12,.7):1}const t=U.tint.value,k=lerp(t.g,flick,.5);if(G.open){const s=.5+.5*Math.sin(performance.now()*.0042);t.setRGB(lerp(.7,1.5,s),k*lerp(.55,.3,s),k*lerp(.55,.28,s))}else t.setRGB(k,k,k);
+  const near=mon.tick.near??99,h=mon.tick.hunt;if((ft-=dt)<0){ft=rnd(.08,.26);flick=!world.out&&near<13?mine.calm?.7:Math.random()<(h?.4:.25)?rnd(.2,.7):1:1;sputter=near<8&&!mine.calm&&Math.random()<.22?.12:1}const t=U.tint.value,want=flick*(world.out?1:fear.power(dt)*(mine.calm?1:fear.flick())),k=G.open?flick*(want<.1?.3:1):lerp(t.g,want,mine.calm?Math.min(1,dt*3):.5);if(G.open){const s=.5+.5*Math.sin(performance.now()*.0042);t.setRGB(lerp(.7,1.5,s),k*lerp(.55,.3,s),k*lerp(.55,.28,s))}else t.setRGB(k,k,k);
   if(near<11&&playing&&(beat-=dt)<0){beat=lerp(.5,1.1,near/11);snd.play('beat',{g:.5*(1-near/13)})}
-  if(P.held&&(dead-=dt)<0){home();ui.say(G.m===2?'Caught! You are out until the hunt ends.':G.m?'Caught.':'Caught. Everything you carried went back.',4)}
-  wantDark=P.held&&dead<.18?1:0;dark+=(wantDark-dark)*Math.min(1,dt*(wantDark?16:2.6));veil.material.opacity=dark;veil.visible=dark>.01;
-  torch.intensity=P.torch&&!P.held?(pc.owns('L')?70:26):0;torch.position.copy(P.head);torch.position.y+=.06;torch.target.position.copy(P.dir).multiplyScalar(5).add(P.head);
+  if(P.held&&(dead-=dt)<0){home();snd.play('ring',{g:.12});ui.say(G.m===2?'Caught! You are out until the hunt ends.':G.m?'Caught.':'Caught. Everything you carried went back.',4)}
+  wantDark=P.held&&(dead<.24||dead>1.88)?1:0;if(P.held&&dead>1.88)dark=1;dark+=(wantDark-dark)*Math.min(1,dt*(wantDark?16:2.6));veil.material.opacity=dark;veil.visible=dark>.01;
+  torch.intensity=P.torch&&!P.held?(pc.owns('L')?70:30)*(fear.fear.near?.06:sputter):0;if(!inVR()){const f=mon.scaring()&&dead<1.86?60:mon.tick.hunt&&!P.big?84:78;if(Math.abs(f-fov)>.05){fov=lerp(fov,f,Math.min(1,dt*(f<70?14:3)));camera.fov=fov;camera.updateProjectionMatrix()}}torch.position.copy(P.head);torch.position.y+=.06;torch.target.position.copy(P.dir).multiplyScalar(5).add(P.head);
   if((sayT-=dt)<0){$('msg').className='';note.m.visible=false}else note.m.visible=inVR();
   wrist.m.visible=inVR()&&!P.held;if(wrist.m.visible){const h=P.hands[0];wrist.m.position.set(0,.045,.05).applyQuaternion(h.q).add(h.p);wrist.m.quaternion.copy(h.q).multiply(tilt)}
   worldTick();$('aim').className=!touch&&playing&&!inVR()?pc.lookingAt(P.head,aim())||shop.inside()&&shop.aimed(P.head,aim())?'hit':'on':'';
@@ -120,4 +120,4 @@ let started=false;
   renderer.setAnimationLoop(now=>{const dt=cl((now-prev)/1000,.001,.05);if(!window.HOLD)step(dt);
     // if the picture stutters, draw fewer pixels
     if(prev&&playing&&!low&&!inVR()){fps.push(now-prev);if(fps.length>120){fps.sort((a,b)=>a-b);if(fps[60]>24&&++slow>1){low=true;renderer.setPixelRatio(Math.min(devicePixelRatio,1)*.8)}fps.length=0}}prev=now;renderer.render(scene,camera)});
-  window.GAME={shop,modes,get G(){return G},set G(v){G=v},P,mon,world,party,pc,net,both,spawn,step,menu,mates,players,mine,keys,fresh,tell,die,vault,worth,goal,banked,camera,rig,renderer,scene,VR,U,get dead(){return dead}}})();
+  window.GAME={fear,shop,modes,get G(){return G},set G(v){G=v},P,mon,world,party,pc,net,both,spawn,step,menu,mates,players,mine,keys,fresh,tell,die,vault,worth,goal,banked,camera,rig,renderer,scene,VR,U,get dead(){return dead}}})();

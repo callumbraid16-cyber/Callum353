@@ -15,7 +15,7 @@ export const resize=()=>{if(renderer.xr.isPresenting)return;renderer.setSize(inn
 export const inVR=()=>renderer.xr.isPresenting;
 
 /* the lamps baked in Blender. tint is what flickers, dims and turns red */
-export const U={tint:{value:new T.Color(1,1,1)},range:6};
+export const U={tint:{value:new T.Color(1,1,1)},range:6,hall:{value:1},pool:{value:[new T.Vector4(),new T.Vector4()]}};
 /* things that move are lit by whatever light falls on the floor under them: m.userData.amb, filled in by lightAt() in world.js */
 export function lit(m,{glow=0}={}){if(m.userData.lit)return m;m.userData.lit=true;const amb=m.userData.amb??={value:new T.Color(.12,.13,.15)},g=m.userData.glow={value:glow};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uAmb:amb,uGlow:g});s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uAmb;uniform float uGlow;')
