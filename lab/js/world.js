@@ -7,7 +7,7 @@ export const SX=1000,far=p=>p.x>SX/2;const PN=512,lab={},sand={};const of=p=>far
 const picture=img=>{const c=document.createElement('canvas');c.width=c.height=PN;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,PN,PN);return x.getImageData(0,0,PN,PN).data};
 const lightmap=async f=>{const t=await new T.TextureLoader().loadAsync(f);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.channel=1;t.anisotropy=2;return t};
 export async function enter(){
-  const[g,map,light]=await Promise.all([load('./facility.glb?v=3'),fetch('./map.json?v=3').then(r=>r.json()),lightmap('./light.webp?v=3')]);
+  const[g,map,light]=await Promise.all([load('./facility.glb?v=4'),fetch('./map.json?v=4').then(r=>r.json()),lightmap('./light.webp?v=4')]);
   Object.assign(world,{spots:map.spots,loot:[...map.loot,...map.vault],inVault:map.loot.length,cards:map.cards,rooms:map.rooms,height:map.height,shop:map.shop,tanks:map.tanks});lab.nav=world.nav=makeNav(map.nav,0,0,[24,38]);lab.homes=world.homes=[map.spots.m0,map.spots.m1];lab.start=world.start=map.spots.spawn;
   solidify(lab,g.scene,light);scene.add(g.scene);
   for(const[x,y,z,r]of map.glows){const s=glowDot(r?0xff2418:0xbfe0ff,r?2.1:2.4,r?.75:.17);s.position.set(x,y,z);s.red=!!r;s.o=s.material.opacity;scene.add(s);world.glows.push(s)}

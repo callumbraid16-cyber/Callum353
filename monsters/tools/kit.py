@@ -75,7 +75,7 @@ class Part:
         A /= np.maximum(S, 1e-9)[:, None]; return A, L, W
 class Hard:
     """teeth, claws and splinters: bent spikes, each tied to one bone"""
-    def __init__(s, name, uv=1.5): s.name, s.uv, s.v, s.f, s.c, s.b, s.X = name, uv, [], [], [], [], None
+    def __init__(s, name, uv=1.5): s.name, s.uv, s.v, s.f, s.c, s.b, s.X, s.bone = name, uv, [], [], [], [], None, 1.   # bone 0: hair, no yellow stains
     def spike(s, p, d, r, bone, bend=(0, 0, 0), n=6, seg=3, tip=(.55, .46, .3), root=(.2, .02, .012), blunt=0.):
         p, d, bend = V(p), V(d), V(bend)
         if s.X is not None: q = s.X.to_quaternion(); k = s.X.to_scale().x; p = s.X @ p; d = q @ d * k; bend = q @ bend * k; r *= k
@@ -201,7 +201,7 @@ def build(name, parts, hards, eyes, bones, out, blood=.1, size=2048, quick=False
         v = v + n * (P.bump * (.0035 * fbm(v, 22, 3) + .0045 * A[:, 3] * noise(Lo, 70, 5) + .002 * A[:, 5] * noise(v, 40, 8)))[:, None]
         o.data.vertices.foreach_set('co', v.astype('f').ravel()); o.data.update(); o.data.shade_smooth(); attr(o, 'Col', A[:, :3]); attr(o, 'Kind', A[:, 3:6]); attr(o, 'Kind2', A[:, 6:9]); attr(o, 'Loc', Lo); o.data.materials.append(mat); o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); o['e'] = 1; pairs.append([P, o, None, edge]); log(P.name, len(v))
     for H in hards:
-        o = mesh(H.name + '_hi', H.v, H.f); o.data.shade_smooth(); n = len(H.v); attr(o, 'Col', H.c); attr(o, 'Kind', np.tile((0, 1., 0), (n, 1))); attr(o, 'Kind2', np.tile((0, .28, .15), (n, 1))); attr(o, 'Loc', np.zeros((n, 3))); o.data.materials.append(mat); o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); pairs.append([H, o, None, np.zeros(n)])
+        o = mesh(H.name + '_hi', H.v, H.f); o.data.shade_smooth(); n = len(H.v); attr(o, 'Col', H.c); attr(o, 'Kind', np.tile((0, H.bone, 0), (n, 1))); attr(o, 'Kind2', np.tile((0, .28, .15), (n, 1))); attr(o, 'Loc', np.zeros((n, 3))); o.data.materials.append(mat); o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT'); pairs.append([H, o, None, np.zeros(n)])
     w = bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = .3; S.cycles.samples = 12 if quick else 40; S.render.bake.target = 'VERTEX_COLORS'; pick(*[p[1] for p in pairs]); bpy.ops.object.bake(type='AO'); S.render.bake.target = 'IMAGE_TEXTURES'
     for P, o, _, edge in pairs: a = np.empty(len(o.data.vertices) * 4, 'f'); o.data.color_attributes['AO'].data.foreach_get('color', a); ao = np.clip(a[::4], 0, 1) ** 1.3; attr(o, 'Aux', np.stack([ao, edge, ao], 1))
     log('ao')
@@ -240,7 +240,7 @@ def build(name, parts, hards, eyes, bones, out, blood=.1, size=2048, quick=False
         if isinstance(P, Part):
             p = np.empty(n * 3, 'f'); l.data.vertices.foreach_get('co', p); _, _, W = P.attrs(p.reshape(-1, 3).astype(float), names); W[W.sum(1) < 1e-3, 0] = 1; o4 = np.argsort(-W, 1)[:, :4]
             for i in range(n):
-                w = W[i, o4[i]]; w = np.where(w < .03, 0, w); w = w / w.sum()
+                w = W[i, o4[i]]; w = np.where(w < .03 * w.max(), 0, w); w = w / w.sum()
                 for j, x in zip(o4[i], w):
                     if x: G[names[j]].add([i], float(x), 'REPLACE')
         else:

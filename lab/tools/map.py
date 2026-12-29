@@ -732,20 +732,9 @@ for s in (-1, 1): letters('GEAR' if s > 0 else 'SHOP', 'glow_blueb', (lx + s * 3
 tree(gx1 - 4.6, gy1 + 1.5, 3.4); [present(gx1 - 4.6 + dx, gy1 + 1.5 + dy_, 0, s, a, b, t) for dx, dy_, s, a, b, t in ((1.1, .2, .5, 'redp', 'gold', .3), (.8, 1.0, .4, 'green', 'white', .9), (-.2, 1.2, .55, 'blue', 'white', .1), (-1.0, .9, .36, 'white', 'redp', .5))]
 for x, y, w, d in ((lx, gy0 - 1.0, 1.6, .8), (gx0 + .9, gy0 - 9, .7, 1.8), (gx1 - 3.2, gy0 - 1.0, 1.4, .6), (gx0 + 6.6, gy1 + 3.3, 1.4, .5)): drift(x, y, w, d, .07)
 
-# monsters: statues of what you can be
-def statue(rig, m, x, y, z, a, s):
-    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'monsters.glb')); new = [o for o in bpy.data.objects if o not in old]; L = []
-    for o in new:
-        if o.type == 'MESH' and o.find_armature() and o.find_armature().name.startswith(rig):
-            me = o.data.copy(); me.transform(o.matrix_world); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0008); bm.to_mesh(me); bm.free(); q = bpy.data.objects.new('st', me); S.collection.objects.link(q); n = len(me.polygons)
-            if n > 2600: d_ = q.modifiers.new('d', 'DECIMATE'); d_.ratio = 2600 / n; bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier='d')
-            eye = o.name.startswith('eye'); me = q.data; me.materials.clear(); me.materials.append(MAT['glow_warm' if eye else 'white' if o.name in ('teeth', 'tth', 'claw') and m != 'gold' else m]); L.append(q)
-    for o in new: bpy.data.objects.remove(o)
-    v = np.array([p.co for q in L for p in q.data.vertices]); lo, hi = v.min(0), v.max(0); M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(s, 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
-    for q in L: q.data.transform(M); q.data.polygons.foreach_set('material_index', np.zeros(len(q.data.polygons), 'i')); PROPS.append(q)
-    print('statue', rig, np.round(hi - lo, 2))
-for k, (rig, m) in enumerate((('Longneck', 'flesh'), ('Smiley', 'dark'), ('Longneck', 'redp'), ('Smiley', 'green'), ('Longneck', 'gold'))):
-    x, y = gx1 - 1.35, gy0 - 2.6 - k * 2.7; box('dark', (x, y, .22), (1.9, 1.9, .44)); box('haz', (x - .955, y, .22), (.015, 1.7, .16), s=1); box('steel', (x, y, .46), (1.7, 1.7, .05)); statue(rig, m, x + .1, y, .485, -math.pi / 2, .92 if rig == 'Longneck' else 1.1)
+# stands for the monsters you can be. The game puts the real ones on them (lab/js/shop.js)
+for k in range(5):
+    x, y = gx1 - 1.35, gy0 - 2.6 - k * 2.7; box('dark', (x, y, .22), (1.9, 1.9, .44)); box('haz', (x - .955, y, .22), (.015, 1.7, .16), s=1); box('steel', (x, y, .46), (1.7, 1.7, .05))
     for sx_ in (-.86,):
         for sy_ in (-.86, .86): cyl('brass', (x + sx_, y + sy_, .48), (x + sx_, y + sy_, 1.15), .025, 8); ell('brass', (x + sx_, y + sy_, 1.17), .045, (1, 1, 1), 5)
     droop('redp', (x - .86, y - .86, 1.1), (x - .86, y + .86, 1.1), .16, .02, 8); SHOPS['mon%d' % k] = (x - 1.0, y, 1.3); area((x - .9, y, 4.6), 60, ((1, .85, .7), (.9, .95, 1), (1, .3, .2), (.4, 1, .4), (1, .8, .35))[k], .4, .4, (0, .25, 0))

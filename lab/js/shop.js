@@ -1,16 +1,17 @@
 // The shop: hats on busts, gear on the counter and monsters to be. Look at a thing (or touch it in VR) to see what it is and
 // what it costs, then click, tap or touch it again to buy it or put it on.
 import {T,V,cl,scene,load,lit,screen,inVR,touch} from './core.js';import {world,lightAt} from './world.js';import {P,VR,buzz} from './player.js';
-import {play} from './audio.js';import {mine,save,ui} from './state.js';import {Ape,HATS} from './apes.js';import {me} from './party.js';import {GEAR,owns,redraw} from './pc.js';
+import {play} from './audio.js';import {mine,save,ui} from './state.js';import {Ape,HATS} from './apes.js';import {me} from './party.js';import {zoo} from './monsters.js';import {GEAR,owns,redraw} from './pc.js';
 export const HAT=[['santa','Santa hat',30],['beanie','Red beanie',30],['antlers','Antlers',50],['cap','Red cap',40],['cone','Traffic cone',60],['party','Party hat',60],['hardhat','Hard hat',80],['headphones','Headphones',100],['tophat','Top hat',120],['viking','Viking helmet',160],['crown','Crown',300],['halo','Halo',400]];
-// which model, and the colour laid over it
-export const BEASTS=[['Longneck',0,0,0xffffff],['Smiley',150,1,0xffffff],['Bloody Longneck',200,0,0xff5a4a],['Toxic Smiley',250,1,0x6dff6a],['Golden Longneck',500,0,0xffc04a]];
+// the price, which model it is (KIND in monsters.js), and the colour laid over it
+export const BEASTS=[['Rawback',0,0,0xffffff],['Hush',150,1,0xffffff],['Gutcrawler',200,2,0xffffff],['Ribmaw',250,3,0xffffff],['The Choir',500,4,0xffffff]];
 const has=(k,id)=>k==='hat'?(mine.hats||'').split(',').includes(id):k==='mon'?!BEASTS[id][1]||(mine.beasts||'').split(',').includes(''+id):owns(id);
 const on=(k,id)=>k==='hat'?mine.hat===id:k==='mon'?(mine.beast|0)===id:false;
 export const items=[];let you=null,card=null,look=null,armed=null,armT=0,was=[0,0],t=0;
 export async function build(){const g=await load('./hats.glb?v=1'),amb=new T.Color(.62,.6,.56);for(const o of[...g.scene.children]){const k=o.name.replace(/^hat_/,'');o.traverse(m=>{if(!m.isMesh)return;if(/glow/.test(m.material.name))m.material=new T.MeshBasicMaterial({vertexColors:true});else lit(m.material,{glow:.05})});HATS[k]=o}
   g.scene.updateMatrixWorld(true);const S=world.shop;HAT.forEach(([id,n,c],i)=>{const m=HATS[id].clone(),p=S['hat'+i];m.position.set(...p);m.rotation.y=Math.PI-.3;m.traverse(q=>{if(q.isMesh&&q.material.userData.amb){q.material=q.material.clone();q.material.userData.lit=false;q.material.userData.amb={value:amb};lit(q.material,{glow:.05})}});scene.add(m);items.push({k:'hat',id,n,c,p:V(p[0],p[1]+.15,p[2]),m,r:.42})});
   GEAR.forEach(([id,n,c,d],i)=>items.push({k:'gear',id,n,c,d,p:V(...S['gear'+i]),r:.45}));BEASTS.forEach(([n,c],i)=>items.push({k:'mon',id:i,n,c,d:'For Be the Monster',p:V(...S['mon'+i]),r:.95}));
+  BEASTS.forEach(([,,k],i)=>{const g=zoo[k],p=S['mon'+i];g.position.set(p[0]+1.1,.485,p[2]);g.rotation.y=-Math.PI/2;g.scale.setScalar(.92);scene.add(g)});
   you=new Ape({name:'',fur:mine.fur,self:false});card=screen(.62,.25,620);card.m.material.transparent=true;card.m.visible=false;scene.add(card.m);
   // a small price tag in front of each thing
   const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d'),pos=[],uv=[],idx=[];items.forEach((q,i)=>{const X=i%4*256,Y=Math.floor(i/4)*85;x.fillStyle='#f3ead2';x.fillRect(X,Y,256,85);x.strokeStyle='#8e1b16';x.lineWidth=6;x.strokeRect(X+4,Y+4,248,77);x.fillStyle='#1c1b18';x.textAlign='center';x.font='700 30px "Share Tech Mono",monospace';x.fillText(q.n,X+128,Y+36,232);x.fillStyle='#8e1b16';x.fillText(q.c?q.c+' coins':'Free',X+128,Y+69);
@@ -26,7 +27,7 @@ export function aimed(o,d,far=3.4){rc.origin.copy(o);rc.direction.copy(d);let b=
 const _d=V();let pull=false;export const inside=()=>P.head.z>63.5&&P.head.z<80.5&&P.head.x>15&&P.head.x<41;
 // a click buys straight away on a computer, because the card is already showing. A finger has to tap twice
 export function click(o,d){if(!inside())return false;const q=aimed(o,d);if(!q)return false;if(!touch||armed===q&&armT>0){armed=null;buy(q)}else{armed=q;armT=6;ui.say('Tap it again to '+(has(q.k,q.id)?'use it.':'buy it.'))}return true}
-export function tick(dt,dir){t+=dt;armT-=dt;const yes=inside();if(!yes){if(look)show(null);if(you.g)you.show(false);return}
+export function tick(dt,dir){t+=dt;armT-=dt;const yes=inside();for(const g of zoo)g.visible=P.head.z>50&&P.head.x<200;if(!yes){if(look)show(null);if(you.g)you.show(false);return}
   let q=null;if(inVR()){for(const s of[0,1]){const p=VR.tip(s);was[s]-=dt;if(!p)continue;const c=items.find(q=>p.distanceTo(q.p)<q.r*.8);if(!c){if(was[s]<=0)was[s]=0;continue}q=c;if(was[s]<=0){if(armed===c&&armT>0){armed=null;buy(c);was[s]=1.2}else{armed=c;armT=6;VR.buzz(s,.4,30);play('key',{g:.3});was[s]=.7}}else was[s]=Math.max(was[s],.18)}const h=P.hands[1],on=(VR.of(1)?.src.gamepad?.buttons[0]?.value||0)>.6;q??=aimed(h.p,_d.set(0,0,-1).applyQuaternion(h.aim),4);if(on&&!pull&&q)buy(q);pull=on}else q=touch&&armT>0?armed:touch?null:aimed(P.head,dir);
   show(q);for(const i of items)if(i.m){const w=mine.hat===i.id;i.m.position.y=world.shop['hat'+HAT.findIndex(h=>h[0]===i.id)][1]+(i===q?.05+.02*Math.sin(t*5):0);i.m.visible=!w}
   // you, on the turntable, in the hat you have on or the one you are looking at
