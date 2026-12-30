@@ -20,7 +20,7 @@ export async function join(code){code=code.toUpperCase().replace(/[^A-Z0-9]/g,''
   known=false;lost=false;N.join('sub9:'+code,mine.name);N.shown=code;party.changed();return''}
 export function leave(){if(!N?.code)return;N.leave();for(const[u,a]of mates){a.gone();hush(u)}mates.clear();const was=known;known=false;lost=false;status='';if(was)party.left();party.changed()}
 export const rename=()=>N?.code&&N.rename(mine.name),newMic=()=>{if(A.mic&&N?.code)N.swap(A.mic.getAudioTracks()[0])};
-const hq=new T.Quaternion();function myPose(){camera.getWorldQuaternion(hq);const L=[(inVR()?1:0)|(P.torch?2:0)|(P.held?64:0)|(P.talk?128:0),P.head.x,P.head.y,P.head.z,hq.x,hq.y,hq.z,hq.w];for(const h of P.hands)L.push(h.p.x,h.p.y,h.p.z,h.q.x,h.q.y,h.q.z,h.q.w);return L.map((v,i)=>i?R(v):v)}
+const hq=new T.Quaternion();function myPose(){camera.getWorldQuaternion(hq);const L=[(inVR()?1:0)|(P.torch?2:0)|(P.held?64:0)|(P.talk?128:0),P.head.x,P.head.y,P.head.z,hq.x,hq.y,hq.z,hq.w];for(const h of P.hands)L.push(h.p.x,h.p.y,h.p.z,h.q.x,h.q.y,h.q.z,h.q.w);for(const h of P.hands)L.push(...h.f);return L.map((v,i)=>i?R(v):v)}
 /* everyone who is playing, for the monsters to look at */
 export function players(){const L=[{u:net.id(),p:P.head,d:P.dir,s:P.speed,held:P.held,talk:P.talk}];for(const[u,a]of mates)if(a.T&&performance.now()-a.at<6000)L.push({u,p:a.p,d:a.d,s:a.sp,held:!!(a.fl&64),talk:!!(a.fl&128)});return L}
 let lt=0;export function tick(dt){lt-=dt;for(const[u,a]of mates){a.tick(dt);if(a.g){a.show(performance.now()-(a.at||0)<6000&&u!==party.hide);if(lt<0)a.mats.forEach(m=>lightAt(a.p,m.userData.amb.value))}voiceAt(u,a.p)}if(lt<0)lt=.1;
